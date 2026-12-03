@@ -244,6 +244,7 @@ func All() []Module {
 		removerLibreoffice,
 		flatpaks,
 		flatpaksJogos,
+		appimages,
 		solaar,
 		// Desenvolvimento
 		gitGCM,
