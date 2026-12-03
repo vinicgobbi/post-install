@@ -1,3 +1,12 @@
+## v3.6.0 (2026-12-03)
+
+### Feat
+
+- **modules**: copia a configuração do claude code de Claude/
+- **modules**: adiciona o suporte ao fedora silverblue
+- **runner**: executa comandos dentro da distrobox
+- **sysinfo**: detecta o fedora silverblue
+
 ## v3.5.0 (2026-11-18)
 
 ### Feat
