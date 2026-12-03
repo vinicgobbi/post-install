@@ -246,7 +246,17 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	ovpn := strings.TrimPrefix(dirPacote, "/") + "/OVPN/"
 	h.arquivos[ovpn+"empresa.ovpn"] = arq("client\nremote vpn.exemplo.test 1194\ndhcp-option DNS 10.0.0.1\ndhcp-option DOMAIN corp.exemplo.test\n")
 	h.arquivos[ovpn+"escritorio.ovpn"] = &fstest.MapFile{Data: []byte("client\n"), Mode: 0o600}
+	comConfigClaude(h)
 	return c
+}
+
+// comConfigClaude põe na pasta Claude/ do pacote um CLAUDE.md e um agente
+// (o README.md da pasta não é copiado).
+func comConfigClaude(h *hostFalso) {
+	claude := strings.TrimPrefix(dirPacote, "/") + "/Claude/"
+	h.arquivos[claude+"README.md"] = arq("# Configuração do Claude Code\n")
+	h.arquivos[claude+"CLAUDE.md"] = arq("# Instruções gerais\n")
+	h.arquivos[claude+"agents/revisor.md"] = arq("---\nname: revisor\n---\n")
 }
 
 // fedoraLimpo é um Fedora Workstation recém-instalado: GNOME, Flatpak,
@@ -426,6 +436,7 @@ func silverblueLimpo(t *testing.T) cenario {
 	h.comandos["getent group libvirt"] = "libvirt:x:968:\n"
 	h.arquivos["etc/group"] = arq("root:x:0:\nwheel:x:10:ana\nana:x:1000:\n")
 	h.arquivos["usr/lib/group"] = arq("root:x:0:\nkvm:x:36:qemu\nlibvirt:x:968:\n")
+	comConfigClaude(h)
 	return c
 }
 
@@ -515,6 +526,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 		},
 		Sys:             &sys,
 		OVPNDir:         dirPacote + "/OVPN",
+		ClaudeDir:       dirPacote + "/Claude",
 		GNOMEDir:        dirPacote + "/GNOME",
 		Wallpaper:       c.wallpaper,
 		ForcarExtensoes: c.forcar,

@@ -3,7 +3,9 @@ package modules
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -708,7 +710,7 @@ var claudeCode = Module{
 	ID:    "claude_code",
 	Grupo: GrupoDesenvolvimento,
 	Title: "Claude Code",
-	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal",
+	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, com a configuração de ./Claude copiada para ~/.claude",
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando o Claude Code...")
 		if err := c.garantir("curl", "curl"); err != nil {
@@ -718,11 +720,72 @@ var claudeCode = Module{
 			return err
 		}
 		c.Log.Successf("Claude Code instalado para %s.", c.User)
-		return nil
+		return copiarConfigClaude(c)
 	},
 	Arch:       &Variante{},
 	Fedora:     &Variante{},
 	Silverblue: &Variante{Box: true},
+}
+
+// scriptCopiarClaude define copiar ORIGEM RELATIVO, que copia um arquivo
+// para ~/.claude/RELATIVO. Um arquivo diferente que já esteja lá vai antes
+// para um backup com a data; um igual é só regravado.
+const scriptCopiarClaude = `set -e
+ts=$(date +%Y%m%d-%H%M%S)
+copiar() {
+  dst="$HOME/.claude/$2"
+  mkdir -p "$(dirname "$dst")"
+  if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then
+    mv "$dst" "$dst.bak-$ts"
+    echo "Backup do anterior: $dst.bak-$ts"
+  fi
+  cp "$1" "$dst"
+}
+`
+
+// copiarConfigClaude copia o conteúdo de ClaudeDir (menos o README.md da
+// raiz) para ~/.claude do usuário alvo, mantendo as subpastas. No
+// Silverblue, roda na box (a home dela), lendo os arquivos do host por
+// /run/host.
+func copiarConfigClaude(c *Ctx) error {
+	arquivos := arquivosClaude(c)
+	if len(arquivos) == 0 {
+		c.Log.Warnf("Nenhum arquivo em %s — pulando a configuração do Claude Code.", c.ClaudeDir)
+		return nil
+	}
+	c.Log.Infof("Copiando a configuração de %s para ~/.claude...", c.ClaudeDir)
+	var b strings.Builder
+	b.WriteString(scriptCopiarClaude)
+	for _, rel := range arquivos {
+		origem := c.CaminhoDoHost(filepath.Join(c.ClaudeDir, rel))
+		fmt.Fprintf(&b, "copiar %s %s\n", shQuote(origem), shQuote(rel))
+	}
+	if err := c.AsUser(b.String()); err != nil {
+		return err
+	}
+	c.Log.Successf("Configuração do Claude Code copiada (%d arquivo(s)).", len(arquivos))
+	return nil
+}
+
+// arquivosClaude lista, relativos a ClaudeDir, os arquivos comuns a copiar
+// (sem links e sem o README.md da raiz), sempre lidos do host.
+func arquivosClaude(c *Ctx) []string {
+	if c.ClaudeDir == "" {
+		return nil
+	}
+	var out []string
+	_ = c.noHost().WalkDir(c.ClaudeDir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return nil
+		}
+		rel, err := filepath.Rel(c.ClaudeDir, p)
+		if err != nil || rel == "README.md" {
+			return nil
+		}
+		out = append(out, filepath.ToSlash(rel))
+		return nil
+	})
+	return out
 }
 
 // O deploy-dev se instala sozinho (install copia para ~/.local/bin e põe a

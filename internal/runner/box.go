@@ -43,6 +43,15 @@ func (r *Runner) NoHost() *Runner {
 	return &rr
 }
 
+// CaminhoDoHost devolve o caminho de um arquivo do host como ele é visto de
+// onde o runner trabalha: na box, pela raiz do host montada em /run/host.
+func (r *Runner) CaminhoDoHost(p string) string {
+	if r.Box == "" {
+		return p
+	}
+	return raizHostNaBox + p
+}
+
 // descBox marca a linha do log como executada na box.
 func (r *Runner) descBox(desc string) string {
 	return "[box " + r.Box + "] " + r.traduzir(desc)

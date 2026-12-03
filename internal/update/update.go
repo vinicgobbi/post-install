@@ -147,8 +147,9 @@ func Newer(a, b string) bool {
 
 // Apply baixa a release, confere o SHA-256 e substitui o executável exe. Se
 // exe estiver dentro da estrutura do pacote da release (com GNOME/ ao lado),
-// atualiza também GNOME/, Wallpapers/, README.md e OVPN/README.md — os .ovpn
-// e os logs nunca são tocados. Os arquivos novos ficam com o dono do
+// atualiza também GNOME/, Wallpapers/, README.md, OVPN/README.md e
+// Claude/README.md — os .ovpn, a configuração do Claude e os logs nunca são
+// tocados. Os arquivos novos ficam com o dono do
 // executável atual (o programa roda como root, mas o pacote é do usuário).
 func Apply(ctx context.Context, r *Release, exe string) error {
 	base := filepath.Dir(exe)
@@ -266,7 +267,7 @@ func permitido(rel string, completo bool) bool {
 	if !completo {
 		return false
 	}
-	return rel == "README.md" || rel == "OVPN/README.md" ||
+	return rel == "README.md" || rel == "OVPN/README.md" || rel == "Claude/README.md" ||
 		strings.HasPrefix(rel, "GNOME/") || strings.HasPrefix(rel, "Wallpapers/")
 }
 

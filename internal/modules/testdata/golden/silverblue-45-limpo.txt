@@ -179,6 +179,9 @@
 [INFO] [dry-run] [box dev] dnf install -y curl
 [INFO] [dry-run] [box dev] como ana: curl -fsSL https://claude.ai/install.sh | bash
 [OK] Claude Code instalado para ana.
+[INFO] Copiando a configuração de /opt/post-install/Claude para ~/.claude...
+[INFO] [dry-run] [box dev] como ana: 'set -e; ts=$(date +%Y%m%d-%H%M%S); copiar() {; dst="$HOME/.claude/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; copiar '/run/host/opt/post-install/Claude/CLAUDE.md' 'CLAUDE.md'; copiar '/run/host/opt/post-install/Claude/agents/revisor.md' 'agents/revisor.md''
+[OK] Configuração do Claude Code copiada (2 arquivo(s)).
 
 == deploy_dev (deploy-dev)
 [INFO] Instalando o deploy-dev (última release do deploy-tools)...

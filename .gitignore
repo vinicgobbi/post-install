@@ -7,6 +7,9 @@ logs/
 OVPN/*
 !OVPN/README.md
 
+Claude/*
+!Claude/README.md
+
 # Resumos gerados pelos scripts de atualização (corpo dos PRs automáticos)
 /pins-resumo.md
 /versoes-resumo.md

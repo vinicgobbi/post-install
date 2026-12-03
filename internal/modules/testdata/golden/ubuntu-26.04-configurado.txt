@@ -168,6 +168,9 @@
 [INFO] Instalando o Claude Code...
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; curl -fsSL https://claude.ai/install.sh | bash'
 [OK] Claude Code instalado para ana.
+[INFO] Copiando a configuração de /opt/post-install/Claude para ~/.claude...
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; ts=$(date +%Y%m%d-%H%M%S); copiar() {; dst="$HOME/.claude/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; copiar '/opt/post-install/Claude/CLAUDE.md' 'CLAUDE.md'; copiar '/opt/post-install/Claude/agents/revisor.md' 'agents/revisor.md''
+[OK] Configuração do Claude Code copiada (2 arquivo(s)).
 
 == deploy_dev (deploy-dev)
 [INFO] Instalando o deploy-dev (última release do deploy-tools)...

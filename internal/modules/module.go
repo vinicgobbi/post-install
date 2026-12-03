@@ -199,6 +199,8 @@ type Ctx struct {
 	*runner.Runner
 	Sys     *sysinfo.Info
 	OVPNDir string
+	// ClaudeDir guarda a configuração do Claude Code copiada para ~/.claude.
+	ClaudeDir string
 	// Wallpaper é o caminho da imagem escolhida (vazio = não alterar).
 	Wallpaper string
 	// GNOMEDir guarda extensoes.txt, extensoes.dconf e atalhos.dconf.

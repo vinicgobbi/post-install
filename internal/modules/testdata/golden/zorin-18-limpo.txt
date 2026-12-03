@@ -172,6 +172,7 @@
 [INFO] [dry-run] apt install -y curl
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; curl -fsSL https://claude.ai/install.sh | bash'
 [OK] Claude Code instalado para ana.
+[AVISO] Nenhum arquivo em /opt/post-install/Claude — pulando a configuração do Claude Code.
 
 == deploy_dev (deploy-dev)
 [INFO] Instalando o deploy-dev (última release do deploy-tools)...

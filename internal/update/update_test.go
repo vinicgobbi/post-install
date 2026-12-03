@@ -72,10 +72,12 @@ var pacoteTeste = []entrada{
 	{"post-install/post-install", "binário novo", tar.TypeReg},
 	{"post-install/README.md", "readme novo", tar.TypeReg},
 	{"post-install/OVPN/README.md", "ovpn readme novo", tar.TypeReg},
+	{"post-install/Claude/README.md", "claude readme novo", tar.TypeReg},
 	{"post-install/GNOME/extensoes.txt", "extensões novas", tar.TypeReg},
 	{"post-install/Wallpapers/novo.jpg", "jpg", tar.TypeReg},
 	// Nada disto pode ser escrito:
 	{"post-install/OVPN/empresa.ovpn", "ovpn falso", tar.TypeReg},
+	{"post-install/Claude/CLAUDE.md", "claude falso", tar.TypeReg},
 	{"post-install/logs/x.log", "log falso", tar.TypeReg},
 	{"post-install/../fora.txt", "fuga", tar.TypeReg},
 	{"/etc/cron.d/x", "absoluto", tar.TypeReg},
@@ -93,7 +95,7 @@ func TestExtrair(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"post-install", "README.md", "OVPN/README.md", "GNOME/extensoes.txt", "Wallpapers/novo.jpg"}
+	want := []string{"post-install", "README.md", "OVPN/README.md", "Claude/README.md", "GNOME/extensoes.txt", "Wallpapers/novo.jpg"}
 	if len(got) != len(want) {
 		t.Errorf("extrair = %v, esperado só %v", got, want)
 	}
@@ -138,6 +140,7 @@ func TestApply(t *testing.T) {
 		"post-install":        "binário velho",
 		"GNOME/extensoes.txt": "extensões velhas",
 		"OVPN/empresa.ovpn":   "meu perfil",
+		"Claude/CLAUDE.md":    "minhas instruções",
 		"logs/setup.log":      "meu log",
 	} {
 		p := filepath.Join(base, nome)
@@ -156,6 +159,7 @@ func TestApply(t *testing.T) {
 		"GNOME/extensoes.txt": "extensões novas",
 		"Wallpapers/novo.jpg": "jpg",
 		"OVPN/empresa.ovpn":   "meu perfil",
+		"Claude/CLAUDE.md":    "minhas instruções",
 		"logs/setup.log":      "meu log",
 	} {
 		got, err := os.ReadFile(filepath.Join(base, nome))
