@@ -8,7 +8,7 @@ ProtonPlus, PrismLauncher), Tailscale + Trayscale, Chrome, Bitwarden,
 temas e ícones Yaru (com todas as variantes do tema nos apps Flatpak),
 extensões e atalhos do GNOME, o ambiente do usuário (zsh,
 Oh My Zsh, dotfiles pessoais), mise com Node + pnpm, Rust (eza, topgrade, cargo-update)
-e Ruby (Bundler e Jekyll), Claude Code, deploy-dev, importação de perfis OpenVPN e as extensões "Abrir com o
+e Ruby (Bundler e Jekyll), Claude Code, deploy-dev, importação de perfis OpenVPN, a configuração do Claude Code (pasta `Claude/`) e as extensões "Abrir com o
 VSCode"/"Copiar caminho" no Nautilus.
 
 ## Sistemas suportados
@@ -334,7 +334,7 @@ desmarcado sozinho.
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
 | | `ruby` | Ruby pelo mise, Bundler e Jekyll |
-| | `claude_code` | Claude Code |
+| | `claude_code` | Claude Code, com a configuração de `Claude/` copiada para `~/.claude` |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |
@@ -383,6 +383,7 @@ post-install-linux-amd64.tar.gz
 └── post-install/
     ├── post-install      # binário
     ├── OVPN/README.md    # coloque aqui os .ovpn a importar
+    ├── Claude/README.md  # coloque aqui o CLAUDE.md (e o resto do ~/.claude)
     ├── Wallpapers/       # papéis de parede oferecidos na TUI
     ├── GNOME/            # extensões, atalhos, favoritos e pastas do GNOME e o painel do KDE
     ├── logs/             # logs de cada execução
@@ -392,10 +393,11 @@ post-install-linux-amd64.tar.gz
 ```bash
 tar -xzf post-install-linux-amd64.tar.gz
 cp ~/meus-perfis/*.ovpn post-install/OVPN/   # opcional
+cp ~/.claude/CLAUDE.md post-install/Claude/   # opcional
 sudo ./post-install/post-install
 ```
 
-Por padrão o binário procura `OVPN/` e `Wallpapers/` e grava em `logs/`
+Por padrão o binário procura `OVPN/`, `Claude/` e `Wallpapers/` e grava em `logs/`
 **ao lado dele mesmo**, então funciona a partir de qualquer diretório. A release também
 traz o binário solto (`post-install-linux-amd64`) e um `.sha256` para cada
 arquivo. Só `amd64` é suportado.
@@ -463,7 +465,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--list` | lista os módulos e sai |
 | `--force-extensions a,b` | extensões do GNOME sem versão compatível a instalar mesmo assim (ou `none`); sem ela, pergunta |
 | `--wallpaper NOME` | papel de parede a aplicar (nome do arquivo, ou `none` para não alterar); sem ela, a TUI pergunta |
-| `--ovpn-dir` / `--wallpapers-dir` / `--gnome-dir` / `--log-dir` | pastas de `.ovpn`, papéis de parede, configurações do GNOME e logs (padrão: `OVPN/`, `Wallpapers/`, `GNOME/` e `logs/` ao lado do binário) |
+| `--ovpn-dir` / `--claude-dir` / `--wallpapers-dir` / `--gnome-dir` / `--log-dir` | pastas de `.ovpn`, configuração do Claude Code, papéis de parede, configurações do GNOME e logs (padrão: `OVPN/`, `Claude/`, `Wallpapers/`, `GNOME/` e `logs/` ao lado do binário) |
 | `--no-update-check` | não verifica se há versão nova do post-install |
 | `--allow-untested-version` | segue, sem perguntar, numa versão da distribuição mais nova que as testadas (por sua conta e risco) |
 | `--version` | mostra a versão |
@@ -484,8 +486,9 @@ Ao iniciar, o post-install consulta a última release no GitHub (com prazo de
 Atualizar baixa o `.tar.gz` da release, confere o SHA-256 (pelo `.sha256`
 publicado e pelo digest que o GitHub calcula) e substitui o binário. Quando
 ele roda de dentro do pacote da release (com `GNOME/` ao lado), atualiza
-também `GNOME/`, `Wallpapers/`, `README.md` e `OVPN/README.md` — os seus
-`.ovpn` e os `logs/` nunca são tocados. Os arquivos ficam com o dono do
+também `GNOME/`, `Wallpapers/`, `README.md`, `OVPN/README.md` e
+`Claude/README.md` — os seus `.ovpn`, a sua configuração do Claude e os
+`logs/` nunca são tocados. Os arquivos ficam com o dono do
 binário atual. A execução em andamento continua sendo a versão antiga: ao
 final, o programa mostra o comando para executar de novo (com as mesmas
 opções) e sai.
@@ -894,6 +897,25 @@ Antes de rodar, copie os arquivos `.ovpn` para a pasta `OVPN/` (veja
 
 Se `OVPN/` estiver vazia, o módulo é pulado com um aviso.
 
+## Configuração do Claude Code
+
+Antes de rodar, copie o seu `CLAUDE.md` para a pasta `Claude/` (veja
+`Claude/README.md`), junto com o que mais quiser levar para o `~/.claude`
+(`settings.json`, `agents/`, `commands/`, `skills/`...). Depois de instalar o
+Claude Code, o módulo `claude_code`:
+
+1. Copia todo o conteúdo de `Claude/`, mantendo as subpastas, para o
+   `~/.claude` do usuário configurado, como ele (os arquivos ficam com o
+   dono certo). Só o `Claude/README.md` não é copiado, e links simbólicos
+   são ignorados.
+2. Se um arquivo já existir em `~/.claude` e for diferente, guarda o atual
+   como `<arquivo>.bak-AAAAMMDD-HHMMSS` antes de gravar o novo. Um arquivo
+   igual é só regravado, sem backup.
+
+No Fedora Silverblue, o Claude Code roda na distrobox `dev`, então os
+arquivos vão para o `~/.claude` da home da box, lidos do host por
+`/run/host`. Se `Claude/` estiver vazia, a cópia é pulada com um aviso.
+
 ## Desenvolvimento
 
 Requer Go (versão em `go.mod`).
@@ -902,7 +924,7 @@ Requer Go (versão em `go.mod`).
 go test ./...
 go build -o post-install ./cmd/post-install
 ./post-install --dry-run                       # testa a TUI sem root e sem alterar nada
-sudo ./post-install                            # usa OVPN/, Wallpapers/, GNOME/ e logs/ do repositório
+sudo ./post-install                            # usa OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ do repositório
 ```
 
 ## Versionamento e releases
@@ -917,7 +939,7 @@ Os commits seguem [Conventional Commits](https://www.conventionalcommits.org/)
    CHANGE` → major), atualizar o `CHANGELOG.md`, criar o commit `bump: ...` e a
    tag `vX.Y.Z` — sem commit `feat`/`fix`/breaking desde a última tag, para aqui;
 3. compila o binário estático (`CGO_ENABLED=0`) para `amd64`, com a
-   versão embutida, empacota o `.tar.gz` com o binário + `OVPN/` + `Wallpapers/` + `GNOME/` + `logs/`,
+   versão embutida, empacota o `.tar.gz` com o binário + `OVPN/` + `Claude/` + `Wallpapers/` + `GNOME/` + `logs/`,
    gera o atestado de proveniência dos dois e sobe tudo como artefato;
 4. publica a release da tag com os binários soltos, os pacotes `.tar.gz` e os
    `.sha256`, e apaga os artefatos da action.
