@@ -403,6 +403,32 @@ func fedoraKDELimpo(t *testing.T) cenario {
 	return c
 }
 
+// silverblueLimpo é um Fedora Silverblue recém-instalado: o Fedora
+// Workstation em imagem (rpm-ostree), com o Firefox, o git, o curl, o Podman
+// e o plugin OpenVPN na imagem, sem zsh, distrobox nem make, e os grupos do
+// sistema só em /usr/lib/group.
+func silverblueLimpo(t *testing.T) cenario {
+	c := fedoraLimpo(t, "45")
+	c.nome = "silverblue-45-limpo"
+	c.sys.Familia = sysinfo.FedoraAtomico
+	c.sys.PrettyName = "Fedora Linux 45.20261120.0 (Silverblue)"
+	c.sys.Desktop = sysinfo.GNOME
+	h := c.host
+	h.binarios["rpm-ostree"] = true
+	h.binarios["podman"] = true
+	// Como depois do módulo camadas (o dry-run não instala nada), para o
+	// golden mostrar também a parte da box no módulo shell.
+	h.binarios["zsh"] = true
+	delete(h.comandos, "rpm -qa libreoffice*")
+	for _, p := range []string{"firefox", "git", "curl", "podman", "NetworkManager-openvpn-gnome", "python3-gobject", "wl-clipboard"} {
+		h.comandos["rpm -q "+p] = p + "-1.0-1.fc45.x86_64\n"
+	}
+	h.comandos["getent group libvirt"] = "libvirt:x:968:\n"
+	h.arquivos["etc/group"] = arq("root:x:0:\nwheel:x:10:ana\nana:x:1000:\n")
+	h.arquivos["usr/lib/group"] = arq("root:x:0:\nkvm:x:36:qemu\nlibvirt:x:968:\n")
+	return c
+}
+
 // kubuntuLimpo é um Kubuntu recém-instalado: o os-release do Ubuntu, o
 // Plasma no lugar do GNOME, o Dolphin e o Konsole, sem o Flatpak.
 func kubuntuLimpo(t *testing.T) cenario {
@@ -440,6 +466,7 @@ func cenarios(t *testing.T) []cenario {
 		kubuntuLimpo(t),
 		fedoraLimpo(t, "44"),
 		fedoraKDELimpo(t),
+		silverblueLimpo(t),
 		mintLimpo(t),
 		zorinLimpo(t),
 		cachyosLimpo(t, sysinfo.KDE),
@@ -491,10 +518,11 @@ func rodarCenario(t *testing.T, c cenario) string {
 		GNOMEDir:        dirPacote + "/GNOME",
 		Wallpaper:       c.wallpaper,
 		ForcarExtensoes: c.forcar,
+		Selecionados:    Disponiveis(&sys),
 	}
 
 	fmt.Fprintf(&out, "# Cenário %s: %s, usuário ana, dry-run\n", c.nome, sys.PrettyName)
-	for _, m := range Disponiveis(&sys) {
+	for _, m := range ctx.Selecionados {
 		mu.Lock()
 		fmt.Fprintf(&out, "\n== %s (%s)\n", m.ID, m.Title)
 		mu.Unlock()
