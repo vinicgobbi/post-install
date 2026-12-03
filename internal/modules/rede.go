@@ -51,22 +51,33 @@ var tailscale = Module{
 			return instalarTailscale(c, instalarTailscaleRPM, (*Ctx).ensureFlathubFedora)
 		},
 	},
+	// O daemon fica no host: o pacote entra pelas camadas, com o mesmo
+	// repositório RPM (o rpm-ostree lê o /etc/yum.repos.d).
+	Silverblue: &Variante{
+		Camadas:         []string{"tailscale"},
+		PrepararCamadas: configurarRepoTailscaleRPM,
+		Run: func(c *Ctx) error {
+			return instalarTailscale(c, func(c *Ctx) error { return c.install("tailscale") }, (*Ctx).ensureFlathubFedora)
+		},
+	},
 }
 
-// instalarTailscaleRPM segue https://pkgs.tailscale.com/stable/#fedora: o
-// repositório RPM oficial, com a mesma chave do Ubuntu (conferida antes) e
-// os metadados assinados.
+// instalarTailscaleRPM segue https://pkgs.tailscale.com/stable/#fedora.
 func instalarTailscaleRPM(c *Ctx) error {
+	return step(
+		func() error { return configurarRepoTailscaleRPM(c) },
+		func() error { return c.install("tailscale") },
+	)
+}
+
+// configurarRepoTailscaleRPM grava o repositório RPM oficial, com a mesma
+// chave do Ubuntu (conferida antes) e os metadados assinados.
+func configurarRepoTailscaleRPM(c *Ctx) error {
 	chave, err := instalarChaveRPM(c, "https://pkgs.tailscale.com/stable/fedora/repo.gpg", "tailscale.gpg", fprTailscale)
 	if err != nil {
 		return errorf("repositório do Tailscale indisponível: %w", err)
 	}
-	return step(
-		func() error {
-			return repoRPM(c, "tailscale", "Tailscale stable", "https://pkgs.tailscale.com/stable/fedora/$basearch", chave, "repo_gpgcheck=1")
-		},
-		func() error { return c.install("tailscale") },
-	)
+	return repoRPM(c, "tailscale", "Tailscale stable", "https://pkgs.tailscale.com/stable/fedora/$basearch", chave, "repo_gpgcheck=1")
 }
 
 func instalarTailscale(c *Ctx, pacote, flathub func(*Ctx) error) error {
@@ -125,6 +136,7 @@ var firewall = Module{
 			return nil
 		},
 	},
+	Silverblue: &Variante{Camadas: []string{"firewall-config"}},
 }
 
 var ovpn = Module{
@@ -183,8 +195,9 @@ var ovpn = Module{
 		}
 		return nil
 	},
-	Arch:   &Variante{},
-	Fedora: &Variante{},
+	Arch:       &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{Camadas: []string{"NetworkManager-openvpn-gnome"}},
 }
 
 // conexoesNM interpreta a saída de "nmcli -g NAME,TYPE connection show"
@@ -293,6 +306,11 @@ var virtManager = Module{
 	Fedora: &Variante{
 		Run: instalarVirtManagerFedora,
 	},
+	Silverblue: &Variante{
+		Desc:    "QEMU/KVM e libvirt no host e a interface gráfica virt-manager pelo Flatpak, para máquinas virtuais",
+		Camadas: pacotesLibvirt,
+		Run:     instalarVirtManagerSilverblue,
+	},
 }
 
 // instalarVirtManagerLibvirtd instala os pacotes e ativa o libvirtd
@@ -330,7 +348,7 @@ func socketsLibvirt() []string {
 func instalarVirtManagerFedora(c *Ctx) error {
 	c.Log.Infof("Instalando virt-manager (QEMU/KVM + libvirt)...")
 	avisarSemVirtualizacao(c)
-	pkgs := []string{"virt-manager", "qemu-kvm", "libvirt-daemon-kvm", "libvirt-daemon-config-network"}
+	pkgs := append([]string{"virt-manager"}, pacotesLibvirt...)
 	err := step(
 		func() error { return c.install(pkgs...) },
 		func() error { return c.Run("systemctl", append([]string{"enable", "--now"}, socketsLibvirt()...)...) },

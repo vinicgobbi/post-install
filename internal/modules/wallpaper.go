@@ -38,7 +38,8 @@ gsettings set org.gnome.desktop.background picture-options 'zoom'`
 			)
 		},
 	},
-	Fedora: &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{},
 	Mint: &Variante{
 		Desc: "Copia o papel de parede escolhido para ~/.local/share/backgrounds e aplica no Cinnamon",
 		Run: func(c *Ctx) error {

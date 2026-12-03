@@ -34,6 +34,7 @@ var rust = Module{
 			return instalarRust(c, "gcc", "gcc-c++", "make", "cmake", "pkgconf-pkg-config", "openssl-devel")
 		},
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 func instalarRust(c *Ctx, buildPkgs ...string) error {
@@ -85,6 +86,7 @@ var gitGCM = Module{
 	Fedora: &Variante{
 		Run: instalarGCMTarball,
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 // gcmDir é onde o .tar.gz do GCM é extraído: o mesmo layout do .deb
@@ -147,12 +149,29 @@ var podman = Module{
 			return instalarPodman(c, "podman", "podman-compose")
 		},
 	},
+	// O Podman já vem na imagem do Silverblue.
+	Silverblue: &Variante{
+		Desc: "Configura o Podman que vem no Silverblue (rootless: faixas de subuid/subgid, se faltarem, e imagens sem registry do Docker Hub) e, na box " + nomeBox + ", o podman-compose usando o Podman do host",
+		Run:  configurarPodmanSilverblue,
+	},
 }
 
 func instalarPodman(c *Ctx, pkgs ...string) error {
 	c.Log.Infof("Instalando o Podman e o podman-compose...")
+	if err := c.install(pkgs...); err != nil {
+		return err
+	}
+	if err := configurarPodman(c); err != nil {
+		return err
+	}
+	c.Log.Successf("Podman e podman-compose instalados para %s (rootless).", c.User)
+	return nil
+}
+
+// configurarPodman dá ao usuário as faixas de subuid/subgid e faz os nomes
+// curtos de imagem virem do Docker Hub.
+func configurarPodman(c *Ctx) error {
 	err := step(
-		func() error { return c.install(pkgs...) },
 		func() error { return garantirSubIDs(c, "/etc/subuid") },
 		func() error { return garantirSubIDs(c, "/etc/subgid") },
 		func() error { return c.MkdirAll("/etc/containers/registries.conf.d", 0o755) },
@@ -169,7 +188,6 @@ func instalarPodman(c *Ctx, pkgs ...string) error {
 	if err := c.AsUser(`podman system migrate`); err != nil {
 		c.Log.Warnf("Falha no 'podman system migrate': %v", err)
 	}
-	c.Log.Successf("Podman e podman-compose instalados para %s (rootless).", c.User)
 	return nil
 }
 
@@ -259,28 +277,38 @@ var vscode = Module{
 			return nil
 		},
 	},
-	// https://code.visualstudio.com/docs/setup/linux (RHEL/Fedora): a mesma
-	// chave da Microsoft do Ubuntu, conferida antes.
 	Fedora: &Variante{
+		Run: instalarVSCodeRPM,
+	},
+	// Na box, exportado para o menu de apps e como o comando "code" do host.
+	Silverblue: &Variante{
+		Desc: "VSCode pelo repositório oficial da Microsoft, na box " + nomeBox + ", exportado para o menu de apps e como o comando code do host",
+		Box:  true,
 		Run: func(c *Ctx) error {
-			c.Log.Infof("Instalando o VSCode pelo repositório da Microsoft...")
-			err := step(
-				func() error {
-					chave, err := instalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", fprMicrosoft)
-					if err != nil {
-						return err
-					}
-					return repoRPM(c, "vscode", "Visual Studio Code", "https://packages.microsoft.com/yumrepos/vscode", chave)
-				},
-				func() error { return c.install("code") },
-			)
+			return step(func() error { return instalarVSCodeRPM(c) }, func() error { return exportarVSCode(c) })
+		},
+	},
+}
+
+// instalarVSCodeRPM segue https://code.visualstudio.com/docs/setup/linux
+// (RHEL/Fedora): a mesma chave da Microsoft do Ubuntu, conferida antes.
+func instalarVSCodeRPM(c *Ctx) error {
+	c.Log.Infof("Instalando o VSCode pelo repositório da Microsoft...")
+	err := step(
+		func() error {
+			chave, err := instalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", fprMicrosoft)
 			if err != nil {
 				return err
 			}
-			c.Log.Successf("VSCode instalado.")
-			return nil
+			return repoRPM(c, "vscode", "Visual Studio Code", "https://packages.microsoft.com/yumrepos/vscode", chave)
 		},
-	},
+		func() error { return c.install("code") },
+	)
+	if err != nil {
+		return err
+	}
+	c.Log.Successf("VSCode instalado.")
+	return nil
 }
 
 var golang = Module{
@@ -307,7 +335,8 @@ var golang = Module{
 			return nil
 		},
 	},
-	Fedora: &Variante{Desc: "Go pelo pacote golang do Fedora"},
+	Fedora:     &Variante{Desc: "Go pelo pacote golang do Fedora"},
+	Silverblue: &Variante{Desc: "Go pelo pacote golang do Fedora, na box " + nomeBox, Box: true},
 }
 
 // scriptNode instala o Node LTS e o pnpm pelo mise e tira dos rc a
@@ -337,8 +366,9 @@ var node = Module{
 		c.Log.Successf("Node LTS e pnpm instalados pelo mise para %s.", c.User)
 		return nil
 	},
-	Arch:   &Variante{},
-	Fedora: &Variante{},
+	Arch:       &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{Box: true},
 }
 
 var phpSQLServer = Module{
@@ -399,6 +429,7 @@ var phpSQLServer = Module{
 		Desc: "PHP, Composer, as ferramentas do SQL Server (msodbcsql18 e mssql-tools18, pelo repositório da Microsoft para o RHEL) e as extensões sqlsrv/pdo_sqlsrv via PECL",
 		Run:  instalarPHPSQLServerFedora,
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 // instalarPHPSQLServerFedora: a Microsoft não publica o msodbcsql18 e o
@@ -534,6 +565,7 @@ var ruby = Module{
 				"gmp-devel", "libuuid-devel")
 		},
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 func instalarRuby(c *Ctx, pkgs ...string) error {
@@ -640,6 +672,11 @@ var mise = Module{
 			return nil
 		},
 	},
+	// Na box, a ativação vai para o .zshrc/.bashrc da home dela.
+	Silverblue: &Variante{
+		Desc: "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, na box " + nomeBox + ", ativado no .zshrc e no .bashrc dela",
+		Box:  true,
+	},
 }
 
 // miseKeyring é a chave do repositório APT do mise (no Mint e no Zorin).
@@ -683,8 +720,9 @@ var claudeCode = Module{
 		c.Log.Successf("Claude Code instalado para %s.", c.User)
 		return nil
 	},
-	Arch:   &Variante{},
-	Fedora: &Variante{},
+	Arch:       &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{Box: true},
 }
 
 // O deploy-dev se instala sozinho (install copia para ~/.local/bin e põe a
@@ -727,8 +765,9 @@ install -m 0755 ` + shQuote(dest) + ` "$dir/deploy-dev"
 		c.Log.Successf("deploy-dev instalado em ~/.local/bin para %s.", c.User)
 		return nil
 	},
-	Arch:   &Variante{},
-	Fedora: &Variante{},
+	Arch:       &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{Box: true},
 }
 
 // conferirSHA256 compara o arquivo com o .sha256 publicado na release

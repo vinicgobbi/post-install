@@ -25,7 +25,8 @@ var atalhosGnome = Module{
 		Desc:  "Meta+Shift+S captura uma região e Meta+Shift+R grava uma região com o Spectacle (o Print continua com o Spectacle), Meta+. abre o seletor de emojis, volume de 2 em 2% e bordas da tela desativadas",
 		Run:   aplicarAtalhosKDE,
 	},
-	Fedora: &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{},
 	// O Cinnamon guarda os atalhos em outro lugar e em outro formato (o
 	// binding é uma lista), daí o arquivo próprio.
 	Mint: &Variante{

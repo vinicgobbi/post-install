@@ -77,8 +77,9 @@ var appsGnome = Module{
 	Arch: &Variante{},
 	// No Plasma, os painéis inteiros (com os apps fixados) vêm de um modelo
 	// exportado da máquina de referência (veja kde_painel.go).
-	KDE:    painelKDE,
-	Fedora: &Variante{},
+	KDE:        painelKDE,
+	Fedora:     &Variante{},
+	Silverblue: &Variante{},
 	// O menu do Cinnamon já separa os apps pelas categorias e não tem pastas
 	// configuráveis: só os favoritos dele (org.cinnamon favorite-apps).
 	Mint: &Variante{

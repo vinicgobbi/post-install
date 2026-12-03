@@ -3,8 +3,8 @@
 // a ordem de execução é a ordem da lista em All. O Run de cada módulo é o
 // caminho do Ubuntu (e do Zorin OS); a variante do Fedora fica no campo
 // Fedora, as do Linux Mint (Cinnamon) e do Zorin OS nos campos Mint e Zorin,
-// a do CachyOS no campo Arch, a do KDE Plasma (CachyOS e Fedora KDE) no
-// campo KDE, e Disponiveis devolve a
+// a do CachyOS no campo Arch, a do Fedora Silverblue no campo Silverblue, a
+// do KDE Plasma (CachyOS e Fedora KDE) no campo KDE, e Disponiveis devolve a
 // lista já adaptada à distribuição detectada.
 package modules
 
@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/runner"
@@ -36,8 +37,15 @@ type Module struct {
 	Desc  string
 	// Deps são IDs de módulos que precisam rodar antes deste.
 	Deps []string
-	// Run é o caminho do Ubuntu.
+	// Run é o caminho do Ubuntu (nil = indisponível nele, como o módulo
+	// camadas, que só existe no Silverblue).
 	Run func(c *Ctx) error
+	// Camadas são os pacotes RPM que o módulo precisa no host do Silverblue,
+	// e PrepararCamadas grava o que eles precisam antes (ex.: o .repo do
+	// Tailscale); o módulo camadas junta os de todos os módulos marcados
+	// numa transação só do rpm-ostree. Vêm da variante do Silverblue.
+	Camadas         []string
+	PrepararCamadas func(c *Ctx) error
 	// Fedora é a variante do Fedora Workstation (nil = indisponível nele).
 	Fedora *Variante
 	// Mint é a variante do Linux Mint com Cinnamon, que é da família Ubuntu:
@@ -52,6 +60,10 @@ type Module struct {
 	// família (nil = igual à da família; Indisponivel = some no KDE). Ela só
 	// usa o que é igual nas duas distribuições (pacotes de mesmo nome).
 	KDE *Variante
+	// Silverblue é a variante do Fedora Silverblue (nil = indisponível nele),
+	// aplicada por cima da do Fedora: o que ela não define vem da variante
+	// do Fedora (veja paraSilverblue).
+	Silverblue *Variante
 }
 
 // Variante é como o módulo trabalha numa distribuição que não o Ubuntu.
@@ -67,6 +79,18 @@ type Variante struct {
 	// Indisponivel tira o módulo da distribuição (ex.: as extensões do GNOME
 	// no Mint, que usa o Cinnamon).
 	Indisponivel bool
+
+	// Só no Silverblue:
+
+	// Camadas e PrepararCamadas: veja os campos de mesmo nome em Module. O
+	// módulo passa a depender do módulo camadas, e o c.install no host só
+	// confere se os pacotes já estão lá.
+	Camadas         []string
+	PrepararCamadas func(c *Ctx) error
+	// Box roda o módulo dentro da distrobox de desenvolvimento (que é um
+	// Fedora: sem Run próprio, vale o da variante do Fedora), e ele passa a
+	// depender do módulo box_dev.
+	Box bool
 }
 
 // Para devolve o módulo como ele roda na família dada, e se está disponível
@@ -74,13 +98,43 @@ type Variante struct {
 func (m Module) Para(f sysinfo.Familia) (Module, bool) {
 	switch f {
 	case sysinfo.Ubuntu, "":
-		return m, true
+		return m, m.Run != nil
 	case sysinfo.Fedora:
 		return m.aplicar(m.Fedora)
+	case sysinfo.FedoraAtomico:
+		return m.paraSilverblue()
 	case sysinfo.Arch:
 		return m.aplicar(m.Arch)
 	}
 	return Module{}, false
+}
+
+// paraSilverblue aplica a variante do Silverblue por cima da do Fedora (ou
+// do módulo, se não houver a do Fedora). Com Camadas, o módulo passa a
+// depender do camadas; com Box, do box_dev, e o Run roda dentro da box.
+func (m Module) paraSilverblue() (Module, bool) {
+	v := m.Silverblue
+	if v == nil || v.Indisponivel {
+		return Module{}, false
+	}
+	base := m
+	if m.Fedora != nil && !m.Fedora.Indisponivel {
+		base, _ = m.aplicar(m.Fedora)
+	}
+	out, _ := base.aplicar(v)
+	if out.Run == nil {
+		return Module{}, false
+	}
+	out.Deps = slices.Clone(out.Deps)
+	if len(v.Camadas) > 0 || v.PrepararCamadas != nil {
+		out.Deps = append(out.Deps, "camadas")
+	}
+	if v.Box {
+		out.Deps = append(out.Deps, "box_dev")
+		run := out.Run
+		out.Run = func(c *Ctx) error { return run(c.naBox()) }
+	}
+	return out, true
 }
 
 // ParaSistema é o Para da família do sistema e, no Linux Mint e no Zorin
@@ -106,7 +160,13 @@ func (m Module) aplicar(v *Variante) (Module, bool) {
 		return Module{}, false
 	}
 	out := m
-	out.Fedora, out.Mint, out.Zorin, out.Arch, out.KDE = nil, nil, nil, nil, nil
+	out.Fedora, out.Mint, out.Zorin, out.Arch, out.KDE, out.Silverblue = nil, nil, nil, nil, nil, nil
+	if v.Camadas != nil {
+		out.Camadas = v.Camadas
+	}
+	if v.PrepararCamadas != nil {
+		out.PrepararCamadas = v.PrepararCamadas
+	}
 	if v.Run != nil {
 		out.Run = v.Run
 	}
@@ -146,6 +206,12 @@ type Ctx struct {
 	// ForcarExtensoes são as extensões sem versão compatível que o usuário
 	// pediu para instalar mesmo assim.
 	ForcarExtensoes []string
+	// Selecionados são os módulos desta execução (o camadas junta os pacotes
+	// deles).
+	Selecionados []Module
+
+	// host é o Ctx do host, num Ctx que trabalha dentro da box (naBox).
+	host *Ctx
 }
 
 // Escolhas é o que o usuário decide antes da execução (na TUI ou no modo
@@ -159,9 +225,12 @@ type Escolhas struct {
 // All devolve todos os módulos, na ordem de execução (agrupados por Grupo).
 func All() []Module {
 	return []Module{
-		// Sistema
+		// Sistema. No Silverblue, as camadas vêm antes da atualização: o
+		// --apply-live não aplica por cima de um deployment com base nova.
 		mirrors,
+		camadas,
 		atualizacao,
+		boxDev,
 		// Terminal. O shell vem antes dos módulos que escrevem no ~/.zshrc
 		// (mise, node, ruby): o instalador do Oh My Zsh troca o arquivo.
 		ferramentas,
@@ -206,8 +275,15 @@ func All() []Module {
 
 // ---- Helpers de pacotes ----
 
-// fedora diz se o sistema é da família Fedora (sem Sys, vale o Ubuntu).
-func (c *Ctx) fedora() bool { return c.Sys != nil && c.Sys.Familia == sysinfo.Fedora }
+// fedora diz se o sistema é da família Fedora, inclusive o Silverblue (sem
+// Sys, vale o Ubuntu).
+func (c *Ctx) fedora() bool {
+	return c.Sys != nil && (c.Sys.Familia == sysinfo.Fedora || c.Sys.Familia == sysinfo.FedoraAtomico)
+}
+
+// atomico diz se o Ctx trabalha no host do Silverblue (dentro da box, a
+// família é a do Fedora).
+func (c *Ctx) atomico() bool { return c.Sys != nil && c.Sys.Familia == sysinfo.FedoraAtomico }
 
 // arch diz se o sistema é da família Arch (CachyOS).
 func (c *Ctx) arch() bool { return c.Sys != nil && c.Sys.Familia == sysinfo.Arch }
@@ -227,6 +303,9 @@ func (c *Ctx) install(pkgs ...string) error {
 }
 
 func (c *Ctx) installEnv(env []string, pkgs ...string) error {
+	if c.atomico() {
+		return c.conferirCamadas(pkgs...)
+	}
 	if c.arch() {
 		return c.RunEnv(env, "pacman", append([]string{"-S", "--needed", "--noconfirm"}, pkgs...)...)
 	}
@@ -394,6 +473,11 @@ func (c *Ctx) flatpakInstall(apps ...string) error {
 func (c *Ctx) addUserToGroup(group string) error {
 	if !c.Probe("getent", "group", group) {
 		return nil
+	}
+	if c.atomico() {
+		if err := copiarGrupoDoSistema(c, group); err != nil {
+			return err
+		}
 	}
 	return c.Run("usermod", "-aG", group, c.User)
 }

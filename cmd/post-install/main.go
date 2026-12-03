@@ -305,6 +305,7 @@ func run() int {
 			Wallpaper:       esc.Wallpaper,
 			GNOMEDir:        o.gnomeDir,
 			ForcarExtensoes: esc.ForcarExtensoes,
+			Selecionados:    mods,
 		}
 		return engine.Run(ctx, mods, c, engine.Options{FailFast: o.failFast}, emit)
 	}

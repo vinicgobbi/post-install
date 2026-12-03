@@ -63,6 +63,7 @@ var temasYaru = Module{
 		Desc:  "Ícones Yaru (Yaru-dark) e o tema adw-gtk3-dark (o visual do libadwaita nos apps GTK 3), também nos apps Flatpak, e os botões de minimizar e maximizar nas janelas",
 		Run:   aplicarYaruAdwGtk3,
 	},
+	Silverblue: &Variante{Camadas: []string{"yaru-icon-theme", "adw-gtk3-theme"}},
 	// O Mint e o Zorin têm a identidade visual deles (Mint-Y e os temas do
 	// Zorin): o post-install não mexe no tema nem nos ícones.
 	Mint:  &Variante{Indisponivel: true},
@@ -146,6 +147,9 @@ touch "$BOOKMARKS_FILE"
 grep -q "file://$PROJECTS_DIR" "$BOOKMARKS_FILE" || echo "file://$PROJECTS_DIR" >> "$BOOKMARKS_FILE"
 `
 
+// pacotesNautilusFedora são as dependências das extensões do Nautilus.
+var pacotesNautilusFedora = []string{"nautilus-python", "python3-gobject", "wl-clipboard", "xclip", "git"}
+
 var nautilus = Module{
 	ID:    "nautilus",
 	Grupo: GrupoGNOME,
@@ -168,9 +172,11 @@ var nautilus = Module{
 	},
 	Fedora: &Variante{
 		Run: func(c *Ctx) error {
-			return instalarNautilus(c, "nautilus-python", "python3-gobject", "wl-clipboard", "xclip", "git")
+			return instalarNautilus(c, pacotesNautilusFedora...)
 		},
 	},
+	// O "code" do host é o VSCode exportado da box (módulo vscode).
+	Silverblue: &Variante{Camadas: pacotesNautilusFedora},
 	// O gerenciador de arquivos do Mint é o Nemo, que não carrega as
 	// extensões em Python do Nautilus: as mesmas opções viram ações do Nemo
 	// (arquivos .nemo_action do usuário).

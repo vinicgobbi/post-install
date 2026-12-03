@@ -72,7 +72,8 @@ func instalarTea(c *Ctx) error {
 	xz := c.Temp(nome)
 	return step(
 		func() error { return c.DownloadVerified(base+nome, xz, campos[0]) },
-		func() error { return c.Run("xz", "-df", xz) },
+		// Descompacta no host: dentro da box, o WorkDir é só leitura.
+		func() error { return c.noHost().Run("xz", "-df", xz) },
 		func() error {
 			return c.Run("install", "-m", "0755", strings.TrimSuffix(xz, ".xz"), "/usr/local/bin/tea")
 		},
@@ -167,6 +168,10 @@ var ferramentas = Module{
 			return nil
 		},
 	},
+	Silverblue: &Variante{
+		Desc: "git, curl, jq, bat, gh (repositório oficial), tea, nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages, na box " + nomeBox,
+		Box:  true,
+	},
 }
 
 // instalarTeaOuAvisar: sem o tea, o resto das ferramentas continua valendo.
@@ -193,6 +198,12 @@ var shell = Module{
 			return configurarShell(c, "zsh", "git", "curl", "util-linux")
 		},
 	},
+	// A box tem home própria: o Zsh e os dotfiles vão para os dois lados.
+	Silverblue: &Variante{
+		Desc:    "Zsh como shell padrão e os dotfiles pessoais (Oh My Zsh, plugins, tema, fontes e configurações), no host e na box " + nomeBox,
+		Camadas: []string{"zsh", "git", "curl"},
+		Run:     configurarShellSilverblue,
+	},
 }
 
 // configurarShell instala os pacotes, põe o Zsh como shell padrão e aplica
@@ -218,11 +229,16 @@ func configurarShell(c *Ctx, pkgs ...string) error {
 		c.Log.Warnf("'%s' é uma conta de domínio (AD/LDAP), não local: pulando 'chsh' (não dá para trocar o shell padrão por aqui nesse caso).", c.User)
 	}
 
-	if err := c.AsUser("set -e\ndir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n" +
-		clonarFixado(dotfilesRepo, dotfilesCommit, `"$dir"`) +
-		`bash "$dir/bootstrap.sh"` + "\n"); err != nil {
+	if err := c.AsUser(scriptDotfiles()); err != nil {
 		return err
 	}
 	c.Log.Successf("Zsh e dotfiles configurados para %s.", c.User)
 	return nil
+}
+
+// scriptDotfiles aplica os dotfiles (commit fixado) como o usuário.
+func scriptDotfiles() string {
+	return "set -e\ndir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n" +
+		clonarFixado(dotfilesRepo, dotfilesCommit, `"$dir"`) +
+		`bash "$dir/bootstrap.sh"` + "\n"
 }
