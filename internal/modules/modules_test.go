@@ -21,7 +21,8 @@ func TestIDsUnicos(t *testing.T) {
 			t.Errorf("ID duplicado: %s", m.ID)
 		}
 		vistos[m.ID] = true
-		if m.Run == nil {
+		// Sem Run (o caminho do Ubuntu), o módulo só existe no Silverblue.
+		if m.Run == nil && (m.Silverblue == nil || m.Silverblue.Run == nil) {
 			t.Errorf("%s sem função Run", m.ID)
 		}
 	}
@@ -424,7 +425,7 @@ func TestMisePelaPPA(t *testing.T) {
 
 // No Ubuntu, Disponiveis é a própria All: nada muda para quem já usa.
 func TestDisponiveisUbuntu(t *testing.T) {
-	all, ub := All(), Disponiveis(&sysinfo.Info{Familia: sysinfo.Ubuntu})
+	all, ub := modulosComuns(), Disponiveis(&sysinfo.Info{Familia: sysinfo.Ubuntu})
 	if len(all) != len(ub) {
 		t.Fatalf("Ubuntu tem %d módulos, All tem %d", len(ub), len(all))
 	}
@@ -447,6 +448,7 @@ func TestDisponiveisCoerentes(t *testing.T) {
 		{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.KDE},
 		{Familia: sysinfo.Fedora, ID: "fedora", Desktop: sysinfo.KDE},
 		{Familia: sysinfo.Ubuntu, ID: "ubuntu", Desktop: sysinfo.KDE},
+		{Familia: sysinfo.FedoraAtomico, ID: "fedora", Desktop: sysinfo.GNOME},
 	} {
 		f := string(sys.Familia) + "/" + sys.ID + "/" + string(sys.Desktop)
 		mods := Disponiveis(sys)
@@ -525,7 +527,7 @@ func TestModulosNoMint(t *testing.T) {
 		disp[m.ID] = m
 	}
 	fora := []string{"extensoes_gnome", "temas_yaru"}
-	for _, m := range All() {
+	for _, m := range modulosComuns() {
 		_, ok := disp[m.ID]
 		if slices.Contains(fora, m.ID) {
 			if ok {
@@ -548,7 +550,7 @@ func TestModulosNoZorin(t *testing.T) {
 	for _, m := range Disponiveis(&sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDZorin}) {
 		disp[m.ID] = true
 	}
-	for _, m := range All() {
+	for _, m := range modulosComuns() {
 		if want := m.ID != "temas_yaru"; disp[m.ID] != want {
 			t.Errorf("%s disponível no Zorin = %v, esperado %v", m.ID, disp[m.ID], want)
 		}
@@ -562,7 +564,7 @@ func TestTodosNoArch(t *testing.T) {
 	for _, m := range Disponiveis(&sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.GNOME}) {
 		disp[m.ID] = true
 	}
-	for _, m := range All() {
+	for _, m := range modulosComuns() {
 		if !disp[m.ID] {
 			t.Errorf("%s não tem variante do Arch (campo Arch em %s)", m.ID, m.ID)
 		}
@@ -583,7 +585,7 @@ func TestModulosNoKDE(t *testing.T) {
 			disp[m.ID] = true
 		}
 		fora := []string{"extensoes_gnome", "temas_yaru"}
-		for _, m := range All() {
+		for _, m := range modulosComuns() {
 			if want := !slices.Contains(fora, m.ID); disp[m.ID] != want {
 				t.Errorf("%s: %s disponível no KDE = %v, esperado %v", sys.Familia, m.ID, disp[m.ID], want)
 			}
@@ -644,9 +646,21 @@ func TestTodosNoFedora(t *testing.T) {
 	for _, m := range Disponiveis(&sysinfo.Info{Familia: sysinfo.Fedora}) {
 		disp[m.ID] = true
 	}
-	for _, m := range All() {
+	for _, m := range modulosComuns() {
 		if !disp[m.ID] {
 			t.Errorf("%s não tem variante do Fedora (campo Fedora em %s)", m.ID, m.ID)
 		}
 	}
+}
+
+// modulosComuns são os módulos de All que não existem só no Silverblue (sem
+// Run, o caminho do Ubuntu).
+func modulosComuns() []Module {
+	var out []Module
+	for _, m := range All() {
+		if m.Run != nil {
+			out = append(out, m)
+		}
+	}
+	return out
 }

@@ -93,7 +93,9 @@ PRETTY_NAME="Fedora Linux 44 (Workstation Edition)"`, familia: Fedora, msVersion
 		{name: "fedora futuro pede confirmação", osRelease: "ID=fedora\nVERSION_ID=99\nVARIANT_ID=workstation", familia: Fedora, msVersion: "10", warnings: 1, naoTestada: true},
 		{name: "fedora fora de manutenção", osRelease: "ID=fedora\nVERSION_ID=40\nVARIANT_ID=workstation", wantErr: true},
 		{name: "fedora sem variante", osRelease: "ID=fedora\nVERSION_ID=44", wantErr: true},
-		{name: "fedora silverblue", osRelease: "ID=fedora\nVERSION_ID=44\nVARIANT_ID=silverblue", wantErr: true},
+		{name: "fedora silverblue", osRelease: "ID=fedora\nVERSION_ID=44\nVARIANT_ID=silverblue", familia: FedoraAtomico, msVersion: "10"},
+		{name: "silverblue futuro pede confirmação", osRelease: "ID=fedora\nVERSION_ID=99\nVARIANT_ID=silverblue", familia: FedoraAtomico, msVersion: "10", warnings: 1, naoTestada: true},
+		{name: "silverblue fora de manutenção", osRelease: "ID=fedora\nVERSION_ID=40\nVARIANT_ID=silverblue", wantErr: true},
 		{name: "fedora kde", osRelease: "ID=fedora\nVERSION_ID=44\nVARIANT_ID=kde", familia: Fedora, msVersion: "10"},
 		{name: "fedora kinoite", osRelease: "ID=fedora\nVERSION_ID=44\nVARIANT_ID=kinoite", wantErr: true},
 		{name: "fedora xfce", osRelease: "ID=fedora\nVERSION_ID=44\nVARIANT_ID=xfce", wantErr: true},
@@ -156,6 +158,8 @@ func TestConferirDesktop(t *testing.T) {
 		{id: "fedora", bins: []string{"gnome-shell"}, want: GNOME},
 		{id: "fedora-kde", bins: []string{"plasmashell"}, want: KDE},
 		{id: "fedora-kde", bins: []string{"gnome-shell"}, wantErr: true},
+		{id: "silverblue", bins: []string{"gnome-shell"}, want: GNOME},
+		{id: "silverblue", bins: []string{"plasmashell"}, wantErr: true},
 		{id: IDCachyOS, bins: []string{"plasmashell"}, want: KDE},
 		{id: IDCachyOS, bins: []string{"gnome-shell"}, want: GNOME},
 		{id: IDCachyOS, bins: []string{"plasmashell", "gnome-shell"}, want: KDE},
@@ -168,6 +172,8 @@ func TestConferirDesktop(t *testing.T) {
 			info.Familia = Arch
 		case "fedora-kde":
 			info.Familia, info.Desktop = Fedora, KDE
+		case "silverblue":
+			info.Familia = FedoraAtomico
 		}
 		err := conferirDesktop(info, func(bin string) bool { return slices.Contains(tt.bins, bin) })
 		if tt.wantErr {
@@ -178,6 +184,27 @@ func TestConferirDesktop(t *testing.T) {
 		}
 		if err != nil || info.Desktop != tt.want {
 			t.Errorf("%s com %v: Desktop = %q, erro %v; esperado %q", tt.id, tt.bins, info.Desktop, err, tt.want)
+		}
+	}
+}
+
+// O ostree tem que bater com o os-release: o Silverblue só com ele, o
+// Workstation e o KDE só sem ele.
+func TestConferirOstree(t *testing.T) {
+	for _, tt := range []struct {
+		familia Familia
+		ostree  bool
+		wantErr bool
+	}{
+		{FedoraAtomico, true, false},
+		{FedoraAtomico, false, true},
+		{Fedora, true, true},
+		{Fedora, false, false},
+		{Ubuntu, false, false},
+	} {
+		err := conferirOstree(&Info{Familia: tt.familia, PrettyName: "x"}, func() bool { return tt.ostree })
+		if (err != nil) != tt.wantErr {
+			t.Errorf("%s com ostree=%v: erro %v, esperava erro = %v", tt.familia, tt.ostree, err, tt.wantErr)
 		}
 	}
 }

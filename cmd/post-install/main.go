@@ -42,22 +42,23 @@ var stdin = bufio.NewReader(os.Stdin)
 var version = "dev"
 
 type options struct {
-	user     string
-	modules  string
-	skip     string
-	yes      bool
-	noTUI    bool
-	dryRun   bool
-	failFast bool
-	list     bool
-	version  bool
-	ovpnDir  string
-	logDir   string
-	wallDir  string
-	wall     string
-	gnomeDir string
-	forceExt string
-	noUpdate bool
+	user      string
+	modules   string
+	skip      string
+	yes       bool
+	noTUI     bool
+	dryRun    bool
+	failFast  bool
+	list      bool
+	version   bool
+	ovpnDir   string
+	claudeDir string
+	logDir    string
+	wallDir   string
+	wall      string
+	gnomeDir  string
+	forceExt  string
+	noUpdate  bool
 	// allowUntested aceita rodar numa versão da distro mais nova que as
 	// testadas, sem perguntar.
 	allowUntested bool
@@ -75,6 +76,7 @@ func parseFlags() options {
 	flag.BoolVar(&o.list, "list", false, "listar os módulos disponíveis e sair")
 	flag.BoolVar(&o.version, "version", false, "mostrar a versão e sair")
 	flag.StringVar(&o.ovpnDir, "ovpn-dir", "", "pasta com os arquivos .ovpn a importar (padrão: OVPN/ ao lado do binário)")
+	flag.StringVar(&o.claudeDir, "claude-dir", "", "pasta com a configuração do Claude Code a copiar para ~/.claude (padrão: Claude/ ao lado do binário)")
 	flag.StringVar(&o.wallDir, "wallpapers-dir", "", "pasta com as imagens de papel de parede (padrão: Wallpapers/ ao lado do binário)")
 	flag.StringVar(&o.wall, "wallpaper", "", "papel de parede a aplicar: nome do arquivo em --wallpapers-dir, ou \"none\" para não alterar (padrão: perguntar)")
 	flag.StringVar(&o.gnomeDir, "gnome-dir", "", "pasta com extensoes.txt e extensoes.dconf (padrão: GNOME/ ao lado do binário)")
@@ -88,11 +90,14 @@ func parseFlags() options {
 	}
 	flag.Parse()
 
-	// Por padrão, OVPN/, Wallpapers/, GNOME/ e logs/ ficam ao lado do binário (estrutura do
+	// Por padrão, OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ ficam ao lado do binário (estrutura do
 	// pacote .tar.gz da release), para funcionar de qualquer diretório.
 	base := exeDir()
 	if o.ovpnDir == "" {
 		o.ovpnDir = filepath.Join(base, "OVPN")
+	}
+	if o.claudeDir == "" {
+		o.claudeDir = filepath.Join(base, "Claude")
 	}
 	if o.logDir == "" {
 		o.logDir = filepath.Join(base, "logs")
@@ -105,7 +110,7 @@ func parseFlags() options {
 	}
 	// Absolutos: os scripts como usuário rodam via "su -", que muda o
 	// diretório atual para a home dele.
-	for _, d := range []*string{&o.ovpnDir, &o.wallDir, &o.gnomeDir, &o.logDir} {
+	for _, d := range []*string{&o.ovpnDir, &o.claudeDir, &o.wallDir, &o.gnomeDir, &o.logDir} {
 		if abs, err := filepath.Abs(*d); err == nil {
 			*d = abs
 		}
@@ -302,9 +307,11 @@ func run() int {
 			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir},
 			Sys:             sys,
 			OVPNDir:         o.ovpnDir,
+			ClaudeDir:       o.claudeDir,
 			Wallpaper:       esc.Wallpaper,
 			GNOMEDir:        o.gnomeDir,
 			ForcarExtensoes: esc.ForcarExtensoes,
+			Selecionados:    mods,
 		}
 		return engine.Run(ctx, mods, c, engine.Options{FailFast: o.failFast}, emit)
 	}

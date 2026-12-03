@@ -118,6 +118,8 @@ var extensoesGnome = Module{
 	Arch:   &Variante{},
 	KDE:    &Variante{Indisponivel: true},
 	Fedora: &Variante{},
+	// O make é das extensões instaladas do repositório git (make install).
+	Silverblue: &Variante{Camadas: []string{"make"}},
 	// As extensões do GNOME Shell não rodam no Cinnamon (que tem os próprios
 	// applets e extensões, sem equivalente na lista).
 	Mint: &Variante{Indisponivel: true},

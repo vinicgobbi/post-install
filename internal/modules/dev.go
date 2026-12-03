@@ -3,7 +3,9 @@ package modules
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,6 +36,7 @@ var rust = Module{
 			return instalarRust(c, "gcc", "gcc-c++", "make", "cmake", "pkgconf-pkg-config", "openssl-devel")
 		},
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 func instalarRust(c *Ctx, buildPkgs ...string) error {
@@ -85,6 +88,7 @@ var gitGCM = Module{
 	Fedora: &Variante{
 		Run: instalarGCMTarball,
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 // gcmDir é onde o .tar.gz do GCM é extraído: o mesmo layout do .deb
@@ -147,12 +151,29 @@ var podman = Module{
 			return instalarPodman(c, "podman", "podman-compose")
 		},
 	},
+	// O Podman já vem na imagem do Silverblue.
+	Silverblue: &Variante{
+		Desc: "Configura o Podman que vem no Silverblue (rootless: faixas de subuid/subgid, se faltarem, e imagens sem registry do Docker Hub) e, na box " + nomeBox + ", o podman-compose usando o Podman do host",
+		Run:  configurarPodmanSilverblue,
+	},
 }
 
 func instalarPodman(c *Ctx, pkgs ...string) error {
 	c.Log.Infof("Instalando o Podman e o podman-compose...")
+	if err := c.install(pkgs...); err != nil {
+		return err
+	}
+	if err := configurarPodman(c); err != nil {
+		return err
+	}
+	c.Log.Successf("Podman e podman-compose instalados para %s (rootless).", c.User)
+	return nil
+}
+
+// configurarPodman dá ao usuário as faixas de subuid/subgid e faz os nomes
+// curtos de imagem virem do Docker Hub.
+func configurarPodman(c *Ctx) error {
 	err := step(
-		func() error { return c.install(pkgs...) },
 		func() error { return garantirSubIDs(c, "/etc/subuid") },
 		func() error { return garantirSubIDs(c, "/etc/subgid") },
 		func() error { return c.MkdirAll("/etc/containers/registries.conf.d", 0o755) },
@@ -169,7 +190,6 @@ func instalarPodman(c *Ctx, pkgs ...string) error {
 	if err := c.AsUser(`podman system migrate`); err != nil {
 		c.Log.Warnf("Falha no 'podman system migrate': %v", err)
 	}
-	c.Log.Successf("Podman e podman-compose instalados para %s (rootless).", c.User)
 	return nil
 }
 
@@ -259,28 +279,38 @@ var vscode = Module{
 			return nil
 		},
 	},
-	// https://code.visualstudio.com/docs/setup/linux (RHEL/Fedora): a mesma
-	// chave da Microsoft do Ubuntu, conferida antes.
 	Fedora: &Variante{
+		Run: instalarVSCodeRPM,
+	},
+	// Na box, exportado para o menu de apps e como o comando "code" do host.
+	Silverblue: &Variante{
+		Desc: "VSCode pelo repositório oficial da Microsoft, na box " + nomeBox + ", exportado para o menu de apps e como o comando code do host",
+		Box:  true,
 		Run: func(c *Ctx) error {
-			c.Log.Infof("Instalando o VSCode pelo repositório da Microsoft...")
-			err := step(
-				func() error {
-					chave, err := instalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", fprMicrosoft)
-					if err != nil {
-						return err
-					}
-					return repoRPM(c, "vscode", "Visual Studio Code", "https://packages.microsoft.com/yumrepos/vscode", chave)
-				},
-				func() error { return c.install("code") },
-			)
+			return step(func() error { return instalarVSCodeRPM(c) }, func() error { return exportarVSCode(c) })
+		},
+	},
+}
+
+// instalarVSCodeRPM segue https://code.visualstudio.com/docs/setup/linux
+// (RHEL/Fedora): a mesma chave da Microsoft do Ubuntu, conferida antes.
+func instalarVSCodeRPM(c *Ctx) error {
+	c.Log.Infof("Instalando o VSCode pelo repositório da Microsoft...")
+	err := step(
+		func() error {
+			chave, err := instalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", fprMicrosoft)
 			if err != nil {
 				return err
 			}
-			c.Log.Successf("VSCode instalado.")
-			return nil
+			return repoRPM(c, "vscode", "Visual Studio Code", "https://packages.microsoft.com/yumrepos/vscode", chave)
 		},
-	},
+		func() error { return c.install("code") },
+	)
+	if err != nil {
+		return err
+	}
+	c.Log.Successf("VSCode instalado.")
+	return nil
 }
 
 var golang = Module{
@@ -307,7 +337,8 @@ var golang = Module{
 			return nil
 		},
 	},
-	Fedora: &Variante{Desc: "Go pelo pacote golang do Fedora"},
+	Fedora:     &Variante{Desc: "Go pelo pacote golang do Fedora"},
+	Silverblue: &Variante{Desc: "Go pelo pacote golang do Fedora, na box " + nomeBox, Box: true},
 }
 
 // scriptNode instala o Node LTS e o pnpm pelo mise e tira dos rc a
@@ -337,8 +368,9 @@ var node = Module{
 		c.Log.Successf("Node LTS e pnpm instalados pelo mise para %s.", c.User)
 		return nil
 	},
-	Arch:   &Variante{},
-	Fedora: &Variante{},
+	Arch:       &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{Box: true},
 }
 
 var phpSQLServer = Module{
@@ -399,6 +431,7 @@ var phpSQLServer = Module{
 		Desc: "PHP, Composer, as ferramentas do SQL Server (msodbcsql18 e mssql-tools18, pelo repositório da Microsoft para o RHEL) e as extensões sqlsrv/pdo_sqlsrv via PECL",
 		Run:  instalarPHPSQLServerFedora,
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 // instalarPHPSQLServerFedora: a Microsoft não publica o msodbcsql18 e o
@@ -534,6 +567,7 @@ var ruby = Module{
 				"gmp-devel", "libuuid-devel")
 		},
 	},
+	Silverblue: &Variante{Box: true},
 }
 
 func instalarRuby(c *Ctx, pkgs ...string) error {
@@ -640,6 +674,11 @@ var mise = Module{
 			return nil
 		},
 	},
+	// Na box, a ativação vai para o .zshrc/.bashrc da home dela.
+	Silverblue: &Variante{
+		Desc: "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, na box " + nomeBox + ", ativado no .zshrc e no .bashrc dela",
+		Box:  true,
+	},
 }
 
 // miseKeyring é a chave do repositório APT do mise (no Mint e no Zorin).
@@ -671,7 +710,7 @@ var claudeCode = Module{
 	ID:    "claude_code",
 	Grupo: GrupoDesenvolvimento,
 	Title: "Claude Code",
-	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal",
+	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, com a configuração de ./Claude copiada para ~/.claude",
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando o Claude Code...")
 		if err := c.garantir("curl", "curl"); err != nil {
@@ -681,10 +720,72 @@ var claudeCode = Module{
 			return err
 		}
 		c.Log.Successf("Claude Code instalado para %s.", c.User)
-		return nil
+		return copiarConfigClaude(c)
 	},
-	Arch:   &Variante{},
-	Fedora: &Variante{},
+	Arch:       &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{Box: true},
+}
+
+// scriptCopiarClaude define copiar ORIGEM RELATIVO, que copia um arquivo
+// para ~/.claude/RELATIVO. Um arquivo diferente que já esteja lá vai antes
+// para um backup com a data; um igual é só regravado.
+const scriptCopiarClaude = `set -e
+ts=$(date +%Y%m%d-%H%M%S)
+copiar() {
+  dst="$HOME/.claude/$2"
+  mkdir -p "$(dirname "$dst")"
+  if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then
+    mv "$dst" "$dst.bak-$ts"
+    echo "Backup do anterior: $dst.bak-$ts"
+  fi
+  cp "$1" "$dst"
+}
+`
+
+// copiarConfigClaude copia o conteúdo de ClaudeDir (menos o README.md da
+// raiz) para ~/.claude do usuário alvo, mantendo as subpastas. No
+// Silverblue, roda na box (a home dela), lendo os arquivos do host por
+// /run/host.
+func copiarConfigClaude(c *Ctx) error {
+	arquivos := arquivosClaude(c)
+	if len(arquivos) == 0 {
+		c.Log.Warnf("Nenhum arquivo em %s — pulando a configuração do Claude Code.", c.ClaudeDir)
+		return nil
+	}
+	c.Log.Infof("Copiando a configuração de %s para ~/.claude...", c.ClaudeDir)
+	var b strings.Builder
+	b.WriteString(scriptCopiarClaude)
+	for _, rel := range arquivos {
+		origem := c.CaminhoDoHost(filepath.Join(c.ClaudeDir, rel))
+		fmt.Fprintf(&b, "copiar %s %s\n", shQuote(origem), shQuote(rel))
+	}
+	if err := c.AsUser(b.String()); err != nil {
+		return err
+	}
+	c.Log.Successf("Configuração do Claude Code copiada (%d arquivo(s)).", len(arquivos))
+	return nil
+}
+
+// arquivosClaude lista, relativos a ClaudeDir, os arquivos comuns a copiar
+// (sem links e sem o README.md da raiz), sempre lidos do host.
+func arquivosClaude(c *Ctx) []string {
+	if c.ClaudeDir == "" {
+		return nil
+	}
+	var out []string
+	_ = c.noHost().WalkDir(c.ClaudeDir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return nil
+		}
+		rel, err := filepath.Rel(c.ClaudeDir, p)
+		if err != nil || rel == "README.md" {
+			return nil
+		}
+		out = append(out, filepath.ToSlash(rel))
+		return nil
+	})
+	return out
 }
 
 // O deploy-dev se instala sozinho (install copia para ~/.local/bin e põe a
@@ -727,8 +828,9 @@ install -m 0755 ` + shQuote(dest) + ` "$dir/deploy-dev"
 		c.Log.Successf("deploy-dev instalado em ~/.local/bin para %s.", c.User)
 		return nil
 	},
-	Arch:   &Variante{},
-	Fedora: &Variante{},
+	Arch:       &Variante{},
+	Fedora:     &Variante{},
+	Silverblue: &Variante{Box: true},
 }
 
 // conferirSHA256 compara o arquivo com o .sha256 publicado na release

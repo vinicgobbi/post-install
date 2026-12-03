@@ -152,4 +152,16 @@ var firefoxThunderbird = Module{
 			return nil
 		},
 	},
+	// O Firefox vem na imagem do Silverblue (RPM); o Thunderbird, não.
+	Silverblue: &Variante{
+		Title: "Firefox e Thunderbird",
+		Desc:  "Thunderbird pelo Flatpak (o Firefox já vem na imagem do Silverblue; sem ele, também pelo Flatpak)",
+		Run: func(c *Ctx) error {
+			if c.pacoteInstalado("firefox") {
+				c.Log.Infof("O Firefox já vem na imagem do Silverblue.")
+				return instalarFlatpaks(c, "Thunderbird", "org.mozilla.Thunderbird")
+			}
+			return instalarFlatpaks(c, "Firefox e Thunderbird", "org.mozilla.firefox", "org.mozilla.Thunderbird")
+		},
+	},
 }

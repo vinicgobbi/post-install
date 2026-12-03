@@ -69,7 +69,7 @@ func (m Model) viewAtualizacao() string {
 	b.WriteString("\n")
 	b.WriteString(largura.Render(subtleStyle.Render(
 		"Atualizar baixa a release, confere o SHA-256 e substitui o binário (e, no pacote da release, " +
-			"GNOME/, Wallpapers/ e os READMEs — os .ovpn e os logs ficam intactos). Depois é preciso executar de novo.")))
+			"GNOME/, Wallpapers/ e os READMEs — os .ovpn, a configuração do Claude e os logs ficam intactos). Depois é preciso executar de novo.")))
 	b.WriteString("\n\n")
 
 	if m.atualizando {

@@ -29,6 +29,13 @@ type Host interface {
 
 // LookPath procura um binário no PATH.
 func (r *Runner) LookPath(name string) (string, error) {
+	if r.Box != "" {
+		out, err := r.Output("sh", "-c", `command -v "$1"`, "sh", name)
+		if p := strings.TrimSpace(out); err == nil && p != "" {
+			return p, nil
+		}
+		return "", fmt.Errorf("%q não encontrado na box %s", name, r.Box)
+	}
 	if r.Host != nil {
 		return r.Host.LookPath(name)
 	}
@@ -44,6 +51,13 @@ func (r *Runner) Exists(name string) bool {
 
 // ReadFile lê um arquivo da máquina.
 func (r *Runner) ReadFile(path string) ([]byte, error) {
+	if r.Box != "" {
+		out, err := r.Output("cat", path)
+		if err != nil {
+			return nil, fmt.Errorf("lendo %s na box %s: %w", path, r.Box, fs.ErrNotExist)
+		}
+		return []byte(out), nil
+	}
 	if r.Host != nil {
 		return fs.ReadFile(r.Host.FS(), caminhoFS(path))
 	}
@@ -52,6 +66,9 @@ func (r *Runner) ReadFile(path string) ([]byte, error) {
 
 // Stat devolve as informações de um arquivo da máquina.
 func (r *Runner) Stat(path string) (fs.FileInfo, error) {
+	if r.Box != "" {
+		return nil, r.naoNaBox("Stat", path)
+	}
 	if r.Host != nil {
 		return fs.Stat(r.Host.FS(), caminhoFS(path))
 	}
@@ -60,12 +77,18 @@ func (r *Runner) Stat(path string) (fs.FileInfo, error) {
 
 // FileExists informa se o caminho existe.
 func (r *Runner) FileExists(path string) bool {
+	if r.Box != "" {
+		return r.Probe("test", "-e", path)
+	}
 	_, err := r.Stat(path)
 	return err == nil
 }
 
 // Glob equivale a filepath.Glob.
 func (r *Runner) Glob(pattern string) ([]string, error) {
+	if r.Box != "" {
+		return nil, r.naoNaBox("Glob", pattern)
+	}
 	if r.Host == nil {
 		return filepath.Glob(pattern)
 	}
@@ -78,6 +101,9 @@ func (r *Runner) Glob(pattern string) ([]string, error) {
 
 // WalkDir equivale a filepath.WalkDir.
 func (r *Runner) WalkDir(root string, fn fs.WalkDirFunc) error {
+	if r.Box != "" {
+		return r.naoNaBox("WalkDir", root)
+	}
 	if r.Host == nil {
 		return filepath.WalkDir(root, fn)
 	}

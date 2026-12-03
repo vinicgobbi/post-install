@@ -2,12 +2,12 @@
 // é suportado.
 //
 // São suportados de propósito só o Ubuntu (ID=ubuntu) com GNOME e o Kubuntu
-// (o mesmo ID, com KDE Plasma), o Fedora Workstation (GNOME) e o Fedora KDE
-// Plasma, o Linux Mint com Cinnamon, o Zorin OS Core (com GNOME) e o CachyOS
-// com KDE Plasma ou GNOME. Outros derivados (Pop!_OS, elementary...), as
-// outras edições do Mint e do Zorin (MATE, Xfce, Lite, LMDE), os outros
-// sabores e spins (Xubuntu, Fedora Xfce...) e as variantes atômicas do
-// Fedora (Silverblue, Kinoite)
+// (o mesmo ID, com KDE Plasma), o Fedora Workstation (GNOME), o Fedora KDE
+// Plasma e o Fedora Silverblue (atômico, com GNOME), o Linux Mint com
+// Cinnamon, o Zorin OS Core (com GNOME) e o CachyOS com KDE Plasma ou GNOME.
+// Outros derivados (Pop!_OS, elementary...), as outras edições do Mint e do
+// Zorin (MATE, Xfce, Lite, LMDE), os outros sabores e spins (Xubuntu, Fedora
+// Xfce...) e as outras variantes atômicas do Fedora (Kinoite...)
 // divergem em repositórios, pacotes e configurações do
 // desktop, e "parecer" suportado não garante que os módulos funcionem sem
 // ajuste. As versões aceitas ficam em versoes.go; o Mint e o Zorin seguem as
@@ -30,6 +30,10 @@ type Familia string
 const (
 	Ubuntu Familia = "ubuntu"
 	Fedora Familia = "fedora"
+	// FedoraAtomico é o Fedora Silverblue (rpm-ostree, /usr só leitura): os
+	// apps vêm do Flatpak, as ferramentas de desenvolvimento de uma
+	// distrobox e o resto, em camadas no host.
+	FedoraAtomico Familia = "fedora-atomico"
 	// Arch é a família do CachyOS (pacman, AUR pelo paru), rolling.
 	Arch Familia = "arch"
 )
@@ -97,12 +101,13 @@ func Detect() (*Info, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := conferirOstree(info, func() bool {
+		_, err := os.Stat("/run/ostree-booted")
+		return err == nil
+	}); err != nil {
+		return nil, err
+	}
 	if info.Familia == Fedora {
-		// As variantes atômicas declaram VARIANT_ID próprio, mas um
-		// os-release mexido não deve passar: o /usr delas é só leitura.
-		if _, err := os.Stat("/run/ostree-booted"); err == nil {
-			return nil, fmt.Errorf("%s é uma variante atômica (ostree) do Fedora, que não é suportada (só o Fedora Workstation)", info.PrettyName)
-		}
 		if !fedoraHabilitado {
 			return nil, fmt.Errorf("%s: o suporte ao Fedora Workstation ainda está em desenvolvimento (por enquanto, só o Ubuntu)", info.PrettyName)
 		}
@@ -117,6 +122,19 @@ func Detect() (*Info, error) {
 	return info, nil
 }
 
+// conferirOstree confere o os-release contra o sistema de fato: as variantes
+// atômicas declaram VARIANT_ID próprio, mas um os-release mexido não deve
+// passar (o /usr delas é só leitura, e o Silverblue precisa do rpm-ostree).
+func conferirOstree(info *Info, ostree func() bool) error {
+	switch {
+	case info.Familia == Fedora && ostree():
+		return fmt.Errorf("%s é uma variante atômica (ostree) do Fedora que não é suportada (das atômicas, só o Silverblue)", info.PrettyName)
+	case info.Familia == FedoraAtomico && !ostree():
+		return fmt.Errorf("%s declara ser o Silverblue, mas o sistema não foi iniciado pelo ostree (/run/ostree-booted ausente)", info.PrettyName)
+	}
+	return nil
+}
+
 // conferirDesktop exige o ambiente gráfico suportado na distribuição: o
 // Cinnamon no Mint, o GNOME ou o KDE Plasma no Ubuntu (Kubuntu) e no CachyOS
 // e o GNOME no Zorin. O sudo costuma limpar
@@ -127,6 +145,13 @@ func conferirDesktop(info *Info, tem func(bin string) bool) error {
 		if !tem("plasmashell") {
 			return fmt.Errorf("%s sem o KDE Plasma não é suportado", info.PrettyName)
 		}
+		return nil
+	}
+	if info.Familia == FedoraAtomico {
+		if !tem("gnome-shell") {
+			return fmt.Errorf("%s sem o GNOME Shell não é suportado", info.PrettyName)
+		}
+		info.Desktop = GNOME
 		return nil
 	}
 	if info.Familia == Arch {
@@ -169,6 +194,9 @@ func conferirDesktop(info *Info, tem func(bin string) bool) error {
 // Mint diz se o sistema é o Linux Mint (com Cinnamon).
 func (i *Info) Mint() bool { return i.ID == IDMint }
 
+// Atomico diz se o sistema é uma variante atômica do Fedora (Silverblue).
+func (i *Info) Atomico() bool { return i.Familia == FedoraAtomico }
+
 // Derivado diz se o sistema é um derivado do Ubuntu (Mint ou Zorin).
 func (i *Info) Derivado() bool { return i.ID == IDMint || i.ID == IDZorin }
 
@@ -197,7 +225,7 @@ func fromRelease(rel map[string]string) (*Info, error) {
 		info.Familia = Arch
 		return info, nil
 	}
-	return nil, fmt.Errorf("distribuição não suportada: %s (só o Ubuntu, o Kubuntu, o Fedora Workstation e KDE, o Linux Mint Cinnamon, o Zorin OS Core e o CachyOS)", info.PrettyName)
+	return nil, fmt.Errorf("distribuição não suportada: %s (só o Ubuntu, o Kubuntu, o Fedora Workstation, KDE e Silverblue, o Linux Mint Cinnamon, o Zorin OS Core e o CachyOS)", info.PrettyName)
 }
 
 func fromUbuntu(info *Info, rel map[string]string) (*Info, error) {
@@ -252,16 +280,19 @@ func fromDerivado(info *Info) (*Info, error) {
 		info.PrettyName, info.Codename, juntar(info.Testadas))
 }
 
-// fromFedora aceita as duas edições desktop: a Workstation (GNOME) e a KDE
+// fromFedora aceita as duas edições desktop, a Workstation (GNOME) e a KDE
 // Plasma (VARIANT_ID=kde, cujo desktop esperado já fica em Desktop para o
-// conferirDesktop exigir o Plasma).
+// conferirDesktop exigir o Plasma), e o Silverblue (VARIANT_ID=silverblue,
+// família FedoraAtomico), com as mesmas versões.
 func fromFedora(info *Info, rel map[string]string) (*Info, error) {
 	switch rel["VARIANT_ID"] {
 	case "workstation":
 	case "kde":
 		info.Desktop = KDE
+	case "silverblue":
+		info.Familia = FedoraAtomico
 	default:
-		return nil, fmt.Errorf("%s não é suportado: só o Fedora Workstation e o Fedora KDE Plasma (não as variantes atômicas como Silverblue e Kinoite, os outros spins nem o Server)", info.PrettyName)
+		return nil, fmt.Errorf("%s não é suportado: só o Fedora Workstation, o Fedora KDE Plasma e o Silverblue (não as outras variantes atômicas como o Kinoite, os outros spins nem o Server)", info.PrettyName)
 	}
 	for _, v := range fedoraSuportadas {
 		info.Testadas = append(info.Testadas, v.Versao)

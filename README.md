@@ -1,14 +1,14 @@
 # POST — Pós-instalação com TUI
 
 Binário em Go, com interface interativa no terminal (TUI), para configurar uma
-workstation Ubuntu, Kubuntu, Fedora (Workstation ou KDE Plasma), Linux Mint (Cinnamon), Zorin OS (Core) ou CachyOS (KDE Plasma ou GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
+workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core) ou CachyOS (KDE Plasma ou GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
 VSCode, Go, PHP + SQL Server, ferramentas de terminal (gh, tea, nmap, pipx, ffmpeg,
 bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
 ProtonPlus, PrismLauncher), Tailscale + Trayscale, Chrome, Bitwarden,
 temas e ícones Yaru (com todas as variantes do tema nos apps Flatpak),
 extensões e atalhos do GNOME, o ambiente do usuário (zsh,
 Oh My Zsh, dotfiles pessoais), mise com Node + pnpm, Rust (eza, topgrade, cargo-update)
-e Ruby (Bundler e Jekyll), Claude Code, deploy-dev, importação de perfis OpenVPN e as extensões "Abrir com o
+e Ruby (Bundler e Jekyll), Claude Code, deploy-dev, importação de perfis OpenVPN, a configuração do Claude Code (pasta `Claude/`) e as extensões "Abrir com o
 VSCode"/"Copiar caminho" no Nautilus.
 
 ## Sistemas suportados
@@ -25,6 +25,11 @@ VSCode"/"Copiar caminho" no Nautilus.
   **versões em manutenção** — hoje **43, 44 e 45**. Todos os módulos existem
   no Workstation, com os mesmos IDs; veja [No Fedora](#no-fedora) o que muda
   em cada um e [No KDE Plasma](#no-kde-plasma) o que muda no KDE;
+- **Fedora Silverblue** (`ID=fedora`, `VARIANT_ID=silverblue`, o
+  `/run/ostree-booted` e o `gnome-shell`), nas mesmas versões do Fedora. Os
+  apps vêm do Flatpak, as ferramentas de terminal e de desenvolvimento de uma
+  distrobox e o resto, em camadas do rpm-ostree; veja
+  [No Fedora Silverblue](#no-fedora-silverblue);
 - **Linux Mint com Cinnamon** (`ID=linuxmint` e o `cinnamon` instalado) e
   **Zorin OS Core** (`ID=zorin` e o `gnome-shell` instalado), nas versões com
   **base** numa das LTS do Ubuntu da lista (pelo `UBUNTU_CODENAME`) — hoje o
@@ -43,8 +48,8 @@ continuar em um estado incerto — inclusive outros derivados do Ubuntu
 (Pop!_OS, elementary...), as outras edições do Mint e do Zorin (MATE, Xfce,
 Lite e o LMDE, com base Debian), um Mint ou Zorin com base fora da lista,
 os outros sabores (Xubuntu, Lubuntu...), versões
-fora do suporte padrão ou interinas entre as LTS suportadas, as variantes
-atômicas do Fedora (Silverblue, Kinoite), o Arch puro e outros derivados
+fora do suporte padrão ou interinas entre as LTS suportadas, as outras
+variantes atômicas do Fedora (Kinoite...), o Arch puro e outros derivados
 dele (Manjaro, EndeavourOS...) e o CachyOS com outros desktops (Hyprland,
 Cosmic...).
 
@@ -113,6 +118,75 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 No **Fedora KDE Plasma**, os módulos do desktop seguem a variante do KDE
 (veja [No KDE Plasma](#no-kde-plasma)) e o `temas_yaru` fica indisponível:
 o Plasma mantém o tema dele.
+
+## No Fedora Silverblue
+
+No Silverblue o `/usr` é só leitura e não há `dnf` no host. Cada módulo
+segue um destes caminhos, nesta ordem de preferência:
+
+1. **Flatpak** para os apps gráficos;
+2. a **distrobox `dev`** para as ferramentas de terminal e de
+   desenvolvimento;
+3. **camadas do rpm-ostree** no host só para o que não roda num container:
+   daemons, regras do udev, extensões do Nautilus e temas.
+
+### A distrobox `dev`
+
+O módulo `box_dev` cria a box com a imagem
+`registry.fedoraproject.org/fedora-toolbox:<versão do host>`. A box é um
+Fedora, então os módulos que rodam nela usam **o mesmo código do Fedora
+Workstation** (dnf, `.repo` e chaves conferidas pelo fingerprint). O runner
+manda cada comando para dentro dela com
+`su - usuário -c 'distrobox enter --name dev -- sudo …'` (veja
+[`internal/runner/box.go`](internal/runner/box.go)). Os downloads continuam
+no host, e a box os enxerga pela raiz do host montada em `/run/host`.
+
+- **Home própria** em `~/.local/share/distrobox/dev`, para a configuração da
+  box não se misturar com a do host. Por isso o módulo `shell` instala o
+  Zsh e roda o bootstrap dos dotfiles **nos dois lados**, e a ativação do
+  mise vai só para o `.zshrc` da box.
+- A pasta **Projetos** (ou Projects) é montada no mesmo caminho do host, com
+  um link na home da box. Assim, o "Abrir com o VSCode" do Nautilus passa
+  um caminho que existe lá dentro.
+- O **`~/.ssh`** do host é montado **só para leitura** no `~/.ssh` da box.
+  Por isso o ssh não consegue gravar o `known_hosts` lá dentro.
+- O **VSCode** é exportado para o menu de apps do host e como o comando
+  `code`, em `~/.local/bin` e com um link em `/usr/local/bin`
+  (`distrobox-export`).
+- O **podman** da box é o do host (`distrobox-host-exec`), então o
+  `podman-compose` e os dev containers usam os mesmos containers.
+
+### Camadas do host
+
+Cada módulo declara os pacotes de que precisa no host. O módulo `camadas`
+junta os dos módulos marcados e instala só os que faltam, numa transação
+única: `rpm-ostree install --idempotent --apply-live`. O `--apply-live`
+aplica os pacotes no sistema em uso, então os módulos seguintes já os
+encontram. O `camadas` roda antes do `atualizacao`, porque o `--apply-live`
+não funciona por cima de um deployment com base nova. No host, o
+`c.install` só confere se o pacote está lá: se faltar, é erro. Ao terminar,
+**reinicie** para entrar no sistema atualizado pelo `rpm-ostree upgrade`.
+
+| ID | No Silverblue |
+|----|---------------|
+| `camadas` | (só no Silverblue) os pacotes do host, numa transação só |
+| `atualizacao` / `limpeza` | `rpm-ostree upgrade` + `flatpak update` / `flatpak uninstall --unused`, `rpm-ostree cleanup -m` e `dnf clean all` na box |
+| `box_dev` | (só no Silverblue) cria a distrobox `dev` (o `distrobox` entra pelas camadas) |
+| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `ruby`, `claude_code`, `deploy_dev` | na box, como no Fedora |
+| `shell` | Zsh (camada) e dotfiles no host, e também na box |
+| `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
+| `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
+| `solaar` | Flatpak, com a regra do udev em `/etc/udev/rules.d` |
+| `podman` | o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
+| `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
+| `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
+| `virt_manager` | QEMU/KVM e libvirt nas camadas; o virt-manager pelo Flatpak. Os grupos `libvirt` e `kvm` são copiados de `/usr/lib/group` para o `/etc/group` antes do `usermod` |
+| `extensoes_gnome` | igual, com o `make` nas camadas (extensões instaladas do git) |
+| `mirrors`, `remover_libreoffice` | indisponíveis |
+| `papel_parede`, `atalhos_gnome`, `apps_gnome` | iguais |
+
+O **Kinoite** (KDE) ainda não é suportado. As variantes do KDE já existem,
+então ele deve entrar como a mesma família, com `Desktop=KDE`.
 
 ## No Linux Mint e no Zorin OS
 
@@ -239,7 +313,9 @@ desmarcado sozinho.
 | Grupo | ID | O que faz |
 |-------|----|-----------|
 | Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede |
+| | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt update` + `apt upgrade` |
+| | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), tea, nmap, pipx, ffmpeg, bashtop, FUSE 2 |
 | | `shell` | Zsh como shell padrão e os dotfiles (Oh My Zsh, plugins, tema, fontes) |
 | Aplicativos | `firefox_thunderbird` | `.deb` da Mozilla no lugar dos snaps |
@@ -258,7 +334,7 @@ desmarcado sozinho.
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
 | | `ruby` | Ruby pelo mise, Bundler e Jekyll |
-| | `claude_code` | Claude Code |
+| | `claude_code` | Claude Code, com a configuração de `Claude/` copiada para `~/.claude` |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |
@@ -307,6 +383,7 @@ post-install-linux-amd64.tar.gz
 └── post-install/
     ├── post-install      # binário
     ├── OVPN/README.md    # coloque aqui os .ovpn a importar
+    ├── Claude/README.md  # coloque aqui o CLAUDE.md (e o resto do ~/.claude)
     ├── Wallpapers/       # papéis de parede oferecidos na TUI
     ├── GNOME/            # extensões, atalhos, favoritos e pastas do GNOME e o painel do KDE
     ├── logs/             # logs de cada execução
@@ -316,10 +393,11 @@ post-install-linux-amd64.tar.gz
 ```bash
 tar -xzf post-install-linux-amd64.tar.gz
 cp ~/meus-perfis/*.ovpn post-install/OVPN/   # opcional
+cp ~/.claude/CLAUDE.md post-install/Claude/   # opcional
 sudo ./post-install/post-install
 ```
 
-Por padrão o binário procura `OVPN/` e `Wallpapers/` e grava em `logs/`
+Por padrão o binário procura `OVPN/`, `Claude/` e `Wallpapers/` e grava em `logs/`
 **ao lado dele mesmo**, então funciona a partir de qualquer diretório. A release também
 traz o binário solto (`post-install-linux-amd64`) e um `.sha256` para cada
 arquivo. Só `amd64` é suportado.
@@ -387,7 +465,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--list` | lista os módulos e sai |
 | `--force-extensions a,b` | extensões do GNOME sem versão compatível a instalar mesmo assim (ou `none`); sem ela, pergunta |
 | `--wallpaper NOME` | papel de parede a aplicar (nome do arquivo, ou `none` para não alterar); sem ela, a TUI pergunta |
-| `--ovpn-dir` / `--wallpapers-dir` / `--gnome-dir` / `--log-dir` | pastas de `.ovpn`, papéis de parede, configurações do GNOME e logs (padrão: `OVPN/`, `Wallpapers/`, `GNOME/` e `logs/` ao lado do binário) |
+| `--ovpn-dir` / `--claude-dir` / `--wallpapers-dir` / `--gnome-dir` / `--log-dir` | pastas de `.ovpn`, configuração do Claude Code, papéis de parede, configurações do GNOME e logs (padrão: `OVPN/`, `Claude/`, `Wallpapers/`, `GNOME/` e `logs/` ao lado do binário) |
 | `--no-update-check` | não verifica se há versão nova do post-install |
 | `--allow-untested-version` | segue, sem perguntar, numa versão da distribuição mais nova que as testadas (por sua conta e risco) |
 | `--version` | mostra a versão |
@@ -408,8 +486,9 @@ Ao iniciar, o post-install consulta a última release no GitHub (com prazo de
 Atualizar baixa o `.tar.gz` da release, confere o SHA-256 (pelo `.sha256`
 publicado e pelo digest que o GitHub calcula) e substitui o binário. Quando
 ele roda de dentro do pacote da release (com `GNOME/` ao lado), atualiza
-também `GNOME/`, `Wallpapers/`, `README.md` e `OVPN/README.md` — os seus
-`.ovpn` e os `logs/` nunca são tocados. Os arquivos ficam com o dono do
+também `GNOME/`, `Wallpapers/`, `README.md`, `OVPN/README.md` e
+`Claude/README.md` — os seus `.ovpn`, a sua configuração do Claude e os
+`logs/` nunca são tocados. Os arquivos ficam com o dono do
 binário atual. A execução em andamento continua sendo a versão antiga: ao
 final, o programa mostra o comando para executar de novo (com as mesmas
 opções) e sai.
@@ -434,6 +513,7 @@ cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
 internal/
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
+    box.go                  #   execução dentro da distrobox (Silverblue)
   runlog/                   # logs .log/.raw.log e repasse das mensagens à interface
   engine/                   # dependências entre módulos e execução em ordem
   modules/                  # os módulos (um arquivo por grupo)
@@ -452,6 +532,7 @@ internal/
     gnome_atalhos.go        #   atalhos do GNOME (dconf)
     gnome_apps.go           #   favoritos e pastas do menu de apps (por categoria)
     kde_painel.go           #   painéis do Plasma (modelo de GNOME/painel-kde.*)
+    silverblue.go           #   Silverblue: camadas do rpm-ostree, distrobox de desenvolvimento
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
   config/flatpaks.go        # listas de Flatpaks (apps e jogos)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
@@ -510,6 +591,20 @@ internal/
    teste confere). Como vale nas três famílias, o que muda de pacote entre
    elas fica num `c.fedora()`/`c.arch()` dentro dele, e o que muda no KDE
    fora do desktop fica na variante da família (com `c.kde()`).
+6. No Silverblue, o módulo precisa do campo `Silverblue` (sem ele, fica
+   indisponível). A variante é aplicada **por cima da do Fedora**, então o
+   que ela não define vem de lá. Ela tem três campos próprios:
+   - `Box: true` roda o módulo na distrobox `dev`, com o código do Fedora, e
+     o faz depender do `box_dev`;
+   - `Camadas` lista os pacotes de que ele precisa no host;
+   - `PrepararCamadas` grava o que esses pacotes precisam antes (ex.: um
+     `.repo`).
+
+   Com `Camadas` ou `PrepararCamadas`, o módulo depende do `camadas`. Um
+   módulo sem `Run` (o caminho do Ubuntu), com só a variante do Silverblue,
+   existe só no Silverblue (`camadas` e `box_dev`). Dentro de um módulo do
+   host, `c.naBox()` dá o `Ctx` da box e `c.temBox()` diz se ela existe ou
+   vai ser criada.
 
 Dentro de `Run`, use os helpers do `Ctx` em vez de `os/exec` direto, para a
 saída ir para a TUI/logs e o `--dry-run` funcionar:
@@ -519,8 +614,10 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
 - `c.Probe(...)`/`c.Output(...)` — consultas somente-leitura (rodam mesmo no dry-run)
 - `c.AsUser(script)` — shell como o usuário alvo (`su -s /bin/bash - usuario -c`: sempre no bash, mesmo que o shell de login dele seja outro, como o fish)
 - `c.install(...)`, `c.garantir(comando, pacote)`, `c.flatpakInstall(...)`
-- `c.install(...)` usa o `apt` no Ubuntu, o `dnf` no Fedora e o `pacman` no
-  CachyOS (os nomes de pacote são os da distribuição);
+- `c.install(...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
+  Silverblue) e o `pacman` no CachyOS (os nomes de pacote são os da
+  distribuição); no host do Silverblue, só confere se os pacotes vieram das
+  camadas;
   `c.pacoteInstalado(pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
 - `c.instalarAUR(...)` — pacotes do AUR pelo `paru`, como o usuário alvo,
   com o `pacman` liberado no sudoers só durante a instalação (CachyOS)
@@ -536,7 +633,7 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
 Toda consulta à máquina ou à rede passa pelo `Ctx` porque os **testes
 golden** trocam a máquina por uma falsa. `golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
-Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Linux Mint 22, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
+Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
 roda todos os módulos em dry-run contra cada um e compara o resultado com
 `internal/modules/testdata/golden/<cenário>.txt`. Uma mudança em qualquer
 módulo, inclusive na lista de Flatpaks, aparece como diferença nesses
@@ -558,12 +655,15 @@ golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
 `sysinfo.Detect` lê `/etc/os-release`, recusa o que não for suportado (veja
 [Sistemas suportados](#sistemas-suportados)) e preenche:
 
-- `Familia` — `ubuntu`, `fedora` (com `VARIANT_ID=workstation` ou `kde`) ou
-  `arch` (o CachyOS); o Linux Mint e o Zorin OS são da família `ubuntu`
+- `Familia` — `ubuntu`, `fedora` (com `VARIANT_ID=workstation` ou `kde`),
+  `fedora-atomico` (`VARIANT_ID=silverblue`, conferido pelo
+  `/run/ostree-booted`) ou `arch` (o CachyOS); o Linux Mint e o Zorin OS são
+  da família `ubuntu`
 - `Desktop` — `Cinnamon` no Mint (confere o binário `cinnamon`), `KDE` no
   Fedora KDE (`plasmashell`), `KDE` ou `GNOME` no CachyOS (`plasmashell` ou
   `gnome-shell`) e no Ubuntu (`KDE` é o Kubuntu: `plasmashell` sem o
-  `gnome-shell`), `GNOME` nos outros (confere o `gnome-shell`)
+  `gnome-shell`), `GNOME` nos outros, inclusive no Silverblue (confere o
+  `gnome-shell`)
 - `Codename` — `jammy`, `noble`, `resolute`... (de `UBUNTU_CODENAME`; no
   Mint e no Zorin, o da base), usado na URL do repositório do Tailscale e no
   teste de mirrors; vazio no Fedora
@@ -797,6 +897,25 @@ Antes de rodar, copie os arquivos `.ovpn` para a pasta `OVPN/` (veja
 
 Se `OVPN/` estiver vazia, o módulo é pulado com um aviso.
 
+## Configuração do Claude Code
+
+Antes de rodar, copie o seu `CLAUDE.md` para a pasta `Claude/` (veja
+`Claude/README.md`), junto com o que mais quiser levar para o `~/.claude`
+(`settings.json`, `agents/`, `commands/`, `skills/`...). Depois de instalar o
+Claude Code, o módulo `claude_code`:
+
+1. Copia todo o conteúdo de `Claude/`, mantendo as subpastas, para o
+   `~/.claude` do usuário configurado, como ele (os arquivos ficam com o
+   dono certo). Só o `Claude/README.md` não é copiado, e links simbólicos
+   são ignorados.
+2. Se um arquivo já existir em `~/.claude` e for diferente, guarda o atual
+   como `<arquivo>.bak-AAAAMMDD-HHMMSS` antes de gravar o novo. Um arquivo
+   igual é só regravado, sem backup.
+
+No Fedora Silverblue, o Claude Code roda na distrobox `dev`, então os
+arquivos vão para o `~/.claude` da home da box, lidos do host por
+`/run/host`. Se `Claude/` estiver vazia, a cópia é pulada com um aviso.
+
 ## Desenvolvimento
 
 Requer Go (versão em `go.mod`).
@@ -805,7 +924,7 @@ Requer Go (versão em `go.mod`).
 go test ./...
 go build -o post-install ./cmd/post-install
 ./post-install --dry-run                       # testa a TUI sem root e sem alterar nada
-sudo ./post-install                            # usa OVPN/, Wallpapers/, GNOME/ e logs/ do repositório
+sudo ./post-install                            # usa OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ do repositório
 ```
 
 ## Versionamento e releases
@@ -820,7 +939,7 @@ Os commits seguem [Conventional Commits](https://www.conventionalcommits.org/)
    CHANGE` → major), atualizar o `CHANGELOG.md`, criar o commit `bump: ...` e a
    tag `vX.Y.Z` — sem commit `feat`/`fix`/breaking desde a última tag, para aqui;
 3. compila o binário estático (`CGO_ENABLED=0`) para `amd64`, com a
-   versão embutida, empacota o `.tar.gz` com o binário + `OVPN/` + `Wallpapers/` + `GNOME/` + `logs/`,
+   versão embutida, empacota o `.tar.gz` com o binário + `OVPN/` + `Claude/` + `Wallpapers/` + `GNOME/` + `logs/`,
    gera o atestado de proveniência dos dois e sobe tudo como artefato;
 4. publica a release da tag com os binários soltos, os pacotes `.tar.gz` e os
    `.sha256`, e apaga os artefatos da action.

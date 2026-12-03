@@ -56,6 +56,17 @@ var solaar = Module{
 			return configurarSolaar(c)
 		},
 	},
+	// O Flatpak não instala a regra UDEV: ela vai para o /etc do host, que é
+	// gravável no Silverblue.
+	Silverblue: &Variante{
+		Desc: "Instala o Solaar pelo Flatpak, a regra UDEV do receptor Logitech Unifying e o início junto da sessão, só na bandeja",
+		Run: func(c *Ctx) error {
+			if err := instalarSolaarFlatpak(c); err != nil {
+				return err
+			}
+			return configurarSolaar(c)
+		},
+	},
 }
 
 // configurarSolaar põe o Solaar para iniciar com a sessão e instala a regra
@@ -263,6 +274,8 @@ var flatpaks = Module{
 			return nil
 		},
 	},
+	// Como no Workstation: o Flatpak e o GNOME Software já vêm na imagem.
+	Silverblue: &Variante{},
 	// O Mint já traz o Flatpak e o Flathub, e a loja dele (mintinstall) já
 	// mostra os Flatpaks. O plugin snap do GNOME Software puxaria o snapd,
 	// que o Mint bloqueia (/etc/apt/preferences.d/nosnap.pref).
@@ -319,6 +332,7 @@ var flatpaksJogos = Module{
 			return nil
 		},
 	},
+	Silverblue: &Variante{},
 }
 
 var bitwarden = Module{
@@ -369,6 +383,10 @@ var bitwarden = Module{
 			c.Log.Successf("Bitwarden instalado nativamente.")
 			return nil
 		},
+	},
+	Silverblue: &Variante{
+		Desc: "Instala o Bitwarden desktop pelo Flatpak (no Silverblue não há pacote nativo; a integração com o navegador pode não funcionar no Flatpak)",
+		Run:  func(c *Ctx) error { return instalarFlatpaks(c, "Bitwarden", "com.bitwarden.desktop") },
 	},
 }
 
@@ -421,6 +439,10 @@ var chrome = Module{
 			c.Log.Successf("Google Chrome instalado.")
 			return nil
 		},
+	},
+	Silverblue: &Variante{
+		Desc: "Instala o Google Chrome pelo Flatpak (com.google.Chrome, do Flathub)",
+		Run:  func(c *Ctx) error { return instalarFlatpaks(c, "Google Chrome", "com.google.Chrome") },
 	},
 }
 
