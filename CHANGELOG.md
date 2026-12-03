@@ -1,3 +1,9 @@
+## v3.7.0 (2026-12-03)
+
+### Feat
+
+- **modules**: instala o artcraft launcher como appimage
+
 ## v3.6.0 (2026-12-03)
 
 ### Feat
