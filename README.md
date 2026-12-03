@@ -4,7 +4,7 @@ Binário em Go, com interface interativa no terminal (TUI), para configurar uma
 workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core) ou CachyOS (KDE Plasma ou GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
 VSCode, Go, PHP + SQL Server, ferramentas de terminal (gh, tea, nmap, pipx, ffmpeg,
 bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
-ProtonPlus, PrismLauncher), Tailscale + Trayscale, Chrome, Bitwarden,
+ProtonPlus, PrismLauncher), AppImages (ArtCraft Launcher), Tailscale + Trayscale, Chrome, Bitwarden,
 temas e ícones Yaru (com todas as variantes do tema nos apps Flatpak),
 extensões e atalhos do GNOME, o ambiente do usuário (zsh,
 Oh My Zsh, dotfiles pessoais), mise com Node + pnpm, Rust (eza, topgrade, cargo-update)
@@ -182,6 +182,7 @@ não funciona por cima de um deployment com base nova. No host, o
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
 | `virt_manager` | QEMU/KVM e libvirt nas camadas; o virt-manager pelo Flatpak. Os grupos `libvirt` e `kvm` são copiados de `/usr/lib/group` para o `/etc/group` antes do `usermod` |
 | `extensoes_gnome` | igual, com o `make` nas camadas (extensões instaladas do git) |
+| `appimages` | igual, no host, com o FUSE 2 (`fuse-libs`) nas camadas |
 | `mirrors`, `remover_libreoffice` | indisponíveis |
 | `papel_parede`, `atalhos_gnome`, `apps_gnome` | iguais |
 
@@ -324,6 +325,7 @@ desmarcado sozinho.
 | | `remover_libreoffice` | remove o LibreOffice nativo (vem como Flatpak) |
 | | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps |
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
+| | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
 | | `solaar` | Solaar (PPA), regras UDEV e início com a sessão |
 | Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME |
 | | `podman` | Podman e podman-compose, rootless (faixas de subuid/subgid para o usuário) |
@@ -880,6 +882,26 @@ do usuário, e nada de Ruby exige `sudo` depois:
 
 Para um projeto específico usar as gems do Ruby do mise em vez de
 `vendor/bundle`: `bundle config set --local path.system true`.
+
+## AppImages
+
+O módulo `appimages` instala os apps de `config.AppImages`
+([`internal/config/appimages.go`](internal/config/appimages.go)), hoje só o
+[ArtCraft Launcher](https://github.com/storytold/craft-launcher). Para cada
+um, ele:
+
+1. Pega o asset `<ID>-<versão><Sufixo>` da última release no GitHub (ex.:
+   `artcraft-launcher-0.20.7-linux-x86_64.AppImage`) e confere o SHA-256 que
+   o GitHub publica.
+2. Instala como o usuário em `~/Applications/<ID>.AppImage`, já executável.
+3. Extrai o `.desktop` e o ícone de dentro do AppImage
+   (`--appimage-extract`, que não precisa do FUSE) e cria o atalho em
+   `~/.local/share/applications`, apontando para o arquivo instalado.
+
+Para rodar, os AppImages precisam do FUSE 2, que vem com o módulo
+`ferramentas` (no Silverblue, com as camadas do host). Os AppImages não se
+atualizam sozinhos: para pegar uma versão nova, rode o módulo de novo
+(`--modules appimages`).
 
 ## Importação de perfis OpenVPN
 

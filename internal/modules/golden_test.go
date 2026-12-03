@@ -177,6 +177,10 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 			"https://api.github.com/repos/git-ecosystem/git-credential-manager/releases/latest": `{"assets":[
 				{"name":"gcm-linux_amd64.2.6.1.tar.gz","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux_amd64.2.6.1.tar.gz","digest":"sha256:` + sha + `"},
 				{"name":"gcm-linux-x64-2.6.1.deb","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux-x64-2.6.1.deb","digest":"sha256:` + sha + `"}]}`,
+			"https://api.github.com/repos/storytold/craft-launcher/releases/latest": `{"assets":[
+				{"name":"artcraft-launcher-0.20.7-linux-aarch64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-aarch64.AppImage","digest":"sha256:` + sha + `"},
+				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage","digest":"sha256:` + sha + `"},
+				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","digest":"sha256:` + sha + `"}]}`,
 			"https://api.github.com/repos/vinicgobbi/deploy-tools/releases/latest": `{"assets":[
 				{"name":"deploy-dev-linux-amd64","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64","digest":"sha256:` + sha + `"},
 				{"name":"deploy-dev-linux-amd64.sha256","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64.sha256","digest":""}]}`,
@@ -297,6 +301,10 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 				{"name":"gcm-linux-x64-3.0.2-symbols.tar.gz","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2-symbols.tar.gz","digest":"sha256:` + sha + `"},
 				{"name":"gcm-linux-x64-3.0.2.deb","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.deb","digest":"sha256:` + sha + `"},
 				{"name":"gcm-linux-x64-3.0.2.tar.gz","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz","digest":"sha256:` + sha + `"}]}`,
+			"https://api.github.com/repos/storytold/craft-launcher/releases/latest": `{"assets":[
+				{"name":"artcraft-launcher-0.20.7-linux-aarch64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-aarch64.AppImage","digest":"sha256:` + sha + `"},
+				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage","digest":"sha256:` + sha + `"},
+				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","digest":"sha256:` + sha + `"}]}`,
 			"https://api.github.com/repos/vinicgobbi/deploy-tools/releases/latest": `{"assets":[
 				{"name":"deploy-dev-linux-amd64","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64","digest":"sha256:` + sha + `"},
 				{"name":"deploy-dev-linux-amd64.sha256","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64.sha256","digest":""}]}`,
