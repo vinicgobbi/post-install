@@ -37,6 +37,9 @@ type Runner struct {
 	// Host substitui a máquina real nas consultas (nil = máquina real).
 	// Veja host.go.
 	Host Host
+	// Box é a distrobox onde os comandos e as escritas de arquivo acontecem
+	// (vazio = o próprio host). Veja box.go.
+	Box string
 }
 
 // baseEnv é aplicado a todo comando: execução sem prompts do apt.
@@ -86,6 +89,16 @@ func (r *Runner) RunEnv(env []string, name string, args ...string) error {
 	if len(env) > 0 {
 		desc = strings.Join(env, " ") + " " + desc
 	}
+	if r.Box != "" {
+		desc = r.descBox(desc)
+		name, args = r.comandoBox(env, true, name, args...)
+		env = nil
+	}
+	return r.executar(env, desc, name, args...)
+}
+
+// executar roda o comando já montado; desc é a linha mostrada no log.
+func (r *Runner) executar(env []string, desc, name string, args ...string) error {
 	if r.DryRun {
 		r.Log.Infof("[dry-run] %s", desc)
 		return nil
@@ -109,8 +122,15 @@ func (r *Runner) RunEnv(env []string, name string, args ...string) error {
 // (só no .raw.log) e devolve se deu certo. Equivale a "cmd &>/dev/null".
 func (r *Runner) Try(name string, args ...string) bool {
 	if r.DryRun {
-		r.Log.Infof("[dry-run] %s", describe(name, args))
+		desc := describe(name, args)
+		if r.Box != "" {
+			desc = r.descBox(desc)
+		}
+		r.Log.Infof("[dry-run] %s", desc)
 		return true
+	}
+	if r.Box != "" {
+		name, args = r.comandoBox(nil, true, name, args...)
 	}
 	return r.quiet(name, args...) == nil
 }
@@ -118,6 +138,9 @@ func (r *Runner) Try(name string, args ...string) bool {
 // Probe executa uma consulta somente-leitura (ex.: "dpkg -s pacote") e devolve
 // se ela teve sucesso. Roda mesmo em DryRun.
 func (r *Runner) Probe(name string, args ...string) bool {
+	if r.Box != "" {
+		name, args = r.comandoBox(nil, false, name, args...)
+	}
 	return r.quiet(name, args...) == nil
 }
 
@@ -137,6 +160,9 @@ func (r *Runner) quiet(name string, args ...string) error {
 // Output executa uma consulta somente-leitura e devolve o stdout. Roda mesmo
 // em DryRun.
 func (r *Runner) Output(name string, args ...string) (string, error) {
+	if r.Box != "" {
+		name, args = r.comandoBox(nil, false, name, args...)
+	}
 	if r.Host != nil {
 		out, err := r.consultarHost(name, args)
 		return string(out), err
@@ -180,6 +206,10 @@ func (r *Runner) AsUser(script string) error {
 	if r.User == "" {
 		return errors.New("usuário alvo não definido")
 	}
+	if r.Box != "" {
+		desc := r.descBox("como " + r.User + ": " + strings.TrimSpace(describe("", []string{script})))
+		return r.executar(nil, desc, "su", r.suArgs(r.scriptBox(script))...)
+	}
 	return r.Run("su", r.suArgs(script)...)
 }
 
@@ -188,6 +218,9 @@ func (r *Runner) AsUser(script string) error {
 func (r *Runner) OutputAsUser(script string) (string, error) {
 	if r.User == "" {
 		return "", errors.New("usuário alvo não definido")
+	}
+	if r.Box != "" {
+		return r.NoHost().Output("su", r.suArgs(r.scriptBox(script))...)
 	}
 	return r.Output("su", r.suArgs(script)...)
 }
@@ -201,6 +234,9 @@ func Exists(name string) bool {
 // ---- Arquivos ----
 
 func (r *Runner) WriteFile(path, content string, perm os.FileMode) error {
+	if r.Box != "" {
+		return r.escreverNaBox(path, content, perm)
+	}
 	if r.DryRun {
 		r.Log.Infof("[dry-run] escrever %s (%d bytes)", path, len(content))
 		return nil
@@ -212,6 +248,13 @@ func (r *Runner) WriteFile(path, content string, perm os.FileMode) error {
 }
 
 func (r *Runner) AppendFile(path, content string) error {
+	if r.Box != "" {
+		if r.DryRun {
+			r.Log.Infof("[dry-run] %s", r.descBox(fmt.Sprintf("acrescentar a %s: %q", path, content)))
+			return nil
+		}
+		return r.Run("sh", "-c", `printf '%s' "$1" >> "$2"`, "sh", content, path)
+	}
 	if r.DryRun {
 		r.Log.Infof("[dry-run] acrescentar a %s: %q", path, content)
 		return nil
@@ -226,6 +269,9 @@ func (r *Runner) AppendFile(path, content string) error {
 }
 
 func (r *Runner) MkdirAll(path string, perm os.FileMode) error {
+	if r.Box != "" {
+		return r.Run("mkdir", "-p", "-m", fmt.Sprintf("%o", perm), path)
+	}
 	if r.DryRun {
 		r.Log.Infof("[dry-run] mkdir -p %s", path)
 		return nil
@@ -234,6 +280,9 @@ func (r *Runner) MkdirAll(path string, perm os.FileMode) error {
 }
 
 func (r *Runner) Chmod(path string, perm os.FileMode) error {
+	if r.Box != "" {
+		return r.Run("chmod", fmt.Sprintf("%o", perm), path)
+	}
 	if r.DryRun {
 		return nil
 	}
@@ -242,6 +291,9 @@ func (r *Runner) Chmod(path string, perm os.FileMode) error {
 
 // Symlink equivale a "ln -sf alvo link".
 func (r *Runner) Symlink(target, link string) error {
+	if r.Box != "" {
+		return r.Run("ln", "-sfn", target, link)
+	}
 	if r.DryRun {
 		r.Log.Infof("[dry-run] ln -sf %s %s", target, link)
 		return nil
@@ -253,6 +305,9 @@ func (r *Runner) Symlink(target, link string) error {
 }
 
 func (r *Runner) RemoveAll(path string) error {
+	if r.Box != "" {
+		return r.Run("rm", "-rf", path)
+	}
 	if r.DryRun {
 		r.Log.Infof("[dry-run] rm -rf %s", path)
 		return nil
@@ -410,6 +465,9 @@ func (r *Runner) VerifyKey(path string, fingerprints ...string) error {
 	if r.DryRun {
 		return nil
 	}
+	// O arquivo foi baixado no host (Download sempre baixa no host), e o
+	// gpg confere lá.
+	r = r.NoHost()
 	home, err := os.MkdirTemp(r.WorkDir, "gnupg-")
 	if err != nil {
 		return err
