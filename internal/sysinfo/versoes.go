@@ -18,7 +18,6 @@ var ubuntuSuportadas = []versaoUbuntu{
 // para a mais nova. MSRepo é a versão do RHEL usada nas URLs do repositório
 // da Microsoft (que não publica pacotes para o Fedora).
 var fedoraSuportadas = []versaoFedora{
-	{Versao: "43", MSRepo: "10"},
 	{Versao: "44", MSRepo: "10"},
 	{Versao: "45", MSRepo: "10"},
 }
