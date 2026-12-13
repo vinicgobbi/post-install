@@ -2,7 +2,7 @@
 
 Binário em Go, com interface interativa no terminal (TUI), para configurar uma
 workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core) ou CachyOS (KDE Plasma ou GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
-VSCode, Go, PHP + SQL Server, ferramentas de terminal (gh, tea, nmap, pipx, ffmpeg,
+VSCode, Go, PHP + SQL Server, ferramentas de terminal (gh, gt (Gitea CLI), nmap, pipx, ffmpeg,
 bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
 ProtonPlus, PrismLauncher), AppImages (ArtCraft Launcher), Tailscale + Trayscale, Chrome, Bitwarden,
 temas e ícones Yaru (com todas as variantes do tema nos apps Flatpak),
@@ -248,7 +248,7 @@ O tema do CachyOS não muda.
 |----|------------|
 | `mirrors` | `cachyos-rate-mirrors`, que mede e reordena os mirrors do Arch e do CachyOS |
 | `atualizacao` / `limpeza` | `pacman -Syu` / remove os órfãos (`pacman -Qdtq`, se houver) e `pacman -Sc` |
-| `ferramentas` | `github-cli`, `tea`, `nmap`, `python-pipx`, `ffmpeg`, `btop` e `fuse2`, todos dos repositórios oficiais |
+| `ferramentas` | `github-cli`, `gitea-cli` (o `gt`), `nmap`, `python-pipx`, `ffmpeg`, `btop` e `fuse2`, todos dos repositórios oficiais; remove o pacote `tea`, que saiu dos repositórios |
 | `firefox_thunderbird` / `bitwarden` / `solaar` / `podman` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
 | `chrome` / `vscode` | AUR (`google-chrome`, `visual-studio-code-bin`) |
 | `remover_libreoffice` | `pacman -Rns`, só se houver algum pacote `libreoffice*` |
@@ -317,7 +317,7 @@ desmarcado sozinho.
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt update` + `apt upgrade` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
-| Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), tea, nmap, pipx, ffmpeg, bashtop, FUSE 2 |
+| Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
 | | `shell` | Zsh como shell padrão e os dotfiles (Oh My Zsh, plugins, tema, fontes) |
 | Aplicativos | `firefox_thunderbird` | `.deb` da Mozilla no lugar dos snaps |
 | | `chrome` | Google Chrome |
@@ -523,7 +523,7 @@ internal/
     pins.go                 #   commits fixados dos repositórios pessoais executados
     sistema.go              #   Sistema e Finalização: atualização, limpeza
     mirrors.go              #   mirrors (teste de velocidade dos mirrors do Ubuntu)
-    terminal.go             #   Terminal: ferramentas (gh, tea...), Zsh e dotfiles
+    terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles
     apps.go                 #   Aplicativos: Chrome, Bitwarden, LibreOffice, Flatpaks, Solaar
     mozilla.go              #   Firefox e Thunderbird (repositório da Mozilla, remoção dos snaps)
     dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev
