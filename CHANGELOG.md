@@ -1,3 +1,9 @@
+## v3.9.0 (2026-12-13)
+
+### Feat
+
+- **modules**: troca o tea pelo gitea cli (gt)
+
 ## v3.8.0 (2026-12-13)
 
 ### Feat
