@@ -26,12 +26,13 @@
 [INFO] [dry-run] baixar https://cli.github.com/packages/githubcli-archive-keyring.asc -> /tmp/post-install-teste/githubcli-archive-keyring.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/githubcli-archive-keyring.asc /etc/pki/rpm-gpg/githubcli-archive-keyring.asc
 [INFO] [dry-run] [box dev] escrever /etc/yum.repos.d/gh-cli.repo (168 bytes)
-[INFO] Instalando ferramentas de terminal (gh, tea, nmap, pipx, ffmpeg, btop, FUSE 2)...
+[INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, btop, FUSE 2)...
 [INFO] [dry-run] [box dev] dnf install -y gh nmap pipx ffmpeg-free btop fuse-libs
-[INFO] Instalando o Gitea CLI (tea)...
-[INFO] [dry-run] baixar https://gitea.com/gitea/tea/releases/download/v0.11.1/tea-0.11.1-linux-amd64.xz -> /tmp/post-install-teste/tea-0.11.1-linux-amd64.xz
-[INFO] [dry-run] xz -df /tmp/post-install-teste/tea-0.11.1-linux-amd64.xz
-[INFO] [dry-run] [box dev] install -m 0755 /run/host/tmp/post-install-teste/tea-0.11.1-linux-amd64 /usr/local/bin/tea
+[INFO] Instalando o Gitea CLI (gt)...
+[INFO] [dry-run] baixar https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-amd64.xz -> /tmp/post-install-teste/gitea-cli-2.1.0-linux-amd64.xz
+[INFO] [dry-run] xz -df /tmp/post-install-teste/gitea-cli-2.1.0-linux-amd64.xz
+[INFO] [dry-run] [box dev] install -m 0755 /run/host/tmp/post-install-teste/gitea-cli-2.1.0-linux-amd64 /usr/local/bin/gt
+[INFO] Gitea CLI (gt) instalado; ele não lê os logins do tea: entre de novo com "gt auth login".
 [OK] Ferramentas de terminal instaladas.
 
 == shell (Zsh e dotfiles)
@@ -297,6 +298,7 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- sh -c 'command -v "$1"' sh curl
+comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- test -e /usr/local/bin/tea
 comando: flatpak info be.alexandervanhee.gradia
 comando: rpm -q adw-gtk3-theme
 comando: rpm -q distrobox

@@ -172,8 +172,8 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 			"https://launchpad.net/ubuntu/+archivemirrors-rss":                       "<link>http://mirror.exemplo.ca/ubuntu/</link>\n",
 			"http://br.archive.ubuntu.com/ubuntu/dists/" + sys.Codename + "/Release": "Origin: Ubuntu\n",
 
-			"https://gitea.com/api/v1/repos/gitea/tea/releases/latest":                               `{"tag_name":"v0.11.1"}`,
-			"https://gitea.com/gitea/tea/releases/download/v0.11.1/tea-0.11.1-linux-amd64.xz.sha256": sha + "  tea-0.11.1-linux-amd64.xz\n",
+			"https://gitea.com/api/v1/repos/gitea/cli/releases/latest":                                   `{"tag_name":"v2.1.0"}`,
+			"https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-amd64.xz.sha256": sha + "  gitea-cli-2.1.0-linux-amd64.xz\n",
 			"https://api.github.com/repos/git-ecosystem/git-credential-manager/releases/latest": `{"assets":[
 				{"name":"gcm-linux_amd64.2.6.1.tar.gz","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux_amd64.2.6.1.tar.gz","digest":"sha256:` + sha + `"},
 				{"name":"gcm-linux-x64-2.6.1.deb","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux-x64-2.6.1.deb","digest":"sha256:` + sha + `"}]}`,
@@ -238,7 +238,7 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	h.comandos["[ana] gsettings get org.gnome.shell disabled-extensions"] = "['ding@rastersoft.com']\n"
 	for _, u := range []string{"http://mirrors.ubuntu.com/mirrors.txt", "https://ifconfig.co/country",
 		"https://launchpad.net/ubuntu/+archivemirrors", "https://launchpad.net/ubuntu/+archivemirrors-rss",
-		"https://gitea.com/api/v1/repos/gitea/tea/releases/latest"} {
+		"https://gitea.com/api/v1/repos/gitea/cli/releases/latest"} {
 		delete(h.http, u)
 	}
 	h.arquivos["etc/subuid"] = arq("outro:100000:65536\n")
@@ -292,11 +292,11 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 			"rpm -qa libreoffice*":                                    "libreoffice-core-26.8.1.1-1.fc44.x86_64\nlibreoffice-writer-26.8.1.1-1.fc44.x86_64\n",
 		},
 		http: map[string]string{
-			"https://gitea.com/api/v1/repos/gitea/tea/releases/latest":                               `{"tag_name":"v0.11.1"}`,
-			"https://extensions.gnome.org/extension-info/?uuid=compativel%40exemplo.test":            `{"shell_version_map":{"50":{"pk":101},"40":{"pk":11}}}`,
-			"https://extensions.gnome.org/extension-info/?uuid=incompativel%40exemplo.test":          `{"shell_version_map":{"40":{"pk":22},"41":{"pk":23}}}`,
-			"https://extensions.gnome.org/extension-info/?uuid=dash-to-dock%40micxgx.gmail.com":      `{"shell_version_map":{"50":{"pk":301},"49":{"pk":300}}}`,
-			"https://gitea.com/gitea/tea/releases/download/v0.11.1/tea-0.11.1-linux-amd64.xz.sha256": sha + "  tea-0.11.1-linux-amd64.xz\n",
+			"https://gitea.com/api/v1/repos/gitea/cli/releases/latest":                                   `{"tag_name":"v2.1.0"}`,
+			"https://extensions.gnome.org/extension-info/?uuid=compativel%40exemplo.test":                `{"shell_version_map":{"50":{"pk":101},"40":{"pk":11}}}`,
+			"https://extensions.gnome.org/extension-info/?uuid=incompativel%40exemplo.test":              `{"shell_version_map":{"40":{"pk":22},"41":{"pk":23}}}`,
+			"https://extensions.gnome.org/extension-info/?uuid=dash-to-dock%40micxgx.gmail.com":          `{"shell_version_map":{"50":{"pk":301},"49":{"pk":300}}}`,
+			"https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-amd64.xz.sha256": sha + "  gitea-cli-2.1.0-linux-amd64.xz\n",
 			"https://api.github.com/repos/git-ecosystem/git-credential-manager/releases/latest": `{"assets":[
 				{"name":"gcm-linux-x64-3.0.2-symbols.tar.gz","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2-symbols.tar.gz","digest":"sha256:` + sha + `"},
 				{"name":"gcm-linux-x64-3.0.2.deb","browser_download_url":"https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.deb","digest":"sha256:` + sha + `"},
@@ -350,6 +350,8 @@ func mintLimpo(t *testing.T) cenario {
 	h.arquivos["usr/share/applications/cinnamon-settings.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=X-Cinnamon;\nCategories=Settings;\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
 	h.arquivos["usr/share/applications/so-no-gnome.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=GNOME;\n")
+	// O tea de uma versão anterior do post-install, que o gt substitui.
+	h.comandos["test -e "+teaAntigo] = ""
 	return c
 }
 
@@ -384,6 +386,8 @@ func cachyosLimpo(t *testing.T, desktop sysinfo.Desktop) cenario {
 	}
 	h.comandos["pacman -Qq"] = "base\nlinux-cachyos\nfirefox\n"
 	h.comandos["pacman -Qdtq"] = "orfao-um\norfao-dois\n"
+	// O tea, instalado pelo pacman antes de sair dos repositórios.
+	h.comandos["pacman -Q tea"] = "tea 0.11.1-1\n"
 	h.comandos["getent group kvm"] = "kvm:x:992:\n"
 	delete(h.arquivos, "usr/share/applications/org.gnome.Ptyxis.desktop")
 	if desktop == sysinfo.KDE {

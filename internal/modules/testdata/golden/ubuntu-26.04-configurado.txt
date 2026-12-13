@@ -20,10 +20,10 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/github-cli.list (119 bytes)
 [INFO] [dry-run] apt update
-[INFO] Instalando ferramentas de terminal (gh, tea, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
+[INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
 [INFO] [dry-run] apt install -y gh nmap pipx ffmpeg bashtop libfuse2t64
-[INFO] Instalando o Gitea CLI (tea)...
-[AVISO] Não foi possível instalar o tea: GET https://gitea.com/api/v1/repos/gitea/tea/releases/latest: HTTP 404
+[INFO] Instalando o Gitea CLI (gt)...
+[AVISO] Não foi possível instalar o gt: GET https://gitea.com/api/v1/repos/gitea/cli/releases/latest: HTTP 404
 [INFO] [dry-run] ln -sf /usr/bin/batcat /usr/local/bin/bat
 [OK] Ferramentas de terminal instaladas.
 
@@ -282,7 +282,7 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 GET http://mirrors.ubuntu.com/mirrors.txt
-GET https://gitea.com/api/v1/repos/gitea/tea/releases/latest
+GET https://gitea.com/api/v1/repos/gitea/cli/releases/latest
 GET https://ifconfig.co/country
 GET https://launchpad.net/ubuntu/+archivemirrors-rss
 comando: getent -s files passwd ana

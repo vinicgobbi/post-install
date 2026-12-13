@@ -24,8 +24,8 @@ func pacotesFerramentas(c *Ctx) []string {
 var pacotesFerramentasFedora = []string{"gh", "nmap", "pipx", "ffmpeg-free", "btop", "fuse-libs"}
 
 // pacotesFerramentasArch: os nomes do Arch (o gh é o github-cli, o pipx é o
-// python-pipx e o FUSE 2 é o fuse2).
-var pacotesFerramentasArch = []string{"github-cli", "tea", "nmap", "python-pipx", "ffmpeg", "btop", "fuse2"}
+// python-pipx, o FUSE 2 é o fuse2 e o Gitea CLI, gt, é o gitea-cli).
+var pacotesFerramentasArch = []string{"github-cli", "gitea-cli", "nmap", "python-pipx", "ffmpeg", "btop", "fuse2"}
 
 // instalarFerramentas tenta tudo numa chamada só; se falhar (algum pacote
 // ausente na versão), instala um por um e só avisa dos que faltarem, sem
@@ -45,10 +45,15 @@ func instalarFerramentas(c *Ctx, nomes string, pacotes func(*Ctx) []string) {
 	}
 }
 
-// instalarTea instala o Gitea CLI pelo binário da última release em
-// gitea.com, conferindo o SHA-256 publicado: o Ubuntu não tem pacote do tea.
-func instalarTea(c *Ctx) error {
-	body, err := c.Get("https://gitea.com/api/v1/repos/gitea/tea/releases/latest", 30*time.Second)
+// teaAntigo é onde as versões anteriores instalavam o tea, o Gitea CLI
+// antigo: ele foi arquivado e substituído pelo gt.
+const teaAntigo = "/usr/local/bin/tea"
+
+// instalarGiteaCLI instala o Gitea CLI (gt) pelo binário da última release
+// em gitea.com, conferindo o SHA-256 publicado: o Ubuntu e o Fedora não têm
+// pacote dele. O tea instalado por versões anteriores é removido.
+func instalarGiteaCLI(c *Ctx) error {
+	body, err := c.Get("https://gitea.com/api/v1/repos/gitea/cli/releases/latest", 30*time.Second)
 	if err != nil {
 		return err
 	}
@@ -59,8 +64,8 @@ func instalarTea(c *Ctx) error {
 		return err
 	}
 	// Só o .xz tem .sha256 publicado (o binário solto não).
-	nome := "tea-" + strings.TrimPrefix(rel.Tag, "v") + "-linux-" + runtime.GOARCH + ".xz"
-	base := "https://gitea.com/gitea/tea/releases/download/" + rel.Tag + "/"
+	nome := "gitea-cli-" + strings.TrimPrefix(rel.Tag, "v") + "-linux-" + runtime.GOARCH + ".xz"
+	base := "https://gitea.com/gitea/cli/releases/download/" + rel.Tag + "/"
 	sum, err := c.Get(base+nome+".sha256", 30*time.Second)
 	if err != nil {
 		return err
@@ -75,9 +80,22 @@ func instalarTea(c *Ctx) error {
 		// Descompacta no host: dentro da box, o WorkDir é só leitura.
 		func() error { return c.noHost().Run("xz", "-df", xz) },
 		func() error {
-			return c.Run("install", "-m", "0755", strings.TrimSuffix(xz, ".xz"), "/usr/local/bin/tea")
+			return c.Run("install", "-m", "0755", strings.TrimSuffix(xz, ".xz"), "/usr/local/bin/gt")
 		},
+		func() error { return removerTeaAntigo(c) },
 	)
+}
+
+// removerTeaAntigo apaga o tea que as versões anteriores instalavam. A
+// configuração dele (~/.config/tea) fica: o gt não a lê, mas ela guarda os
+// logins.
+func removerTeaAntigo(c *Ctx) error {
+	// test -e passa pela box no Silverblue, onde o tea foi instalado.
+	if !c.Probe("test", "-e", teaAntigo) {
+		return nil
+	}
+	c.Log.Infof("Removendo o tea, arquivado e substituído pelo gt...")
+	return c.RemoveAll(teaAntigo)
 }
 
 // configurarRepoGitHubCLIRPM segue a mesma página para o Fedora: o .repo
@@ -112,7 +130,7 @@ var ferramentas = Module{
 	ID:    "ferramentas",
 	Grupo: GrupoTerminal,
 	Title: "Ferramentas de terminal",
-	Desc:  "git, curl, jq, bat, gh (repositório oficial), tea, nmap, pipx, ffmpeg, bashtop e FUSE 2 para AppImages",
+	Desc:  "git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI), nmap, pipx, ffmpeg, bashtop e FUSE 2 para AppImages",
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando ferramentas de terminal...")
 		err := step(
@@ -122,8 +140,8 @@ var ferramentas = Module{
 		if err != nil {
 			return err
 		}
-		instalarFerramentas(c, "gh, tea, nmap, pipx, ffmpeg, bashtop, FUSE 2", pacotesFerramentas)
-		instalarTeaOuAvisar(c)
+		instalarFerramentas(c, "gh, gt, nmap, pipx, ffmpeg, bashtop, FUSE 2", pacotesFerramentas)
+		instalarGiteaCLIOuAvisar(c)
 
 		// No Ubuntu o "bat" instala o binário como "batcat" por conflito de
 		// nome; cria um link para "bat" funcionar em todo lugar.
@@ -138,21 +156,31 @@ var ferramentas = Module{
 		return nil
 	},
 	// No Arch tudo vem dos repositórios oficiais, inclusive o gh
-	// (github-cli) e o tea.
+	// (github-cli) e o gt (gitea-cli). O pacote tea saiu dos repositórios.
 	Arch: &Variante{
-		Desc: "git, curl, jq, bat, gh, tea, nmap, pipx, ffmpeg, btop e FUSE 2 para AppImages, pelos repositórios oficiais",
+		Desc: "git, curl, jq, bat, gh, gt (Gitea CLI), nmap, pipx, ffmpeg, btop e FUSE 2 para AppImages, pelos repositórios oficiais",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando ferramentas de terminal...")
 			if err := c.install("git", "curl", "jq", "bat"); err != nil {
 				return err
 			}
-			instalarFerramentas(c, "gh, tea, nmap, pipx, ffmpeg, btop, FUSE 2", func(*Ctx) []string { return pacotesFerramentasArch })
+			instalarFerramentas(c, "gh, gt, nmap, pipx, ffmpeg, btop, FUSE 2", func(*Ctx) []string { return pacotesFerramentasArch })
+			// O tea, que saiu dos repositórios, fica como pacote órfão.
+			if c.pacoteInstalado("tea") {
+				c.Log.Infof("Removendo o tea, arquivado e substituído pelo gt...")
+				if err := c.Run("pacman", "-Rns", "--noconfirm", "tea"); err != nil {
+					c.Log.Warnf("Não foi possível remover o tea: %v", err)
+				}
+			}
+			if c.pacoteInstalado("gitea-cli") {
+				avisarLoginGiteaCLI(c)
+			}
 			c.Log.Successf("Ferramentas de terminal instaladas.")
 			return nil
 		},
 	},
 	Fedora: &Variante{
-		Desc: "git, curl, jq, bat, gh (repositório oficial), tea, nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages",
+		Desc: "git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI), nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando ferramentas de terminal...")
 			err := step(
@@ -162,24 +190,33 @@ var ferramentas = Module{
 			if err != nil {
 				return err
 			}
-			instalarFerramentas(c, "gh, tea, nmap, pipx, ffmpeg, btop, FUSE 2", func(*Ctx) []string { return pacotesFerramentasFedora })
-			instalarTeaOuAvisar(c)
+			instalarFerramentas(c, "gh, gt, nmap, pipx, ffmpeg, btop, FUSE 2", func(*Ctx) []string { return pacotesFerramentasFedora })
+			instalarGiteaCLIOuAvisar(c)
 			c.Log.Successf("Ferramentas de terminal instaladas.")
 			return nil
 		},
 	},
 	Silverblue: &Variante{
-		Desc: "git, curl, jq, bat, gh (repositório oficial), tea, nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages, na box " + nomeBox,
+		Desc: "git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI), nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages, na box " + nomeBox,
 		Box:  true,
 	},
 }
 
-// instalarTeaOuAvisar: sem o tea, o resto das ferramentas continua valendo.
-func instalarTeaOuAvisar(c *Ctx) {
-	c.Log.Infof("Instalando o Gitea CLI (tea)...")
-	if err := instalarTea(c); err != nil {
-		c.Log.Warnf("Não foi possível instalar o tea: %v", err)
+// instalarGiteaCLIOuAvisar: sem o gt, o resto das ferramentas continua
+// valendo.
+func instalarGiteaCLIOuAvisar(c *Ctx) {
+	c.Log.Infof("Instalando o Gitea CLI (gt)...")
+	if err := instalarGiteaCLI(c); err != nil {
+		c.Log.Warnf("Não foi possível instalar o gt: %v", err)
+		return
 	}
+	avisarLoginGiteaCLI(c)
+}
+
+// avisarLoginGiteaCLI: o gt não lê a configuração do tea, então os logins
+// precisam ser refeitos.
+func avisarLoginGiteaCLI(c *Ctx) {
+	c.Log.Infof("Gitea CLI (gt) instalado; ele não lê os logins do tea: entre de novo com \"gt auth login\".")
 }
 
 var shell = Module{

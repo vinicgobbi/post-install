@@ -20,12 +20,13 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/github-cli.list (119 bytes)
 [INFO] [dry-run] apt update
-[INFO] Instalando ferramentas de terminal (gh, tea, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
+[INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
 [INFO] [dry-run] apt install -y gh nmap pipx ffmpeg bashtop libfuse2t64
-[INFO] Instalando o Gitea CLI (tea)...
-[INFO] [dry-run] baixar https://gitea.com/gitea/tea/releases/download/v0.11.1/tea-0.11.1-linux-amd64.xz -> /tmp/post-install-teste/tea-0.11.1-linux-amd64.xz
-[INFO] [dry-run] xz -df /tmp/post-install-teste/tea-0.11.1-linux-amd64.xz
-[INFO] [dry-run] install -m 0755 /tmp/post-install-teste/tea-0.11.1-linux-amd64 /usr/local/bin/tea
+[INFO] Instalando o Gitea CLI (gt)...
+[INFO] [dry-run] baixar https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-amd64.xz -> /tmp/post-install-teste/gitea-cli-2.1.0-linux-amd64.xz
+[INFO] [dry-run] xz -df /tmp/post-install-teste/gitea-cli-2.1.0-linux-amd64.xz
+[INFO] [dry-run] install -m 0755 /tmp/post-install-teste/gitea-cli-2.1.0-linux-amd64 /usr/local/bin/gt
+[INFO] Gitea CLI (gt) instalado; ele não lê os logins do tea: entre de novo com "gt auth login".
 [OK] Ferramentas de terminal instaladas.
 
 == shell (Zsh e dotfiles)
@@ -283,3 +284,4 @@ GET https://mirror.exemplo.br/ubuntu/dists/resolute/Release
 comando: dpkg -s network-manager-openvpn
 comando: getent group libvirt
 comando: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;
+comando: test -e /usr/local/bin/tea
