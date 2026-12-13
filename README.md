@@ -22,7 +22,7 @@ VSCode"/"Copiar caminho" no Nautilus.
   [No KDE Plasma](#no-kde-plasma));
 - **Fedora Workstation** (`ID=fedora` e `VARIANT_ID=workstation`) e
   **Fedora KDE Plasma** (`VARIANT_ID=kde` e o `plasmashell` instalado), nas
-  **versões em manutenção** — hoje **43, 44 e 45**. Todos os módulos existem
+  **versões em manutenção** — hoje **44 e 45**. Todos os módulos existem
   no Workstation, com os mesmos IDs; veja [No Fedora](#no-fedora) o que muda
   em cada um e [No KDE Plasma](#no-kde-plasma) o que muda no KDE;
 - **Fedora Silverblue** (`ID=fedora`, `VARIANT_ID=silverblue`, o
@@ -1013,7 +1013,7 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 ## Requisitos
 
 - Ubuntu 22.04, 24.04 ou 26.04 com GNOME ou Kubuntu, Fedora Workstation ou KDE Plasma
-  43, 44 ou 45 (ou mais novos, com confirmação), Linux Mint (Cinnamon) e Zorin OS
+  44 ou 45 (ou mais novos, com confirmação), Linux Mint (Cinnamon) e Zorin OS
   (Core) com uma dessas bases Ubuntu, ou CachyOS com KDE Plasma ou GNOME — veja
   [Sistemas suportados](#sistemas-suportados).
 - Acesso root (`sudo`) — exceto em `--dry-run`.
