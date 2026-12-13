@@ -1,3 +1,15 @@
+## v3.8.0 (2026-12-13)
+
+### Feat
+
+- **atalhos**: adiciona super+l para bloquear a tela no cinnamon
+
+### Fix
+
+- **sysinfo**: atualiza as versões suportadas
+- atualiza o Go para 1.27.5 (GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7038)
+- **atalhos**: libera o super+l do looking glass no cinnamon
+
 ## v3.7.0 (2026-12-03)
 
 ### Feat
