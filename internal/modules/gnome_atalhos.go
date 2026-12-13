@@ -31,7 +31,7 @@ var atalhosGnome = Module{
 	// binding é uma lista), daí o arquivo próprio.
 	Mint: &Variante{
 		Title: "Atalhos do Cinnamon",
-		Desc:  "Aplica GNOME/atalhos-cinnamon.dconf: Print e Shift+Super+S abrem o Gradia",
+		Desc:  "Aplica GNOME/atalhos-cinnamon.dconf: Print e Shift+Super+S abrem o Gradia e Super+L bloqueia a tela",
 		Run: func(c *Ctx) error {
 			return aplicarAtalhos(c, "atalhos-cinnamon.dconf", "/org/cinnamon/", "Cinnamon")
 		},

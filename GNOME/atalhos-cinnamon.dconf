@@ -2,10 +2,15 @@
 #   dconf load /org/cinnamon/ < atalhos-cinnamon.dconf
 # Print e Shift+Super+S abrem a captura do Gradia (Flatpak); a captura nativa
 # sai do Print (Shift+Print e Alt+Print continuam com o Cinnamon).
+# Super+L bloqueia a tela, junto dos atalhos padrão (Ctrl+Alt+L e a tecla
+# XF86ScreenSaver). O Super+L é, por padrão, o atalho do Looking Glass (o
+# depurador do Cinnamon), que fica sem atalho: ele continua abrindo pelo
+# Alt+F2 com "lg".
 # "__dummy__" é o valor padrão do custom-list no Cinnamon.
 
 [desktop/keybindings]
 custom-list=['__dummy__', 'custom0', 'custom1']
+looking-glass-keybinding=@as []
 
 [desktop/keybindings/custom-keybindings/custom0]
 binding=['Print']
@@ -18,4 +23,5 @@ command='flatpak run be.alexandervanhee.gradia --screenshot=INTERACTIVE'
 name='Gradia Like Windows'
 
 [desktop/keybindings/media-keys]
+screensaver=['<Control><Alt>l', 'XF86ScreenSaver', '<Super>l']
 screenshot=@as []
