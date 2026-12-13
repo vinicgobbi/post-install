@@ -13,8 +13,10 @@
 == ferramentas (Ferramentas de terminal)
 [INFO] Instalando ferramentas de terminal...
 [INFO] [dry-run] pacman -S --needed --noconfirm git curl jq bat
-[INFO] Instalando ferramentas de terminal (gh, tea, nmap, pipx, ffmpeg, btop, FUSE 2)...
-[INFO] [dry-run] pacman -S --needed --noconfirm github-cli tea nmap python-pipx ffmpeg btop fuse2
+[INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, btop, FUSE 2)...
+[INFO] [dry-run] pacman -S --needed --noconfirm github-cli gitea-cli nmap python-pipx ffmpeg btop fuse2
+[INFO] Removendo o tea, arquivado e substituído pelo gt...
+[INFO] [dry-run] pacman -Rns --noconfirm tea
 [OK] Ferramentas de terminal instaladas.
 
 == shell (Zsh e dotfiles)
@@ -227,5 +229,6 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 comando: getent group libvirt
+comando: pacman -Q gitea-cli
 comando: pacman -Q networkmanager-openvpn
 comando: php -m
