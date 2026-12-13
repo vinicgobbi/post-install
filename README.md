@@ -218,7 +218,7 @@ Cinnamon, com os mesmos IDs:
 |----|---------|
 | `flatpaks` | só o Flathub e a lista de apps (o Mint já traz o Flatpak, e a loja dele mostra os Flatpaks); sem o GNOME Software com o plugin snap, que puxaria o snapd que o Mint bloqueia |
 | `papel_parede` | `org.cinnamon.desktop.background` |
-| `atalhos_gnome` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/` (Print e Shift+Super+S abrem o Gradia; Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão) |
+| `atalhos_gnome` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/` (Print e Shift+Super+S abrem o Gradia; Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg`) |
 | `nautilus` | **Nemo**: ações do Nemo (`~/.local/share/nemo/actions`) "Abrir com o VSCode" (na seleção ou no fundo da pasta) e "Copiar caminho", e a pasta Projetos |
 | `apps_gnome` | só os **favoritos do menu** (`org.cinnamon favorite-apps`), com as alternativas do Mint em `favoritos.txt`; o menu do Cinnamon não tem pastas |
 | `extensoes_gnome` | **indisponível** (as extensões do GNOME Shell não rodam no Cinnamon) |
