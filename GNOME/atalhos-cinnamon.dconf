@@ -2,6 +2,8 @@
 #   dconf load /org/cinnamon/ < atalhos-cinnamon.dconf
 # Print e Shift+Super+S abrem a captura do Gradia (Flatpak); a captura nativa
 # sai do Print (Shift+Print e Alt+Print continuam com o Cinnamon).
+# Super+L bloqueia a tela, junto dos atalhos padrão (Ctrl+Alt+L e a tecla
+# XF86ScreenSaver).
 # "__dummy__" é o valor padrão do custom-list no Cinnamon.
 
 [desktop/keybindings]
@@ -18,4 +20,5 @@ command='flatpak run be.alexandervanhee.gradia --screenshot=INTERACTIVE'
 name='Gradia Like Windows'
 
 [desktop/keybindings/media-keys]
+screensaver=['<Control><Alt>l', 'XF86ScreenSaver', '<Super>l']
 screenshot=@as []
