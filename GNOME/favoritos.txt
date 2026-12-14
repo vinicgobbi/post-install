@@ -1,4 +1,6 @@
-# Apps fixados na barra de favoritos (dash/dock), aplicados pelo módulo
+# Apps fixados na barra de favoritos (dash/dock; no Mint, a barra de tarefas
+# do painel, já que os favoritos do menu do Cinnamon ficam com os apps de
+# programação), aplicados pelo módulo
 # "apps_gnome" do post-install, na ordem abaixo.
 #
 # Um app por linha (ID do .desktop). Alternativas separadas por "|": entra o
@@ -6,7 +8,8 @@
 # outra). Apps que não existirem na máquina são pulados.
 #
 # Para atualizar a partir de uma máquina já configurada:
-#   gsettings get org.gnome.shell favorite-apps   (no Mint: org.cinnamon favorite-apps)
+#   gsettings get org.gnome.shell favorite-apps
+#   (no Mint: pinned-apps em ~/.config/cinnamon/spices/grouped-window-list@cinnamon.org/*.json)
 
 org.gnome.Settings.desktop | cinnamon-settings.desktop
 org.gnome.Nautilus.desktop | nemo.desktop

@@ -3,6 +3,8 @@
 diretorio = Game.directory
 categorias = Game
 apps =
+[Development]
+categorias = Development IDE
 [Sistema]
 categorias = System Settings TerminalEmulator
 apps = org.gnome.Nautilus.desktop

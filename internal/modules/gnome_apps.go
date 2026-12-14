@@ -3,6 +3,7 @@ package modules
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
@@ -81,36 +82,207 @@ var appsGnome = Module{
 	Fedora:     &Variante{},
 	Silverblue: &Variante{},
 	// O menu do Cinnamon já separa os apps pelas categorias e não tem pastas
-	// configuráveis: só os favoritos dele (org.cinnamon favorite-apps).
+	// configuráveis: só os favoritos dele (org.cinnamon favorite-apps), além
+	// dos apps fixados na barra de tarefas do painel.
 	Mint: &Variante{
-		Title: "Favoritos do menu de apps",
-		Desc:  "Fixa os apps de GNOME/favoritos.txt nos favoritos do menu do Cinnamon, conforme os apps instalados na máquina",
+		Title: "Favoritos do menu e da barra de tarefas",
+		Desc:  "Põe os apps de programação (pasta Development de GNOME/pastas.txt), em ordem alfabética, nos favoritos do menu do Cinnamon e fixa os de GNOME/favoritos.txt na barra de tarefas do painel",
 		Run:   aplicarFavoritosCinnamon,
 	},
 }
 
+// appletBarraCinnamon é o applet da barra de tarefas do painel do Cinnamon;
+// os apps fixados ficam na chave pinned-apps da configuração de cada
+// instância dele (uma por painel).
+const appletBarraCinnamon = "grouped-window-list@cinnamon.org"
+
+// pastaProgramacao é a seção de GNOME/pastas.txt cujos apps vão para os
+// favoritos do menu do Cinnamon.
+const pastaProgramacao = "Development"
+
+// aplicarFavoritosCinnamon separa o que no GNOME é uma coisa só: os favoritos
+// do menu do Cinnamon ficam com os apps de programação, em ordem alfabética,
+// e a barra de tarefas do painel, com os apps de GNOME/favoritos.txt.
 func aplicarFavoritosCinnamon(c *Ctx) error {
 	home, err := userHome(c)
 	if err != nil {
 		return err
 	}
-	favs, err := lerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt"))
+	dirs := dirsAplicativos(home)
+	apps := appsInstalados(c, dirs, desktopsAtuais(c))
+	c.Log.Infof("%d apps visíveis no menu.", len(apps))
+	if err := favoritosMenuCinnamon(c, dirs, apps); err != nil {
+		return err
+	}
+	return fixarBarraCinnamon(c, home, dirs, apps)
+}
+
+// favoritosMenuCinnamon põe nos favoritos do menu os apps que no GNOME
+// ficariam na pasta de programação (pelas mesmas regras de GNOME/pastas.txt),
+// em ordem alfabética do nome exibido.
+func favoritosMenuCinnamon(c *Ctx, dirs []string, apps map[string][]string) error {
+	pastas, err := lerPastas(c, filepath.Join(c.GNOMEDir, "pastas.txt"))
 	if errors.Is(err, os.ErrNotExist) {
-		c.Log.Warnf("GNOME/favoritos.txt não encontrado: mantendo os favoritos atuais.")
+		c.Log.Warnf("GNOME/pastas.txt não encontrado: mantendo os favoritos atuais do menu.")
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	apps := appsInstalados(c, dirsAplicativos(home), desktopsAtuais(c))
-	c.Log.Infof("%d apps visíveis no menu.", len(apps))
-	escolhidos := escolherFavoritos(favs, apps)
-	c.Log.Infof("Favoritos: %s", strings.Join(escolhidos, ", "))
+	i := slices.IndexFunc(pastas, func(p pasta) bool { return p.Nome == pastaProgramacao })
+	if i < 0 {
+		c.Log.Warnf("Pasta [%s] não encontrada em GNOME/pastas.txt: mantendo os favoritos atuais do menu.", pastaProgramacao)
+		return nil
+	}
+	escolhidos := ordenarPorNome(c, dirs, organizarPastas(pastas, apps)[i].membros)
+	if len(escolhidos) == 0 {
+		c.Log.Warnf("Nenhum app de programação instalado: mantendo os favoritos atuais do menu.")
+		return nil
+	}
+	c.Log.Infof("Favoritos do menu: %s", strings.Join(escolhidos, ", "))
 	if err := c.AsUser("gsettings set org.cinnamon favorite-apps " + shQuote(strv(escolhidos))); err != nil {
 		return err
 	}
 	c.Log.Successf("Favoritos do menu de apps aplicados.")
 	return nil
+}
+
+// fixarBarraCinnamon fixa na barra de tarefas os apps de GNOME/favoritos.txt.
+func fixarBarraCinnamon(c *Ctx, home string, dirs []string, apps map[string][]string) error {
+	favs, err := lerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt"))
+	if errors.Is(err, os.ErrNotExist) {
+		c.Log.Warnf("GNOME/favoritos.txt não encontrado: mantendo os apps fixados na barra de tarefas.")
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	configs := configsBarraCinnamon(c, home)
+	if len(configs) == 0 {
+		c.Log.Warnf("Barra de tarefas do Cinnamon (%s) ainda não configurada: entre uma vez na sessão do Cinnamon e rode de novo para fixar os apps nela.", appletBarraCinnamon)
+		return nil
+	}
+	escolhidos := escolherFavoritos(favs, apps)
+	c.Log.Infof("Fixados na barra: %s", strings.Join(escolhidos, ", "))
+	fixados := make([]string, len(escolhidos))
+	for i, id := range escolhidos {
+		fixados[i] = idFixadoCinnamon(c, dirs, id)
+	}
+	if err := c.AsUser(scriptFixarBarraCinnamon(configs, fixados)); err != nil {
+		return err
+	}
+	c.Log.Successf("Apps fixados na barra de tarefas.")
+	return nil
+}
+
+// ordenarPorNome ordena os IDs pelo nome que o menu mostra (Name do
+// .desktop), sem diferenciar maiúsculas; o ID desempata.
+func ordenarPorNome(a arquivos, dirs, ids []string) []string {
+	nome := map[string]string{}
+	for _, id := range ids {
+		nome[id] = strings.ToLower(nomeDesktop(a, dirs, id))
+	}
+	out := slices.Clone(ids)
+	slices.SortFunc(out, func(x, y string) int {
+		if c := strings.Compare(nome[x], nome[y]); c != 0 {
+			return c
+		}
+		return strings.Compare(x, y)
+	})
+	return out
+}
+
+// nomeDesktop devolve o Name do .desktop de maior prioridade do app (ou o
+// próprio ID, se não achar).
+func nomeDesktop(a arquivos, dirs []string, id string) string {
+	for _, d := range dirs {
+		data, err := a.ReadFile(filepath.Join(d, id))
+		if err != nil {
+			continue
+		}
+		dentro := false
+		sc := bufio.NewScanner(bytes.NewReader(data))
+		sc.Buffer(make([]byte, 64*1024), 1024*1024)
+		for sc.Scan() {
+			linha := strings.TrimSpace(sc.Text())
+			if strings.HasPrefix(linha, "[") {
+				if dentro {
+					break
+				}
+				dentro = linha == "[Desktop Entry]"
+				continue
+			}
+			if v, ok := strings.CutPrefix(linha, "Name="); ok && dentro {
+				return strings.TrimSpace(v)
+			}
+		}
+		break
+	}
+	return id
+}
+
+// configsBarraCinnamon devolve os arquivos de configuração das instâncias da
+// barra de tarefas (~/.config/cinnamon/spices/<applet>/<instância>.json). O
+// Cinnamon só os cria quando o applet carrega pela primeira vez.
+func configsBarraCinnamon(a arquivos, home string) []string {
+	dir := filepath.Join(home, ".config/cinnamon/spices", appletBarraCinnamon)
+	var out []string
+	a.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() && path != dir {
+			return fs.SkipDir
+		}
+		if !d.IsDir() && strings.HasSuffix(path, ".json") {
+			out = append(out, path)
+		}
+		return nil
+	})
+	slices.Sort(out)
+	return out
+}
+
+// idFixadoCinnamon é o ID que a barra de tarefas do Cinnamon usa para o app:
+// o dos apps Flatpak leva o sufixo ":flatpak" (sem ele, o app não é achado).
+// Vale o diretório de maior prioridade em que o .desktop existe.
+func idFixadoCinnamon(a arquivos, dirs []string, id string) string {
+	for _, d := range dirs {
+		if existe(a, filepath.Join(d, id)) {
+			if strings.Contains(d, "/flatpak/exports/") {
+				return id + ":flatpak"
+			}
+			return id
+		}
+	}
+	return id
+}
+
+// scriptFixarBarraCinnamon grava os apps fixados em cada configuração da
+// barra de tarefas e recarrega o applet (pelo D-Bus do Cinnamon, se a sessão
+// estiver aberta), que só lê a lista ao carregar. Sem sessão, a lista vale
+// no próximo login.
+func scriptFixarBarraCinnamon(configs, fixados []string) string {
+	lista := func(items []string) string {
+		b, _ := json.Marshal(items)
+		return string(b)
+	}
+	return "python3 - <<'POST_INSTALL_FIXADOS'\n" +
+		"import json, subprocess\n" +
+		"fixados = " + lista(fixados) + "\n" +
+		"for arq in " + lista(configs) + ":\n" +
+		"    with open(arq) as f:\n" +
+		"        cfg = json.load(f)\n" +
+		"    cfg.setdefault('pinned-apps', {'type': 'generic', 'default': []})['value'] = fixados\n" +
+		"    with open(arq, 'w') as f:\n" +
+		"        json.dump(cfg, f, indent=4)\n" +
+		"try:\n" +
+		"    subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.Cinnamon', '--object-path', '/org/Cinnamon',\n" +
+		"                    '--method', 'org.Cinnamon.ReloadXlet', '" + appletBarraCinnamon + "', 'APPLET'],\n" +
+		"                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)\n" +
+		"except (OSError, subprocess.TimeoutExpired):\n" +
+		"    pass\n" +
+		"POST_INSTALL_FIXADOS"
 }
 
 // ---- Configuração ----
@@ -297,10 +469,17 @@ func lerDesktop(a arquivos, path string, desktops []string) (cats []string, visi
 	cruza := func(a, b []string) bool {
 		return slices.ContainsFunc(a, func(s string) bool { return slices.Contains(b, s) })
 	}
+	// O menu do Cinnamon também mostra os apps só do GNOME (o Terminal do
+	// Mint vem com OnlyShowIn=GNOME;Unity;), mas o NotShowIn=GNOME não o
+	// afeta.
+	mostraEm := desktops
+	if slices.Contains(desktops, "X-Cinnamon") {
+		mostraEm = append(slices.Clone(desktops), "GNOME")
+	}
 	switch {
 	case kv["Type"] != "Application", kv["NoDisplay"] == "true", kv["Hidden"] == "true":
 		return nil, false
-	case kv["OnlyShowIn"] != "" && !cruza(lista("OnlyShowIn"), desktops):
+	case kv["OnlyShowIn"] != "" && !cruza(lista("OnlyShowIn"), mostraEm):
 		return nil, false
 	case cruza(lista("NotShowIn"), desktops):
 		return nil, false

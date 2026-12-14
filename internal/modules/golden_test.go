@@ -349,7 +349,16 @@ func mintLimpo(t *testing.T) cenario {
 	h.arquivos["usr/share/applications/nemo.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=GNOME;GTK;Utility;Core;\n")
 	h.arquivos["usr/share/applications/cinnamon-settings.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=X-Cinnamon;\nCategories=Settings;\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
-	h.arquivos["usr/share/applications/so-no-gnome.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=GNOME;\n")
+	// O Terminal do Mint vem marcado só para o GNOME, mas o menu do Cinnamon o mostra.
+	h.arquivos["usr/share/applications/org.gnome.Terminal.desktop"] = arq("[Desktop Entry]\nType=Application\nTryExec=gnome-terminal\nOnlyShowIn=GNOME;Unity;\nCategories=GNOME;GTK;System;TerminalEmulator;\n")
+	h.binarios["gnome-terminal"] = true
+	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
+	h.arquivos["var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Audio;Music;\n")
+	// Apps de programação, que vão para os favoritos do menu em ordem alfabética.
+	h.arquivos["usr/share/applications/code.desktop"] = arq("[Desktop Entry]\nName=Visual Studio Code\nType=Application\nCategories=TextEditor;Development;IDE;\n")
+	h.arquivos["var/lib/flatpak/exports/share/applications/io.dbeaver.DBeaverCommunity.desktop"] = arq("[Desktop Entry]\nType=Application\nName=DBeaver CE\nCategories=Development;Database;\n")
+	// A barra de tarefas do painel, que o Cinnamon cria no primeiro login.
+	h.arquivos["home/ana/.config/cinnamon/spices/grouped-window-list@cinnamon.org/2.json"] = arq(`{"pinned-apps": {"type": "generic", "default": ["nemo.desktop"], "value": ["nemo.desktop"]}}`)
 	// O tea de uma versão anterior do post-install, que o gt substitui.
 	h.comandos["test -e "+teaAntigo] = ""
 	return c

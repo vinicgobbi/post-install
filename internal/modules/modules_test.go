@@ -240,6 +240,22 @@ func TestLerDesktop(t *testing.T) {
 		}
 	}
 
+	// O menu do Cinnamon mostra os apps só do GNOME e ignora o NotShowIn=GNOME.
+	cinnamon := []string{"X-Cinnamon"}
+	for _, tt := range []struct {
+		nome, conteudo string
+		visivel        bool
+	}{
+		{"cin-terminal.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=GNOME;Unity;\n", true},
+		{"cin-notgnome.desktop", "[Desktop Entry]\nType=Application\nNotShowIn=GNOME;\n", true},
+		{"cin-kde.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n", false},
+		{"cin-notcinnamon.desktop", "[Desktop Entry]\nType=Application\nNotShowIn=X-Cinnamon;\n", false},
+	} {
+		if _, vis := lerDesktop(maquinaReal, escrever(tt.nome, tt.conteudo), cinnamon); vis != tt.visivel {
+			t.Errorf("Cinnamon, %s: visível %v, esperado %v", tt.nome, vis, tt.visivel)
+		}
+	}
+
 	// ID de subpasta e prioridade: o primeiro diretório vence, mesmo oculto.
 	alta, baixa := filepath.Join(dir, "alta"), filepath.Join(dir, "baixa")
 	os.MkdirAll(filepath.Join(baixa, "kde"), 0o755)
@@ -663,4 +679,39 @@ func modulosComuns() []Module {
 		}
 	}
 	return out
+}
+
+func TestBarraCinnamon(t *testing.T) {
+	home := t.TempDir()
+	spices := filepath.Join(home, ".config/cinnamon/spices", appletBarraCinnamon)
+	os.MkdirAll(filepath.Join(spices, "sub"), 0o755)
+	for _, n := range []string{"5.json", "2.json", "leia.txt", "sub/9.json"} {
+		os.WriteFile(filepath.Join(spices, n), []byte("{}"), 0o644)
+	}
+	got := configsBarraCinnamon(maquinaReal, home)
+	want := []string{filepath.Join(spices, "2.json"), filepath.Join(spices, "5.json")}
+	if !slices.Equal(got, want) {
+		t.Errorf("configs: %v, esperado %v", got, want)
+	}
+	if got := configsBarraCinnamon(maquinaReal, t.TempDir()); len(got) != 0 {
+		t.Errorf("sem barra configurada: %v", got)
+	}
+
+	local := filepath.Join(home, ".local/share/applications")
+	flatpak := filepath.Join(home, "flatpak/exports/share/applications")
+	os.MkdirAll(local, 0o755)
+	os.MkdirAll(flatpak, 0o755)
+	os.WriteFile(filepath.Join(flatpak, "app.desktop"), nil, 0o644)
+	os.WriteFile(filepath.Join(flatpak, "sobrescrito.desktop"), nil, 0o644)
+	os.WriteFile(filepath.Join(local, "sobrescrito.desktop"), nil, 0o644)
+	dirs := []string{local, flatpak}
+	for id, esperado := range map[string]string{
+		"app.desktop":         "app.desktop:flatpak",
+		"sobrescrito.desktop": "sobrescrito.desktop",
+		"nemo.desktop":        "nemo.desktop",
+	} {
+		if got := idFixadoCinnamon(maquinaReal, dirs, id); got != esperado {
+			t.Errorf("idFixadoCinnamon(%s) = %s, esperado %s", id, got, esperado)
+		}
+	}
 }
