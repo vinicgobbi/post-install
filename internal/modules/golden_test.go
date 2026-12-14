@@ -354,6 +354,9 @@ func mintLimpo(t *testing.T) cenario {
 	h.binarios["gnome-terminal"] = true
 	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
 	h.arquivos["var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Audio;Music;\n")
+	// Apps de programação, que vão para os favoritos do menu em ordem alfabética.
+	h.arquivos["usr/share/applications/code.desktop"] = arq("[Desktop Entry]\nName=Visual Studio Code\nType=Application\nCategories=TextEditor;Development;IDE;\n")
+	h.arquivos["var/lib/flatpak/exports/share/applications/io.dbeaver.DBeaverCommunity.desktop"] = arq("[Desktop Entry]\nType=Application\nName=DBeaver CE\nCategories=Development;Database;\n")
 	// A barra de tarefas do painel, que o Cinnamon cria no primeiro login.
 	h.arquivos["home/ana/.config/cinnamon/spices/grouped-window-list@cinnamon.org/2.json"] = arq(`{"pinned-apps": {"type": "generic", "default": ["nemo.desktop"], "value": ["nemo.desktop"]}}`)
 	// O tea de uma versão anterior do post-install, que o gt substitui.
