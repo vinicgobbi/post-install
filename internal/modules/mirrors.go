@@ -100,11 +100,14 @@ func otimizarMirrorsUbuntu(c *Ctx) error {
 // arquivosFontesUbuntu são os arquivos do APT com os repositórios do Ubuntu:
 // os do próprio Ubuntu (o formato de uma linha até o 22.04 e o deb822 do
 // 24.04 em diante) e o do Linux Mint, que junta os repositórios dele aos da
-// base Ubuntu (o do Mint não muda). O Zorin usa os do Ubuntu.
+// base Ubuntu (o do Mint não muda): de uma linha até o Mint 22, e o
+// mintsources já aceita o deb822 (.sources), que o Mint 27 pode adotar. O
+// Zorin usa os do Ubuntu.
 var arquivosFontesUbuntu = []string{
 	"/etc/apt/sources.list",
 	"/etc/apt/sources.list.d/ubuntu.sources",
 	"/etc/apt/sources.list.d/official-package-repositories.list",
+	"/etc/apt/sources.list.d/official-package-repositories.sources",
 }
 
 // reFonteUbuntu acha os endereços padrão do Ubuntu, com ou sem a barra final

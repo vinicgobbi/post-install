@@ -5,7 +5,8 @@
 #
 # Um app por linha (ID do .desktop). Alternativas separadas por "|": entra o
 # primeiro que estiver instalado (o terminal e a loja mudam de uma distro para
-# outra). Apps que não existirem na máquina são pulados.
+# outra; no Mint 27, o terminal padrão é o Velocitty, que fica à frente do
+# gnome-terminal se os dois estiverem instalados). Apps que não existirem na máquina são pulados.
 #
 # Para atualizar a partir de uma máquina já configurada:
 #   gsettings get org.gnome.shell favorite-apps
@@ -14,7 +15,7 @@
 org.gnome.Settings.desktop | cinnamon-settings.desktop
 org.gnome.Nautilus.desktop | nemo.desktop
 org.gnome.Software.desktop | snap-store_snap-store.desktop | mintinstall.desktop
-org.gnome.Ptyxis.desktop | org.gnome.Terminal.desktop | org.gnome.Console.desktop
+org.gnome.Ptyxis.desktop | org.x.velocitty.desktop | org.gnome.Terminal.desktop | org.gnome.Console.desktop
 google-chrome.desktop
 dev.vencord.Vesktop.desktop
 org.telegram.desktop.desktop

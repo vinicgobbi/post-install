@@ -323,12 +323,47 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 
 // mintLimpo é um Linux Mint 22.2 (Cinnamon, base Ubuntu 24.04)
 // recém-instalado: sem GNOME Shell nem snap, com o Flatpak, o Nemo e os
-// repositórios do Mint e da base Ubuntu num arquivo só.
+// repositórios do Mint e da base Ubuntu num arquivo só, de uma linha.
 func mintLimpo(t *testing.T) cenario {
-	c := ubuntuLimpo(t, "24.04")
+	c := mintBase(t, "24.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, PrettyName: "Linux Mint 22.2", VersionID: "22.2",
+		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", Arch: "amd64", Desktop: sysinfo.Cinnamon})
 	c.nome = "mint-22-limpo"
-	c.sys = sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, PrettyName: "Linux Mint 22.2", VersionID: "22.2",
-		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", Arch: "amd64", Desktop: sysinfo.Cinnamon}
+	h := c.host
+	h.arquivos["etc/apt/sources.list.d/official-package-repositories.list"] = arq(
+		"deb http://packages.linuxmint.com zara main upstream import backport\n\n" +
+			"deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse\n" +
+			"deb http://archive.ubuntu.com/ubuntu noble-updates main restricted universe multiverse\n" +
+			"deb http://security.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse\n")
+	// O Terminal do Mint vem marcado só para o GNOME, mas o menu do Cinnamon o mostra.
+	h.arquivos["usr/share/applications/org.gnome.Terminal.desktop"] = arq("[Desktop Entry]\nType=Application\nTryExec=gnome-terminal\nOnlyShowIn=GNOME;Unity;\nCategories=GNOME;GTK;System;TerminalEmulator;\n")
+	h.binarios["gnome-terminal"] = true
+	return c
+}
+
+// mint27Limpo é um Linux Mint 27 (Cinnamon 6.8, base Ubuntu 26.04)
+// recém-instalado: o terminal padrão é o Velocitty (sem o gnome-terminal) e
+// os repositórios oficiais estão no formato deb822 do mintsources.
+func mint27Limpo(t *testing.T) cenario {
+	c := mintBase(t, "26.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, PrettyName: "Linux Mint 27", VersionID: "27",
+		Codename: "resolute", UbuntuVersion: "26.04", MSRepoVersion: "26.04", Arch: "amd64", Desktop: sysinfo.Cinnamon})
+	c.nome = "mint-27-limpo"
+	h := c.host
+	delete(h.arquivos, "usr/share/applications/org.gnome.Ptyxis.desktop")
+	h.arquivos["etc/apt/sources.list.d/official-package-repositories.sources"] = arq(
+		"Types: deb\nURIs: http://packages.linuxmint.com\nSuites: adrien\nComponents: main upstream import backport\n\n" +
+			"Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\nSuites: resolute resolute-updates resolute-backports\nComponents: main restricted universe multiverse\n\n" +
+			"Types: deb\nURIs: http://security.ubuntu.com/ubuntu/\nSuites: resolute-security\nComponents: main restricted universe multiverse\n")
+	h.arquivos["usr/share/applications/org.x.velocitty.desktop"] = arq("[Desktop Entry]\nType=Application\nName=Velocitty\nCategories=GTK;System;TerminalEmulator;\n")
+	return c
+}
+
+// mintBase transforma o Ubuntu da versão dada num Linux Mint recém-instalado
+// com Cinnamon: sem GNOME Shell nem snap, com o Flatpak e o Nemo, apps de
+// programação, um app Flatpak e a barra de tarefas já criada. As fontes do
+// APT ficam a cargo de cada versão.
+func mintBase(t *testing.T, versao string, sys sysinfo.Info) cenario {
+	c := ubuntuLimpo(t, versao)
+	c.sys = sys
 	h := c.host
 	h.binarios = map[string]bool{"cinnamon": true, "flatpak": true, "add-apt-repository": true}
 	for _, k := range []string{"snap list firefox", "snap list thunderbird", "gnome-shell --version",
@@ -341,17 +376,9 @@ func mintLimpo(t *testing.T) cenario {
 		delete(h.arquivos, f)
 	}
 	h.arquivos["etc/apt/sources.list"] = arq("")
-	h.arquivos["etc/apt/sources.list.d/official-package-repositories.list"] = arq(
-		"deb http://packages.linuxmint.com zara main upstream import backport\n\n" +
-			"deb http://archive.ubuntu.com/ubuntu noble main restricted universe multiverse\n" +
-			"deb http://archive.ubuntu.com/ubuntu noble-updates main restricted universe multiverse\n" +
-			"deb http://security.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse\n")
 	h.arquivos["usr/share/applications/nemo.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=GNOME;GTK;Utility;Core;\n")
 	h.arquivos["usr/share/applications/cinnamon-settings.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=X-Cinnamon;\nCategories=Settings;\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
-	// O Terminal do Mint vem marcado só para o GNOME, mas o menu do Cinnamon o mostra.
-	h.arquivos["usr/share/applications/org.gnome.Terminal.desktop"] = arq("[Desktop Entry]\nType=Application\nTryExec=gnome-terminal\nOnlyShowIn=GNOME;Unity;\nCategories=GNOME;GTK;System;TerminalEmulator;\n")
-	h.binarios["gnome-terminal"] = true
 	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
 	h.arquivos["var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Audio;Music;\n")
 	// Apps de programação, que vão para os favoritos do menu em ordem alfabética.
@@ -500,6 +527,7 @@ func cenarios(t *testing.T) []cenario {
 		fedoraKDELimpo(t),
 		silverblueLimpo(t),
 		mintLimpo(t),
+		mint27Limpo(t),
 		zorinLimpo(t),
 		cachyosLimpo(t, sysinfo.KDE),
 		cachyosLimpo(t, sysinfo.GNOME),
