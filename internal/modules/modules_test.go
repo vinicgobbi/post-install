@@ -680,3 +680,38 @@ func modulosComuns() []Module {
 	}
 	return out
 }
+
+func TestBarraCinnamon(t *testing.T) {
+	home := t.TempDir()
+	spices := filepath.Join(home, ".config/cinnamon/spices", appletBarraCinnamon)
+	os.MkdirAll(filepath.Join(spices, "sub"), 0o755)
+	for _, n := range []string{"5.json", "2.json", "leia.txt", "sub/9.json"} {
+		os.WriteFile(filepath.Join(spices, n), []byte("{}"), 0o644)
+	}
+	got := configsBarraCinnamon(maquinaReal, home)
+	want := []string{filepath.Join(spices, "2.json"), filepath.Join(spices, "5.json")}
+	if !slices.Equal(got, want) {
+		t.Errorf("configs: %v, esperado %v", got, want)
+	}
+	if got := configsBarraCinnamon(maquinaReal, t.TempDir()); len(got) != 0 {
+		t.Errorf("sem barra configurada: %v", got)
+	}
+
+	local := filepath.Join(home, ".local/share/applications")
+	flatpak := filepath.Join(home, "flatpak/exports/share/applications")
+	os.MkdirAll(local, 0o755)
+	os.MkdirAll(flatpak, 0o755)
+	os.WriteFile(filepath.Join(flatpak, "app.desktop"), nil, 0o644)
+	os.WriteFile(filepath.Join(flatpak, "sobrescrito.desktop"), nil, 0o644)
+	os.WriteFile(filepath.Join(local, "sobrescrito.desktop"), nil, 0o644)
+	dirs := []string{local, flatpak}
+	for id, esperado := range map[string]string{
+		"app.desktop":         "app.desktop:flatpak",
+		"sobrescrito.desktop": "sobrescrito.desktop",
+		"nemo.desktop":        "nemo.desktop",
+	} {
+		if got := idFixadoCinnamon(maquinaReal, dirs, id); got != esperado {
+			t.Errorf("idFixadoCinnamon(%s) = %s, esperado %s", id, got, esperado)
+		}
+	}
+}

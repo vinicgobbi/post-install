@@ -231,11 +231,13 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if [[ "$LANG" == pt_* ]]; then DIR_NAME="Projetos"; else DIR_NAME="Projects"; fi; PROJECTS_DIR="$HOME/$DIR_NAME"; mkdir -p "$PROJECTS_DIR"; xdg-user-dirs-update --set PROJECTS "$PROJECTS_DIR"; BOOKMARKS_FILE="$HOME/.config/gtk-3.0/bookmarks"; mkdir -p "$(dirname "$BOOKMARKS_FILE")"; touch "$BOOKMARKS_FILE"; grep -q "file://$PROJECTS_DIR" "$BOOKMARKS_FILE" || echo "file://$PROJECTS_DIR" >> "$BOOKMARKS_FILE"'
 [OK] Ações do Nemo instaladas e pasta de projetos criada.
 
-== apps_gnome (Favoritos do menu de apps)
-[INFO] 4 apps visíveis no menu.
-[INFO] Favoritos: nemo.desktop, org.gnome.Terminal.desktop, firefox.desktop
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gsettings set org.cinnamon favorite-apps '['\''nemo.desktop'\'', '\''org.gnome.Terminal.desktop'\'', '\''firefox.desktop'\'']''
+== apps_gnome (Favoritos do menu e da barra de tarefas)
+[INFO] 5 apps visíveis no menu.
+[INFO] Favoritos: nemo.desktop, org.gnome.Terminal.desktop, firefox.desktop, com.spotify.Client.desktop
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gsettings set org.cinnamon favorite-apps '['\''nemo.desktop'\'', '\''org.gnome.Terminal.desktop'\'', '\''firefox.desktop'\'', '\''com.spotify.Client.desktop'\'']''
 [OK] Favoritos do menu de apps aplicados.
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; python3 - <<'POST_INSTALL_FIXADOS'; import json, subprocess; fixados = ["nemo.desktop","org.gnome.Terminal.desktop","firefox.desktop","com.spotify.Client.desktop:flatpak"]; for arq in ["/home/ana/.config/cinnamon/spices/grouped-window-list@cinnamon.org/2.json"]:; with open(arq) as f:; cfg = json.load(f); cfg.setdefault('pinned-apps', {'type': 'generic', 'default': []})['value'] = fixados; with open(arq, 'w') as f:; json.dump(cfg, f, indent=4); try:; subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.Cinnamon', '--object-path', '/org/Cinnamon',; '--method', 'org.Cinnamon.ReloadXlet', 'grouped-window-list@cinnamon.org', 'APPLET'],; stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10); except (OSError, subprocess.TimeoutExpired):; pass; POST_INSTALL_FIXADOS'
+[OK] Apps fixados na barra de tarefas.
 
 == limpeza (Limpeza final)
 [INFO] Limpando o sistema...

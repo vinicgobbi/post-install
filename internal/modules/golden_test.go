@@ -353,6 +353,9 @@ func mintLimpo(t *testing.T) cenario {
 	h.arquivos["usr/share/applications/org.gnome.Terminal.desktop"] = arq("[Desktop Entry]\nType=Application\nTryExec=gnome-terminal\nOnlyShowIn=GNOME;Unity;\nCategories=GNOME;GTK;System;TerminalEmulator;\n")
 	h.binarios["gnome-terminal"] = true
 	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
+	h.arquivos["var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Audio;Music;\n")
+	// A barra de tarefas do painel, que o Cinnamon cria no primeiro login.
+	h.arquivos["home/ana/.config/cinnamon/spices/grouped-window-list@cinnamon.org/2.json"] = arq(`{"pinned-apps": {"type": "generic", "default": ["nemo.desktop"], "value": ["nemo.desktop"]}}`)
 	// O tea de uma versão anterior do post-install, que o gt substitui.
 	h.comandos["test -e "+teaAntigo] = ""
 	return c

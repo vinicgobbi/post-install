@@ -3,3 +3,4 @@ org.gnome.Nautilus.desktop | nemo.desktop
 org.gnome.Ptyxis.desktop | org.gnome.Terminal.desktop
 firefox_firefox.desktop | firefox.desktop
 nao-instalado.desktop
+com.spotify.Client.desktop
