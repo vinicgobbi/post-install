@@ -710,8 +710,8 @@ func TestBarraCinnamon(t *testing.T) {
 		"sobrescrito.desktop": "sobrescrito.desktop",
 		"nemo.desktop":        "nemo.desktop",
 	} {
-		if got := idFixadoCinnamon(maquinaReal, dirs, id); got != esperado {
-			t.Errorf("idFixadoCinnamon(%s) = %s, esperado %s", id, got, esperado)
+		if got := idCinnamon(maquinaReal, dirs, id); got != esperado {
+			t.Errorf("idCinnamon(%s) = %s, esperado %s", id, got, esperado)
 		}
 	}
 }

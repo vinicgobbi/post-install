@@ -140,7 +140,11 @@ func favoritosMenuCinnamon(c *Ctx, dirs []string, apps map[string][]string) erro
 		return nil
 	}
 	c.Log.Infof("Favoritos do menu: %s", strings.Join(escolhidos, ", "))
-	if err := c.AsUser("gsettings set org.cinnamon favorite-apps " + shQuote(strv(escolhidos))); err != nil {
+	ids := make([]string, len(escolhidos))
+	for i, id := range escolhidos {
+		ids[i] = idCinnamon(c, dirs, id)
+	}
+	if err := c.AsUser("gsettings set org.cinnamon favorite-apps " + shQuote(strv(ids))); err != nil {
 		return err
 	}
 	c.Log.Successf("Favoritos do menu de apps aplicados.")
@@ -166,7 +170,7 @@ func fixarBarraCinnamon(c *Ctx, home string, dirs []string, apps map[string][]st
 	c.Log.Infof("Fixados na barra: %s", strings.Join(escolhidos, ", "))
 	fixados := make([]string, len(escolhidos))
 	for i, id := range escolhidos {
-		fixados[i] = idFixadoCinnamon(c, dirs, id)
+		fixados[i] = idCinnamon(c, dirs, id)
 	}
 	if err := c.AsUser(scriptFixarBarraCinnamon(configs, fixados)); err != nil {
 		return err
@@ -243,10 +247,11 @@ func configsBarraCinnamon(a arquivos, home string) []string {
 	return out
 }
 
-// idFixadoCinnamon é o ID que a barra de tarefas do Cinnamon usa para o app:
-// o dos apps Flatpak leva o sufixo ":flatpak" (sem ele, o app não é achado).
+// idCinnamon é o ID que o Cinnamon usa para o app, nos favoritos do menu e
+// na barra de tarefas: o dos apps Flatpak leva o sufixo ":flatpak" (sem ele,
+// o lookup_app não acha o app, que some da lista sem aviso).
 // Vale o diretório de maior prioridade em que o .desktop existe.
-func idFixadoCinnamon(a arquivos, dirs []string, id string) string {
+func idCinnamon(a arquivos, dirs []string, id string) string {
 	for _, d := range dirs {
 		if existe(a, filepath.Join(d, id)) {
 			if strings.Contains(d, "/flatpak/exports/") {
