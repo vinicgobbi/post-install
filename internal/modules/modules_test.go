@@ -535,14 +535,15 @@ func TestParaSistemaMint(t *testing.T) {
 	}
 }
 
-// No Mint (Cinnamon) só as extensões do GNOME e os temas ficam de fora; os
-// outros módulos do grupo do desktop têm variante do Cinnamon.
+// No Mint (Cinnamon) só os temas ficam de fora; os outros módulos do grupo
+// do desktop têm variante do Cinnamon (as extensões do GNOME viram os
+// applets do Cinnamon).
 func TestModulosNoMint(t *testing.T) {
 	disp := map[string]Module{}
 	for _, m := range Disponiveis(&sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint}) {
 		disp[m.ID] = m
 	}
-	fora := []string{"extensoes_gnome", "temas_yaru"}
+	fora := []string{"temas_yaru"}
 	for _, m := range modulosComuns() {
 		_, ok := disp[m.ID]
 		if slices.Contains(fora, m.ID) {
