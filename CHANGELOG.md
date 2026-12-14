@@ -1,3 +1,10 @@
+## v3.11.0 (2026-12-14)
+
+### Feat
+
+- **modules**: adiciona o Velocitty às alternativas de terminal
+- **modules**: aceita as fontes deb822 do Mint nos mirrors
+
 ## v3.10.1 (2026-12-14)
 
 ### Fix
