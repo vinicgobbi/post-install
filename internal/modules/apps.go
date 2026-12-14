@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/config"
@@ -280,20 +281,25 @@ var flatpaks = Module{
 	// O Mint já traz o Flatpak e o Flathub, e a loja dele (mintinstall) já
 	// mostra os Flatpaks. O plugin snap do GNOME Software puxaria o snapd,
 	// que o Mint bloqueia (/etc/apt/preferences.d/nosnap.pref).
+	// Sem o Gradia: no Cinnamon, a captura é do Flameshot (atalhos_gnome).
 	Mint: &Variante{
-		Desc: "Flathub e a lista de aplicativos (Postman, Spotify, Obsidian, etc.)",
-		Run:  instalarFlatpaksFlathub,
+		Desc: "Flathub e a lista de aplicativos (Postman, Spotify, Obsidian, etc.), sem o Gradia",
+		Run: func(c *Ctx) error {
+			return instalarListaFlathub(c, slices.DeleteFunc(slices.Clone(config.Flatpaks), func(a string) bool { return a == gradiaFlatpak }))
+		},
 	},
 }
 
 // instalarFlatpaksFlathub garante o Flatpak e o Flathub e instala a lista,
 // sem mexer na loja de apps da distribuição.
-func instalarFlatpaksFlathub(c *Ctx) error {
+func instalarFlatpaksFlathub(c *Ctx) error { return instalarListaFlathub(c, config.Flatpaks) }
+
+func instalarListaFlathub(c *Ctx, apps []string) error {
 	c.Log.Infof("Configurando Flatpak e instalando apps...")
 	if err := step(
 		func() error { return c.garantir("flatpak", "flatpak") },
 		c.ensureFlathub,
-		func() error { return c.flatpakInstall(config.Flatpaks...) },
+		func() error { return c.flatpakInstall(apps...) },
 	); err != nil {
 		return err
 	}

@@ -12,7 +12,7 @@ var atalhosGnome = Module{
 	Title: "Atalhos do GNOME",
 	Desc:  "Aplica GNOME/atalhos.dconf: Print e Shift+Super+S abrem o Gradia, gravação de tela em Shift+Super+R e volume de 2 em 2%",
 	Run: func(c *Ctx) error {
-		return aplicarAtalhos(c, "atalhos.dconf", "/org/gnome/", "GNOME")
+		return aplicarAtalhos(c, "atalhos.dconf", "/org/gnome/", "GNOME", garantirGradia)
 	},
 	Arch: &Variante{},
 	// No KDE, o Print continua com o Spectacle; ele ganha os atalhos que o
@@ -28,25 +28,29 @@ var atalhosGnome = Module{
 	Fedora:     &Variante{},
 	Silverblue: &Variante{},
 	// O Cinnamon guarda os atalhos em outro lugar e em outro formato (o
-	// binding é uma lista), daí o arquivo próprio.
+	// binding é uma lista), daí o arquivo próprio. A captura é do Flameshot
+	// no X11: no Cinnamon, o portal ignora o modo interativo do Gradia e
+	// devolve a tela inteira. No Wayland, os atalhos caem na captura padrão
+	// do Cinnamon.
 	Mint: &Variante{
 		Title: "Atalhos do Cinnamon",
-		Desc:  "Aplica GNOME/atalhos-cinnamon.dconf: Print e Shift+Super+S abrem o Gradia e Super+L bloqueia a tela",
+		Desc:  "Aplica GNOME/atalhos-cinnamon.dconf: Print e Shift+Super+S abrem o Flameshot no X11 (no Wayland, a captura padrão do Cinnamon) e Super+L bloqueia a tela",
 		Run: func(c *Ctx) error {
-			return aplicarAtalhos(c, "atalhos-cinnamon.dconf", "/org/cinnamon/", "Cinnamon")
+			return aplicarAtalhos(c, "atalhos-cinnamon.dconf", "/org/cinnamon/", "Cinnamon",
+				func(c *Ctx) error { return c.garantir("flameshot", "flameshot") })
 		},
 	},
 }
 
 // aplicarAtalhos carrega o arquivo de GNOMEDir no caminho do dconf dado,
-// depois de garantir o Gradia, que os atalhos chamam.
-func aplicarAtalhos(c *Ctx, arquivo, caminho, desktop string) error {
+// depois de garantir o app de captura que os atalhos chamam.
+func aplicarAtalhos(c *Ctx, arquivo, caminho, desktop string, garantirCaptura func(*Ctx) error) error {
 	conf := filepath.Join(c.GNOMEDir, arquivo)
 	if !c.FileExists(conf) {
 		c.Log.Warnf("%s não encontrado: pulando atalhos.", conf)
 		return nil
 	}
-	if err := garantirFlatpak(c, gradiaFlatpak, "Gradia"); err != nil {
+	if err := garantirCaptura(c); err != nil {
 		return err
 	}
 	if err := c.AsUser("dconf load " + caminho + " < " + shQuote(conf)); err != nil {
@@ -55,6 +59,9 @@ func aplicarAtalhos(c *Ctx, arquivo, caminho, desktop string) error {
 	c.Log.Successf("Atalhos do %s aplicados.", desktop)
 	return nil
 }
+
+// garantirGradia instala o Gradia, que os atalhos do GNOME chamam no Print.
+func garantirGradia(c *Ctx) error { return garantirFlatpak(c, gradiaFlatpak, "Gradia") }
 
 // garantirFlatpak instala um app chamado por atalho (ex.: o Gradia, que
 // substitui a captura nativa no Print) se ainda não estiver: ele precisa

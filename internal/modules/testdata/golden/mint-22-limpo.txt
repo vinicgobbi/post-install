@@ -68,7 +68,7 @@
 == flatpaks (Flatpaks)
 [INFO] Configurando Flatpak e instalando apps...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-[INFO] [dry-run] flatpak install -y flathub com.getpostman.Postman com.github.tchx84.Flatseal com.mattjakeman.ExtensionManager com.obsproject.Studio com.spotify.Client dev.vencord.Vesktop io.dbeaver.DBeaverCommunity io.ente.auth io.github.flattool.Ignition io.github.flattool.Warehouse io.missioncenter.MissionCenter md.obsidian.Obsidian org.filezillaproject.Filezilla org.gaphor.Gaphor org.gnome.Boxes org.libreoffice.LibreOffice org.onlyoffice.desktopeditors org.qbittorrent.qBittorrent org.remmina.Remmina org.telegram.desktop org.videolan.VLC me.iepure.devtoolbox com.rtosta.zapzap be.alexandervanhee.gradia org.gnome.Snapshot org.gnome.Weather net.blip.Blip
+[INFO] [dry-run] flatpak install -y flathub com.getpostman.Postman com.github.tchx84.Flatseal com.mattjakeman.ExtensionManager com.obsproject.Studio com.spotify.Client dev.vencord.Vesktop io.dbeaver.DBeaverCommunity io.ente.auth io.github.flattool.Ignition io.github.flattool.Warehouse io.missioncenter.MissionCenter md.obsidian.Obsidian org.filezillaproject.Filezilla org.gaphor.Gaphor org.gnome.Boxes org.libreoffice.LibreOffice org.onlyoffice.desktopeditors org.qbittorrent.qBittorrent org.remmina.Remmina org.telegram.desktop org.videolan.VLC me.iepure.devtoolbox com.rtosta.zapzap org.gnome.Snapshot org.gnome.Weather net.blip.Blip
 [OK] Aplicativos Flatpak instalados.
 
 == flatpaks_jogos (Flatpaks de jogos)
@@ -218,9 +218,7 @@
 [OK] Papel de parede aplicado: /home/ana/.local/share/backgrounds/paisagem.jpg
 
 == atalhos_gnome (Atalhos do Cinnamon)
-[INFO] Gradia não instalado: instalando via Flatpak para os atalhos...
-[INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-[INFO] [dry-run] flatpak install -y flathub be.alexandervanhee.gradia
+[INFO] [dry-run] apt install -y flameshot
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; dconf load /org/cinnamon/ < '/opt/post-install/GNOME/atalhos-cinnamon.dconf''
 [OK] Atalhos do Cinnamon aplicados.
 
@@ -252,6 +250,5 @@
 GET http://mirror.exemplo.ca/ubuntu/dists/noble/Release
 GET https://mirror.exemplo.br/ubuntu/dists/noble/Release
 comando: dpkg -s network-manager-openvpn
-comando: flatpak info be.alexandervanhee.gradia
 comando: getent group libvirt
 comando: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;
