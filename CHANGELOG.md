@@ -1,3 +1,9 @@
+## v3.10.1 (2026-12-14)
+
+### Fix
+
+- **modules**: adiciona o sufixo :flatpak nos favoritos do menu do Cinnamon
+
 ## v3.10.0 (2026-12-14)
 
 ### Feat
