@@ -13,6 +13,10 @@ const (
 
 	copypathRepo   = "https://github.com/vinicgobbi/nautilus-copypath.git"
 	copypathCommit = "f2e1c9d0a3b5ed2584539dd9d127cf6121fba599"
+
+	// Applets da Cinnamon Spices (lock keys e KDE Connect), só as pastas deles.
+	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
+	spicesAppletsCommit = "099ad17cffe2891d2c9b81e92055e17311f880a1"
 )
 
 // clonarFixado devolve as linhas de shell que clonam repo em dir (expressão

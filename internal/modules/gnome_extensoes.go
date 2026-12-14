@@ -120,9 +120,10 @@ var extensoesGnome = Module{
 	Fedora: &Variante{},
 	// O make é das extensões instaladas do repositório git (make install).
 	Silverblue: &Variante{Camadas: []string{"make"}},
-	// As extensões do GNOME Shell não rodam no Cinnamon (que tem os próprios
-	// applets e extensões, sem equivalente na lista).
-	Mint: &Variante{Indisponivel: true},
+	// As extensões do GNOME Shell não rodam no Cinnamon: os equivalentes das
+	// de lock keys e do GSConnect são applets da Cinnamon Spices (veja
+	// cinnamon_applets.go).
+	Mint: appletsMint,
 }
 
 // extGit é a origem de uma extensão instalada de um repositório git. Ref é o

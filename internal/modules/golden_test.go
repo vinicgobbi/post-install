@@ -353,6 +353,9 @@ func mint27Limpo(t *testing.T) cenario {
 		"Types: deb\nURIs: http://packages.linuxmint.com\nSuites: adrien\nComponents: main upstream import backport\n\n" +
 			"Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\nSuites: resolute resolute-updates resolute-backports\nComponents: main restricted universe multiverse\n\n" +
 			"Types: deb\nURIs: http://security.ubuntu.com/ubuntu/\nSuites: resolute-security\nComponents: main restricted universe multiverse\n")
+	// Com o ufw ativo, as portas do KDE Connect são liberadas.
+	h.binarios["ufw"] = true
+	h.comandos["ufw status"] = "Status: active\n"
 	h.arquivos["usr/share/applications/org.x.velocitty.desktop"] = arq("[Desktop Entry]\nType=Application\nName=Velocitty\nCategories=GTK;System;TerminalEmulator;\n")
 	return c
 }
@@ -384,6 +387,10 @@ func mintBase(t *testing.T, versao string, sys sysinfo.Info) cenario {
 	// Apps de programação, que vão para os favoritos do menu em ordem alfabética.
 	h.arquivos["usr/share/applications/code.desktop"] = arq("[Desktop Entry]\nName=Visual Studio Code\nType=Application\nCategories=TextEditor;Development;IDE;\n")
 	h.arquivos["var/lib/flatpak/exports/share/applications/io.dbeaver.DBeaverCommunity.desktop"] = arq("[Desktop Entry]\nType=Application\nName=DBeaver CE\nCategories=Development;Database;\n")
+	// O painel padrão do Mint, com o applet de teclado à direita.
+	h.comandos["[ana] gsettings get org.cinnamon enabled-applets"] = "['panel1:left:0:menu@cinnamon.org:0', 'panel1:left:1:separator@cinnamon.org:1', 'panel1:left:2:grouped-window-list@cinnamon.org:2', " +
+		"'panel1:right:0:systray@cinnamon.org:3', 'panel1:right:1:xapp-status@cinnamon.org:4', 'panel1:right:2:notifications@cinnamon.org:5', " +
+		"'panel1:right:3:keyboard@cinnamon.org:6', 'panel1:right:4:network@cinnamon.org:7', 'panel1:right:5:sound@cinnamon.org:8', 'panel1:right:6:calendar@cinnamon.org:9']\n"
 	// A barra de tarefas do painel, que o Cinnamon cria no primeiro login.
 	h.arquivos["home/ana/.config/cinnamon/spices/grouped-window-list@cinnamon.org/2.json"] = arq(`{"pinned-apps": {"type": "generic", "default": ["nemo.desktop"], "value": ["nemo.desktop"]}}`)
 	// O tea de uma versão anterior do post-install, que o gt substitui.

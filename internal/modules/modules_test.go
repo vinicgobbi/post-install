@@ -535,14 +535,15 @@ func TestParaSistemaMint(t *testing.T) {
 	}
 }
 
-// No Mint (Cinnamon) só as extensões do GNOME e os temas ficam de fora; os
-// outros módulos do grupo do desktop têm variante do Cinnamon.
+// No Mint (Cinnamon) só os temas ficam de fora; os outros módulos do grupo
+// do desktop têm variante do Cinnamon (as extensões do GNOME viram os
+// applets do Cinnamon).
 func TestModulosNoMint(t *testing.T) {
 	disp := map[string]Module{}
 	for _, m := range Disponiveis(&sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint}) {
 		disp[m.ID] = m
 	}
-	fora := []string{"extensoes_gnome", "temas_yaru"}
+	fora := []string{"temas_yaru"}
 	for _, m := range modulosComuns() {
 		_, ok := disp[m.ID]
 		if slices.Contains(fora, m.ID) {
@@ -712,6 +713,59 @@ func TestBarraCinnamon(t *testing.T) {
 	} {
 		if got := idCinnamon(maquinaReal, dirs, id); got != esperado {
 			t.Errorf("idCinnamon(%s) = %s, esperado %s", id, got, esperado)
+		}
+	}
+}
+
+func TestIncluirApplets(t *testing.T) {
+	painel := []string{
+		"panel1:left:0:menu@cinnamon.org:0",
+		"panel1:right:0:systray@cinnamon.org:3",
+		"panel1:right:2:keyboard@cinnamon.org:7",
+		"panel1:right:1:notifications@cinnamon.org:5",
+		"panel2:right:0:keyboard@cinnamon.org:9",
+	}
+	got := incluirApplets(painel, []string{"betterlock", "kde@x"}, "keyboard@cinnamon.org")
+	want := []string{
+		"panel1:left:0:menu@cinnamon.org:0",
+		"panel1:right:0:systray@cinnamon.org:3",
+		"panel1:right:4:keyboard@cinnamon.org:7",
+		"panel1:right:1:notifications@cinnamon.org:5",
+		"panel2:right:0:keyboard@cinnamon.org:9",
+		"panel1:right:2:betterlock:10",
+		"panel1:right:3:kde@x:11",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("com âncora:\n got %v\nwant %v", got, want)
+	}
+
+	// Já presentes (em qualquer painel): nada muda.
+	if got2 := incluirApplets(got, []string{"betterlock", "kde@x"}, "keyboard@cinnamon.org"); !slices.Equal(got2, got) {
+		t.Errorf("idempotência: %v", got2)
+	}
+
+	// Sem a âncora: no começo da zona direita do panel1.
+	got = incluirApplets([]string{"panel1:right:0:sound@cinnamon.org:2", "panel1:left:0:menu@cinnamon.org:0"}, []string{"betterlock"}, "keyboard@cinnamon.org")
+	want = []string{"panel1:right:1:sound@cinnamon.org:2", "panel1:left:0:menu@cinnamon.org:0", "panel1:right:0:betterlock:3"}
+	if !slices.Equal(got, want) {
+		t.Errorf("sem âncora:\n got %v\nwant %v", got, want)
+	}
+
+	// Lista vazia e entradas estranhas não quebram.
+	if got := incluirApplets([]string{"lixo"}, []string{"betterlock"}, "keyboard@cinnamon.org"); !slices.Equal(got, []string{"lixo", "panel1:right:0:betterlock:1"}) {
+		t.Errorf("entrada estranha: %v", got)
+	}
+}
+
+func TestScriptAppletsCinnamon(t *testing.T) {
+	s := scriptAppletsCinnamon([]string{"betterlock", "kdecapplet@joejoetv"})
+	for _, trecho := range []string{
+		"sparse-checkout set --no-cone '/betterlock/files/' '/kdecapplet@joejoetv/files/'",
+		"fetch --quiet --depth 1 --filter=blob:none origin '" + spicesAppletsCommit + "'",
+		"cp -r \"$tmp\"/'kdecapplet@joejoetv/files/kdecapplet@joejoetv' \"$dest\"/",
+	} {
+		if !strings.Contains(s, trecho) {
+			t.Errorf("script sem %q:\n%s", trecho, s)
 		}
 	}
 }

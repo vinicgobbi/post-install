@@ -1,7 +1,12 @@
 # Atalhos do Cinnamon (Linux Mint), carregados pelo módulo "atalhos_gnome" com:
 #   dconf load /org/cinnamon/ < atalhos-cinnamon.dconf
-# Print e Shift+Super+S abrem a captura do Gradia (Flatpak); a captura nativa
-# sai do Print (Shift+Print e Alt+Print continuam com o Cinnamon).
+# Print e Shift+Super+S abrem a captura do Flameshot (seleção de área com
+# anotação) na sessão X11. Na sessão Wayland, onde o Flameshot não é
+# garantido no Cinnamon, o Print faz a captura padrão do Cinnamon e o
+# Shift+Super+S captura uma área com ela (cinnamon-screenshot no Mint 27,
+# gnome-screenshot antes). A sessão é conferida na hora, a cada captura. A
+# captura nativa sai do Print (Shift+Print e Alt+Print continuam com o
+# Cinnamon).
 # Super+L bloqueia a tela, junto dos atalhos padrão (Ctrl+Alt+L e a tecla
 # XF86ScreenSaver). O Super+L é, por padrão, o atalho do Looking Glass (o
 # depurador do Cinnamon), que fica sem atalho: ele continua abrindo pelo
@@ -14,13 +19,13 @@ looking-glass-keybinding=@as []
 
 [desktop/keybindings/custom-keybindings/custom0]
 binding=['Print']
-command='flatpak run be.alexandervanhee.gradia --screenshot=INTERACTIVE'
-name='Gradia'
+command="sh -c 'if [ \"$XDG_SESSION_TYPE\" = wayland ]; then command -v cinnamon-screenshot >/dev/null && exec cinnamon-screenshot; exec gnome-screenshot; fi; exec flameshot gui'"
+name='Captura de tela'
 
 [desktop/keybindings/custom-keybindings/custom1]
 binding=['<Shift><Super>s']
-command='flatpak run be.alexandervanhee.gradia --screenshot=INTERACTIVE'
-name='Gradia Like Windows'
+command="sh -c 'if [ \"$XDG_SESSION_TYPE\" = wayland ]; then command -v cinnamon-screenshot >/dev/null && exec cinnamon-screenshot -a; exec gnome-screenshot -a; fi; exec flameshot gui'"
+name='Captura de área'
 
 [desktop/keybindings/media-keys]
 screensaver=['<Control><Alt>l', 'XF86ScreenSaver', '<Super>l']

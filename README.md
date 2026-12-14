@@ -216,12 +216,12 @@ Cinnamon, com os mesmos IDs:
 
 | ID | No Mint |
 |----|---------|
-| `flatpaks` | só o Flathub e a lista de apps (o Mint já traz o Flatpak, e a loja dele mostra os Flatpaks); sem o GNOME Software com o plugin snap, que puxaria o snapd que o Mint bloqueia |
+| `flatpaks` | só o Flathub e a lista de apps (o Mint já traz o Flatpak, e a loja dele mostra os Flatpaks); sem o GNOME Software com o plugin snap, que puxaria o snapd que o Mint bloqueia; sem o Gradia, já que a captura de tela no Cinnamon é do Flameshot |
 | `papel_parede` | `org.cinnamon.desktop.background` |
-| `atalhos_gnome` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/` (Print e Shift+Super+S abrem o Gradia; Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg`) |
+| `atalhos_gnome` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
 | `nautilus` | **Nemo**: ações do Nemo (`~/.local/share/nemo/actions`) "Abrir com o VSCode" (na seleção ou no fundo da pasta) e "Copiar caminho", e a pasta Projetos |
 | `apps_gnome` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
-| `extensoes_gnome` | **indisponível** (as extensões do GNOME Shell não rodam no Cinnamon) |
+| `extensoes_gnome` | **Applets do Cinnamon**, no lugar das extensões de lock keys e do GSConnect: o `kdeconnect` (apt) e os applets da [Cinnamon Spices](https://cinnamon-spices.linuxmint.com/) `betterlock` (Caps Lock e Num Lock no painel; só funciona na sessão X11) e `kdecapplet@joejoetv` (dispositivos do KDE Connect), baixados do repositório oficial no commit fixado em `pins.go` e colocados no painel à esquerda do applet de teclado (sem duplicar). Também adiciona ao Nemo a ação "Enviar pelo KDE Connect" (com o `zenity` ou o `xenity`) e, se o ufw estiver ativo, libera as portas 1714 a 1764 (TCP e UDP) do KDE Connect |
 
 ## No CachyOS
 
@@ -520,7 +520,7 @@ internal/
   engine/                   # dependências entre módulos e execução em ordem
   modules/                  # os módulos (um arquivo por grupo)
     module.go               #   tipo Module, grupos, ordem de execução (All) e helpers
-    pins.go                 #   commits fixados dos repositórios pessoais executados
+    pins.go                 #   commits fixados dos repositórios executados (pessoais e da Cinnamon Spices)
     sistema.go              #   Sistema e Finalização: atualização, limpeza
     mirrors.go              #   mirrors (teste de velocidade dos mirrors do Ubuntu)
     terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles
@@ -993,9 +993,9 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 - **Chaves de repositório conferidas.** As chaves de Microsoft,
   GitHub CLI, Mozilla, Google e Tailscale são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
-- **Versões fixadas.** Os repositórios pessoais executados (Dotfiles,
-  vscode_nautilus, nautilus-copypath) ficam fixados num commit (constantes
-  em `internal/modules/pins.go`); a regra UDEV do Solaar vem embutida no
+- **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
+  vscode_nautilus e nautilus-copypath, e o dos applets da Cinnamon Spices)
+  ficam fixados num commit (constantes em `internal/modules/pins.go`); a regra UDEV do Solaar vem embutida no
   binário (`internal/modules/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub
   publica.
