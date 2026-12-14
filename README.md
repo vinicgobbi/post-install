@@ -220,7 +220,7 @@ Cinnamon, com os mesmos IDs:
 | `papel_parede` | `org.cinnamon.desktop.background` |
 | `atalhos_gnome` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/` (Print e Shift+Super+S abrem o Gradia; Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg`) |
 | `nautilus` | **Nemo**: ações do Nemo (`~/.local/share/nemo/actions`) "Abrir com o VSCode" (na seleção ou no fundo da pasta) e "Copiar caminho", e a pasta Projetos |
-| `apps_gnome` | só os **favoritos do menu** (`org.cinnamon favorite-apps`), com as alternativas do Mint em `favoritos.txt`; o menu do Cinnamon não tem pastas |
+| `apps_gnome` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
 | `extensoes_gnome` | **indisponível** (as extensões do GNOME Shell não rodam no Cinnamon) |
 
 ## No CachyOS
