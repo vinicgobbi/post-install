@@ -33,7 +33,7 @@ VSCode"/"Copiar caminho" no Nautilus.
 - **Linux Mint com Cinnamon** (`ID=linuxmint` e o `cinnamon` instalado) e
   **Zorin OS Core** (`ID=zorin` e o `gnome-shell` instalado), nas versões com
   **base** numa das LTS do Ubuntu da lista (pelo `UBUNTU_CODENAME`) — hoje o
-  Mint 21.x e 22.x e o Zorin OS 17 e 18. Veja
+  Mint 21.x, 22.x e 27 (base Ubuntu 26.04) e o Zorin OS 17 e 18. Veja
   [No Linux Mint e no Zorin OS](#no-linux-mint-e-no-zorin-os);
 - **CachyOS com KDE Plasma ou GNOME** (`ID=cachyos` e o `plasmashell` ou o
   `gnome-shell` instalado; com os dois, vale o KDE). É rolling, então não há
@@ -193,7 +193,7 @@ então ele deve entrar como a mesma família, com `Desktop=KDE`.
 
 Os dois usam o `apt` e os repositórios da base Ubuntu, então os módulos
 funcionam como no Ubuntu da base (ex.: o Mint 22 e o Zorin OS 18 como o
-Ubuntu 24.04): o codinome, o repositório da Microsoft, o formato do
+Ubuntu 24.04, e o Mint 27 como o 26.04): o codinome, o repositório da Microsoft, o formato do
 repositório da Mozilla e a origem do mise seguem a base. A TUI mostra, por
 exemplo, `Linux Mint 22.2 (base Ubuntu 24.04, noble)`.
 
@@ -201,7 +201,7 @@ Nos dois:
 
 | ID | No Mint e no Zorin |
 |----|--------------------|
-| `mirrors` | só os repositórios da base Ubuntu mudam (no Mint, em `/etc/apt/sources.list.d/official-package-repositories.list`); o do Mint ou do Zorin fica como está |
+| `mirrors` | só os repositórios da base Ubuntu mudam (no Mint, em `/etc/apt/sources.list.d/official-package-repositories.list`, ou no `.sources`, em deb822, se o Mint 27 adotar esse formato); o do Mint ou do Zorin fica como está |
 | `firefox_thunderbird` | também pelo repositório da Mozilla (prioridade 1000), no lugar dos `.deb` da distribuição; sem snaps, a remoção deles não faz nada |
 | `mise` | com base anterior à 26.04, pelo repositório APT oficial (`mise.jdx.dev/deb`, chave conferida), já que o `extrepo` não reconhece a distribuição |
 | `temas_yaru` | **indisponível**: o tema e os ícones da distribuição (Mint-Y, temas do Zorin) ficam como estão |
@@ -635,7 +635,7 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
 Toda consulta à máquina ou à rede passa pelo `Ctx` porque os **testes
 golden** trocam a máquina por uma falsa. `golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
-Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
+Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
 roda todos os módulos em dry-run contra cada um e compara o resultado com
 `internal/modules/testdata/golden/<cenário>.txt`. Uma mudança em qualquer
 módulo, inclusive na lista de Flatpaks, aparece como diferença nesses
