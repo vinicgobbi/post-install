@@ -1,3 +1,10 @@
+## v3.12.0 (2026-12-14)
+
+### Feat
+
+- **modules**: adiciona os applets de lock keys e KDE Connect no Cinnamon
+- **modules**: troca o Gradia pelo Flameshot nos atalhos do Cinnamon
+
 ## v3.11.0 (2026-12-14)
 
 ### Feat
