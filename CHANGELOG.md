@@ -1,3 +1,14 @@
+## v3.10.0 (2026-12-14)
+
+### Feat
+
+- **modules**: usa os apps de programação nos favoritos do menu do Cinnamon
+- **modules**: fixa os favoritos na barra de tarefas do Cinnamon
+
+### Fix
+
+- **modules**: mostra no Cinnamon os apps marcados só para o GNOME
+
 ## v3.9.0 (2026-12-13)
 
 ### Feat
