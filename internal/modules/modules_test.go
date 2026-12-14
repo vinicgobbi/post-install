@@ -240,6 +240,22 @@ func TestLerDesktop(t *testing.T) {
 		}
 	}
 
+	// O menu do Cinnamon mostra os apps só do GNOME e ignora o NotShowIn=GNOME.
+	cinnamon := []string{"X-Cinnamon"}
+	for _, tt := range []struct {
+		nome, conteudo string
+		visivel        bool
+	}{
+		{"cin-terminal.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=GNOME;Unity;\n", true},
+		{"cin-notgnome.desktop", "[Desktop Entry]\nType=Application\nNotShowIn=GNOME;\n", true},
+		{"cin-kde.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n", false},
+		{"cin-notcinnamon.desktop", "[Desktop Entry]\nType=Application\nNotShowIn=X-Cinnamon;\n", false},
+	} {
+		if _, vis := lerDesktop(maquinaReal, escrever(tt.nome, tt.conteudo), cinnamon); vis != tt.visivel {
+			t.Errorf("Cinnamon, %s: visível %v, esperado %v", tt.nome, vis, tt.visivel)
+		}
+	}
+
 	// ID de subpasta e prioridade: o primeiro diretório vence, mesmo oculto.
 	alta, baixa := filepath.Join(dir, "alta"), filepath.Join(dir, "baixa")
 	os.MkdirAll(filepath.Join(baixa, "kde"), 0o755)

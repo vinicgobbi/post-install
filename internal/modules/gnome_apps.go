@@ -297,10 +297,17 @@ func lerDesktop(a arquivos, path string, desktops []string) (cats []string, visi
 	cruza := func(a, b []string) bool {
 		return slices.ContainsFunc(a, func(s string) bool { return slices.Contains(b, s) })
 	}
+	// O menu do Cinnamon também mostra os apps só do GNOME (o Terminal do
+	// Mint vem com OnlyShowIn=GNOME;Unity;), mas o NotShowIn=GNOME não o
+	// afeta.
+	mostraEm := desktops
+	if slices.Contains(desktops, "X-Cinnamon") {
+		mostraEm = append(slices.Clone(desktops), "GNOME")
+	}
 	switch {
 	case kv["Type"] != "Application", kv["NoDisplay"] == "true", kv["Hidden"] == "true":
 		return nil, false
-	case kv["OnlyShowIn"] != "" && !cruza(lista("OnlyShowIn"), desktops):
+	case kv["OnlyShowIn"] != "" && !cruza(lista("OnlyShowIn"), mostraEm):
 		return nil, false
 	case cruza(lista("NotShowIn"), desktops):
 		return nil, false

@@ -349,7 +349,10 @@ func mintLimpo(t *testing.T) cenario {
 	h.arquivos["usr/share/applications/nemo.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=GNOME;GTK;Utility;Core;\n")
 	h.arquivos["usr/share/applications/cinnamon-settings.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=X-Cinnamon;\nCategories=Settings;\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
-	h.arquivos["usr/share/applications/so-no-gnome.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=GNOME;\n")
+	// O Terminal do Mint vem marcado só para o GNOME, mas o menu do Cinnamon o mostra.
+	h.arquivos["usr/share/applications/org.gnome.Terminal.desktop"] = arq("[Desktop Entry]\nType=Application\nTryExec=gnome-terminal\nOnlyShowIn=GNOME;Unity;\nCategories=GNOME;GTK;System;TerminalEmulator;\n")
+	h.binarios["gnome-terminal"] = true
+	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
 	// O tea de uma versão anterior do post-install, que o gt substitui.
 	h.comandos["test -e "+teaAntigo] = ""
 	return c
