@@ -675,6 +675,9 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   chave conferida em `/etc/pki/rpm-gpg` (com `rpm --import`) e `.repo` em
   `/etc/yum.repos.d` com `gpgcheck=1`
 - `c.Download(url, destino)`, `c.Temp(nome)`, `c.WriteFile(...)`, `c.AppendFile(...)`
+- `c.CopiarArquivo(origem, destino, perm)` — copia como root um arquivo de
+  uma pasta do usuário (um pacote, uma imagem), lendo-o com as permissões
+  do usuário, para um destino novo (`O_EXCL`, sem seguir links)
 - `c.WriteFile(...)` grava de forma atômica, com backup do conteúdo anterior;
   `c.Remove(arquivo)` apaga com backup (veja [Backups](#backups))
 - `backupDconf(caminho)` e `backupArquivoUsuario(arquivo)` — trechos para o
@@ -785,6 +788,12 @@ também para:
     usuário não é legível pelo greeter) e grava `background` e `type=image`
     no `theme.conf.user` do tema atual (`[Theme] Current` da configuração
     do SDDM, ou o Breeze), que o Breeze e os temas derivados leem.
+
+  Nos dois casos, o root lê a imagem com as permissões do usuário (um `cat`
+  rodando como ele): trocar a imagem, ou uma pasta do caminho, por um link
+  para um arquivo que só o root lê não faz o arquivo ir parar na pasta do
+  fundo. A cópia troca a anterior de uma vez, sem seguir um link plantado
+  no lugar dela.
 
 Os scripts que rodam como o usuário (`su -s /bin/bash - usuario`) usam a sessão D-Bus dele
 quando há uma sessão gráfica aberta; sem isso o `gsettings` descarta as

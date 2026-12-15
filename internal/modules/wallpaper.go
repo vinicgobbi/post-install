@@ -121,9 +121,7 @@ func fundoPlasmaLogin(c *Ctx) error {
 	c.Log.Infof("Aplicando o papel de parede na tela de login (Plasma Login)...")
 	if err := step(
 		func() error { return c.Run("install", append(append([]string{"-d", "-m", "0755"}, dono...), dir)...) },
-		func() error {
-			return c.Run("install", append(append([]string{"-m", "0644"}, dono...), c.Wallpaper, destino)...)
-		},
+		func() error { return copiarFundo(c, destino, usuarioPlasmaLogin) },
 		func() error {
 			return c.Run("kwriteconfig6", "--file", confPlasmaLogin, "--group", "Greeter", "--group", "Wallpaper",
 				"--group", "org.kde.image", "--group", "General", "--key", "Image", uriArquivo(destino))
@@ -133,6 +131,28 @@ func fundoPlasmaLogin(c *Ctx) error {
 	}
 	c.Log.Successf("Tela de login (Plasma Login) com o papel de parede: %s", destino)
 	return nil
+}
+
+// copiarFundo copia a imagem escolhida para a tela de login. Antes, o root a
+// copiava com "install", seguindo links: com a imagem (ou uma pasta do
+// caminho) trocada por um link para o /etc/shadow, o arquivo ia parar,
+// legível por todos, na pasta do fundo. CopiarArquivo lê a imagem com as
+// permissões do usuário; a cópia vai para um temporário e troca a anterior
+// de uma vez (mv -T), sem seguir um link plantado no destino. dono (vazio =
+// root) recebe o arquivo, com chown -h, que também não segue links.
+func copiarFundo(c *Ctx, destino, dono string) error {
+	tmp := destino + ".post-install-novo"
+	return step(
+		func() error { return c.RemoveAll(tmp) }, // sobra de uma execução interrompida
+		func() error { return c.CopiarArquivo(c.Wallpaper, tmp, 0o644) },
+		func() error {
+			if dono == "" {
+				return nil
+			}
+			return c.Run("chown", "-h", dono+":"+dono, tmp)
+		},
+		func() error { return c.Run("mv", "-fT", tmp, destino) },
+	)
 }
 
 const (
@@ -157,7 +177,8 @@ func fundoSDDM(c *Ctx) error {
 
 	c.Log.Infof("Aplicando o papel de parede na tela de login (SDDM, tema '%s')...", tema)
 	if err := step(
-		func() error { return c.Run("install", "-D", "-m", "0644", c.Wallpaper, destino) },
+		func() error { return c.MkdirAll(fundosSDDM, 0o755) },
+		func() error { return copiarFundo(c, destino, "") },
 		func() error { return c.Run("kwriteconfig6", append(geral, "type", "image")...) },
 		func() error { return c.Run("kwriteconfig6", append(geral, "background", destino)...) },
 	); err != nil {

@@ -258,7 +258,10 @@
 [OK] Papel de parede aplicado: /home/ana/.local/share/backgrounds/paisagem.jpg
 [INFO] Aplicando o papel de parede na tela de login (Plasma Login)...
 [INFO] [dry-run] install -d -m 0755 -o plasmalogin -g plasmalogin /var/lib/plasmalogin/wallpapers
-[INFO] [dry-run] install -m 0644 -o plasmalogin -g plasmalogin /opt/post-install/Wallpapers/paisagem.jpg /var/lib/plasmalogin/wallpapers/paisagem.jpg
+[INFO] [dry-run] rm -rf /var/lib/plasmalogin/wallpapers/paisagem.jpg.post-install-novo
+[INFO] [dry-run] copiar /opt/post-install/Wallpapers/paisagem.jpg -> /var/lib/plasmalogin/wallpapers/paisagem.jpg.post-install-novo
+[INFO] [dry-run] chown -h plasmalogin:plasmalogin /var/lib/plasmalogin/wallpapers/paisagem.jpg.post-install-novo
+[INFO] [dry-run] mv -fT /var/lib/plasmalogin/wallpapers/paisagem.jpg.post-install-novo /var/lib/plasmalogin/wallpapers/paisagem.jpg
 [INFO] [dry-run] kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image file:///var/lib/plasmalogin/wallpapers/paisagem.jpg
 [OK] Tela de login (Plasma Login) com o papel de parede: /var/lib/plasmalogin/wallpapers/paisagem.jpg
 
