@@ -47,6 +47,15 @@ type hostFalso struct {
 
 	mu          sync.Mutex
 	semResposta map[string]bool
+	// gravado recebe o conteúdo de cada arquivo gravado no dry-run (veja
+	// runner.Gravador).
+	gravado func(path, content string)
+}
+
+func (h *hostFalso) Gravado(path, content string) {
+	if h.gravado != nil {
+		h.gravado(path, content)
+	}
 }
 
 // chaveComando identifica uma consulta. Os scripts rodados como o usuário
@@ -556,6 +565,28 @@ func normalizar(s string) string {
 	).Replace(s)
 }
 
+// conteudoGolden formata o conteúdo de um arquivo gravado, uma linha "  | "
+// por linha. A regra UDEV embutida do Solaar, atualizada pelo pins.yml, vira
+// um nome fixo, como os outros pins em normalizar.
+func conteudoGolden(content string) string {
+	if content == regraSolaar {
+		return "  | <regraSolaar>\n"
+	}
+	var b strings.Builder
+	linhas := strings.Split(content, "\n")
+	semQuebra := linhas[len(linhas)-1] != ""
+	if !semQuebra {
+		linhas = linhas[:len(linhas)-1]
+	}
+	for _, l := range linhas {
+		b.WriteString(strings.TrimRight("  | "+l, " ") + "\n")
+	}
+	if semQuebra {
+		b.WriteString("  (sem quebra de linha no fim)\n")
+	}
+	return b.String()
+}
+
 func rodarCenario(t *testing.T, c cenario) string {
 	var (
 		out strings.Builder
@@ -570,6 +601,13 @@ func rodarCenario(t *testing.T, c cenario) string {
 		fmt.Fprintf(&out, "[%s] %s\n", e.Level, e.Text)
 		mu.Unlock()
 	})
+	// O conteúdo de cada arquivo vem logo abaixo da linha "escrever": uma
+	// mudança no que é gravado aparece no diff, não só no tamanho.
+	c.host.gravado = func(_, content string) {
+		mu.Lock()
+		defer mu.Unlock()
+		out.WriteString(conteudoGolden(content))
+	}
 	sys := c.sys
 	ctx := &Ctx{
 		Runner: &runner.Runner{

@@ -5,6 +5,11 @@
 [OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/
 [INFO] [dry-run] escrever /etc/apt/sources.list (0 bytes)
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/official-package-repositories.list (336 bytes)
+  | deb http://packages.linuxmint.com zara main upstream import backport
+  |
+  | deb http://br.archive.ubuntu.com/ubuntu/ noble main restricted universe multiverse
+  | deb http://br.archive.ubuntu.com/ubuntu/ noble-updates main restricted universe multiverse
+  | deb http://br.archive.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse
 [OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.
 
 == atualizacao (Atualizar sistema)
@@ -19,6 +24,7 @@
 [INFO] [dry-run] baixar https://cli.github.com/packages/githubcli-archive-keyring.gpg -> /tmp/post-install-teste/githubcli-archive-keyring.gpg
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/github-cli.list (119 bytes)
+  | deb [arch=amd64 signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main
 [INFO] [dry-run] apt update
 [INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
 [INFO] [dry-run] apt install -y gh nmap pipx ffmpeg bashtop libfuse2t64
@@ -42,7 +48,12 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/packages.mozilla.org.asc /etc/apt/keyrings/packages.mozilla.org.asc
 [INFO] [dry-run] rm -rf /etc/apt/sources.list.d/mozilla.sources
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/mozilla.list (218 bytes)
+  | deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main
+  | deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt thunderbird-deb main
 [INFO] [dry-run] escrever /etc/apt/preferences.d/mozilla (63 bytes)
+  | Package: *
+  | Pin: origin packages.mozilla.org
+  | Pin-Priority: 1000
 [INFO] [dry-run] apt update
 [INFO] Instalando Firefox e Thunderbird (.deb da Mozilla)...
 [INFO] [dry-run] apt install -y --allow-downgrades firefox thunderbird
@@ -94,6 +105,7 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; mkdir -p "$HOME/.config/autostart"; for desktop in /usr/share/applications/solaar.desktop \; /var/lib/flatpak/exports/share/applications/io.github.pwr_solaar.solaar.desktop; do; if [ -f "$desktop" ]; then; destino="$HOME/.config/autostart/$(basename "$desktop")"; cp "$desktop" "$destino"; sed -i -E '/^Exec=/{/ -w hide$/! s/$/ -w hide/}' "$destino"; break; fi; done'
 [INFO] Configurando regras UDEV para o Solaar (regra do Solaar <solaarTag>)...
 [INFO] [dry-run] escrever /etc/udev/rules.d/42-logitech-unify-permissions.rules (<regraSolaar> bytes)
+  | <regraSolaar>
 [INFO] [dry-run] udevadm control --reload-rules
 [INFO] [dry-run] udevadm trigger --subsystem-match=usb
 [INFO] [dry-run] udevadm trigger --subsystem-match=hidraw
@@ -111,6 +123,8 @@
 [INFO] [dry-run] apt install -y podman podman-compose uidmap
 [INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
 [INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
+  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
+  | unqualified-search-registries = ["docker.io"]
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; podman system migrate'
 [OK] Podman e podman-compose instalados para ana (rootless).
 
@@ -120,6 +134,7 @@
 [INFO] [dry-run] mkdir -p /etc/apt/keyrings
 [INFO] [dry-run] gpg --batch --yes --dearmor -o /etc/apt/keyrings/packages.microsoft.gpg /tmp/post-install-teste/microsoft.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/vscode.list (134 bytes)
+  | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y code
 [OK] VSCode instalado.
@@ -134,6 +149,7 @@
 [INFO] [dry-run] baixar https://mise.jdx.dev/gpg-key.pub -> /tmp/post-install-teste/mise-archive-keyring.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/mise-archive-keyring.asc /etc/apt/keyrings/mise-archive-keyring.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/mise.list (107 bytes)
+  | deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc arch=amd64] https://mise.jdx.dev/deb stable main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y mise
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sh=$(basename "$rc" rc | tr -d .); grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Ruby, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"; done'
@@ -152,6 +168,7 @@
 [INFO] [dry-run] apt install -y php composer php-dev php-xml php-pear
 [INFO] [dry-run] ACCEPT_EULA=Y apt install -y msodbcsql18 mssql-tools18 unixodbc-dev
 [INFO] [dry-run] escrever /etc/profile.d/mssql-tools.sh (43 bytes)
+  | export PATH="$PATH:/opt/mssql-tools18/bin"
 [INFO] Compilando e habilitando as extensões sqlsrv/pdo_sqlsrv...
 [INFO] [dry-run] pecl install sqlsrv pdo_sqlsrv
 => ERRO: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;: exit status 1
@@ -187,6 +204,7 @@
 [INFO] [dry-run] baixar https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg -> /tmp/post-install-teste/tailscale-archive-keyring.gpg
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/tailscale-archive-keyring.gpg /usr/share/keyrings/tailscale-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/tailscale.list (118 bytes)
+  | deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y tailscale
 [INFO] [dry-run] systemctl enable --now tailscaled

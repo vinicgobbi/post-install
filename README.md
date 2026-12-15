@@ -637,8 +637,10 @@ golden** trocam a máquina por uma falsa. `golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
 Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
 roda todos os módulos em dry-run contra cada um e compara o resultado com
-`internal/modules/testdata/golden/<cenário>.txt`. Uma mudança em qualquer
-módulo, inclusive na lista de Flatpaks, aparece como diferença nesses
+`internal/modules/testdata/golden/<cenário>.txt`. Cada arquivo gravado
+aparece com o conteúdo, linha a linha (`  | `), logo abaixo da linha
+`escrever`. Uma mudança em qualquer módulo, inclusive na lista de Flatpaks
+ou no conteúdo de um arquivo de configuração, aparece como diferença nesses
 arquivos. Se a mudança for intencional, regrave e revise o diff antes de
 commitar:
 

@@ -32,6 +32,7 @@
 == chrome (Google Chrome)
 [INFO] Instalando o Google Chrome pelo AUR...
 [INFO] [dry-run] escrever /tmp/post-install-teste/sudoers-aur (41 bytes)
+  | ana ALL=(root) NOPASSWD: /usr/bin/pacman
 [INFO] [dry-run] visudo -cf /tmp/post-install-teste/sudoers-aur
 [INFO] [dry-run] install -m 0440 -o root -g root /tmp/post-install-teste/sudoers-aur /etc/sudoers.d/90-post-install-aur
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; paru -S --needed --noconfirm --skipreview 'google-chrome''
@@ -75,6 +76,7 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; mkdir -p "$HOME/.config/autostart"; for desktop in /usr/share/applications/solaar.desktop \; /var/lib/flatpak/exports/share/applications/io.github.pwr_solaar.solaar.desktop; do; if [ -f "$desktop" ]; then; destino="$HOME/.config/autostart/$(basename "$desktop")"; cp "$desktop" "$destino"; sed -i -E '/^Exec=/{/ -w hide$/! s/$/ -w hide/}' "$destino"; break; fi; done'
 [INFO] Configurando regras UDEV para o Solaar (regra do Solaar <solaarTag>)...
 [INFO] [dry-run] escrever /etc/udev/rules.d/42-logitech-unify-permissions.rules (<regraSolaar> bytes)
+  | <regraSolaar>
 [INFO] [dry-run] udevadm control --reload-rules
 [INFO] [dry-run] udevadm trigger --subsystem-match=usb
 [INFO] [dry-run] udevadm trigger --subsystem-match=hidraw
@@ -96,12 +98,15 @@
 [INFO] [dry-run] pacman -S --needed --noconfirm podman podman-compose
 [INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
 [INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
+  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
+  | unqualified-search-registries = ["docker.io"]
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; podman system migrate'
 [OK] Podman e podman-compose instalados para ana (rootless).
 
 == vscode (Visual Studio Code)
 [INFO] Instalando o VSCode pelo AUR...
 [INFO] [dry-run] escrever /tmp/post-install-teste/sudoers-aur (41 bytes)
+  | ana ALL=(root) NOPASSWD: /usr/bin/pacman
 [INFO] [dry-run] visudo -cf /tmp/post-install-teste/sudoers-aur
 [INFO] [dry-run] install -m 0440 -o root -g root /tmp/post-install-teste/sudoers-aur /etc/sudoers.d/90-post-install-aur
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; paru -S --needed --noconfirm --skipreview 'visual-studio-code-bin''
@@ -128,13 +133,20 @@
 [INFO] Instalando PHP, Composer e as ferramentas do SQL Server...
 [INFO] [dry-run] pacman -S --needed --noconfirm php composer unixodbc
 [INFO] [dry-run] escrever /tmp/post-install-teste/sudoers-aur (41 bytes)
+  | ana ALL=(root) NOPASSWD: /usr/bin/pacman
 [INFO] [dry-run] visudo -cf /tmp/post-install-teste/sudoers-aur
 [INFO] [dry-run] install -m 0440 -o root -g root /tmp/post-install-teste/sudoers-aur /etc/sudoers.d/90-post-install-aur
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; paru -S --needed --noconfirm --skipreview 'msodbcsql' 'mssql-tools' 'php-sqlsrv''
 [INFO] [dry-run] rm -rf /etc/sudoers.d/90-post-install-aur
 [INFO] [dry-run] escrever /etc/profile.d/mssql-tools.sh (109 bytes)
+  | for d in /opt/mssql-tools18/bin /opt/mssql-tools/bin; do
+  |     [ -d "$d" ] && PATH="$PATH:$d"
+  | done
+  | export PATH
 [INFO] [dry-run] escrever /etc/php/conf.d/20-sqlsrv.ini (20 bytes)
+  | extension=sqlsrv.so
 [INFO] [dry-run] escrever /etc/php/conf.d/30-pdo_sqlsrv.ini (24 bytes)
+  | extension=pdo_sqlsrv.so
 [OK] PHP, Composer, ferramentas e extensões do SQL Server instalados.
 
 == rust (Rust, eza, topgrade e cargo-update)

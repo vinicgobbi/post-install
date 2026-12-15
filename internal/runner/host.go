@@ -27,6 +27,20 @@ type Host interface {
 	Transport() http.RoundTripper
 }
 
+// Gravador é opcional no Host: quem o implementa recebe, no dry-run, o
+// conteúdo de cada arquivo que o runner gravaria (o log só mostra o caminho
+// e o tamanho). Os testes golden o usam para conferir o conteúdo.
+type Gravador interface {
+	Gravado(path, content string)
+}
+
+// registrarGravacao repassa uma escrita do dry-run ao Host, se ele quiser.
+func (r *Runner) registrarGravacao(path, content string) {
+	if g, ok := r.Host.(Gravador); ok {
+		g.Gravado(path, content)
+	}
+}
+
 // LookPath procura um binário no PATH.
 func (r *Runner) LookPath(name string) (string, error) {
 	if r.Box != "" {

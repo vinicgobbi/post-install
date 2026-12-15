@@ -4,7 +4,12 @@
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
 [AVISO] Não foi possível testar a velocidade dos mirrors (sem rede?). Mantendo o redirecionador automático (mirror://) do Ubuntu.
 [INFO] [dry-run] escrever /etc/apt/sources.list (70 bytes)
+  | # Ubuntu sources have moved to /etc/apt/sources.list.d/ubuntu.sources
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/ubuntu.sources (119 bytes)
+  | Types: deb
+  | URIs: mirror://mirrors.ubuntu.com/mirrors.txt
+  | Suites: resolute resolute-updates
+  | Components: main restricted
 [OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.
 
 == atualizacao (Atualizar sistema)
@@ -19,6 +24,7 @@
 [INFO] [dry-run] baixar https://cli.github.com/packages/githubcli-archive-keyring.gpg -> /tmp/post-install-teste/githubcli-archive-keyring.gpg
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/github-cli.list (119 bytes)
+  | deb [arch=amd64 signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main
 [INFO] [dry-run] apt update
 [INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
 [INFO] [dry-run] apt install -y gh nmap pipx ffmpeg bashtop libfuse2t64
@@ -40,7 +46,15 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/packages.mozilla.org.asc /etc/apt/keyrings/packages.mozilla.org.asc
 [INFO] [dry-run] rm -rf /etc/apt/sources.list.d/mozilla.list
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/mozilla.sources (153 bytes)
+  | Types: deb
+  | URIs: https://packages.mozilla.org/apt
+  | Suites: mozilla thunderbird-deb
+  | Components: main
+  | Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
 [INFO] [dry-run] escrever /etc/apt/preferences.d/mozilla (63 bytes)
+  | Package: *
+  | Pin: origin packages.mozilla.org
+  | Pin-Priority: 1000
 [INFO] [dry-run] apt update
 [INFO] Instalando Firefox e Thunderbird (.deb da Mozilla)...
 [INFO] [dry-run] apt install -y --allow-downgrades firefox thunderbird
@@ -111,6 +125,8 @@
 [INFO] [dry-run] acrescentar a /etc/subgid: "ana:100000:65536\n"
 [INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
 [INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
+  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
+  | unqualified-search-registries = ["docker.io"]
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; podman system migrate'
 [OK] Podman e podman-compose instalados para ana (rootless).
 
@@ -120,6 +136,7 @@
 [INFO] [dry-run] mkdir -p /etc/apt/keyrings
 [INFO] [dry-run] gpg --batch --yes --dearmor -o /etc/apt/keyrings/packages.microsoft.gpg /tmp/post-install-teste/microsoft.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/vscode.list (134 bytes)
+  | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y code
 [OK] VSCode instalado.
@@ -151,10 +168,15 @@
 [INFO] [dry-run] apt install -y php composer php-dev php-xml php-pear
 [INFO] [dry-run] ACCEPT_EULA=Y apt install -y msodbcsql18 mssql-tools18 unixodbc-dev
 [INFO] [dry-run] escrever /etc/profile.d/mssql-tools.sh (43 bytes)
+  | export PATH="$PATH:/opt/mssql-tools18/bin"
 [INFO] Compilando e habilitando as extensões sqlsrv/pdo_sqlsrv...
 [INFO] [dry-run] pecl install sqlsrv pdo_sqlsrv
 [INFO] [dry-run] escrever /etc/php/8.4/mods-available/sqlsrv.ini (34 bytes)
+  | ; priority=20
+  | extension=sqlsrv.so
 [INFO] [dry-run] escrever /etc/php/8.4/mods-available/pdo_sqlsrv.ini (38 bytes)
+  | ; priority=20
+  | extension=pdo_sqlsrv.so
 [INFO] [dry-run] phpenmod sqlsrv pdo_sqlsrv
 [OK] PHP, Composer, ferramentas e extensões do SQL Server instalados.
 
@@ -190,6 +212,7 @@
 [INFO] [dry-run] baixar https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg -> /tmp/post-install-teste/tailscale-archive-keyring.gpg
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/tailscale-archive-keyring.gpg /usr/share/keyrings/tailscale-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/tailscale.list (121 bytes)
+  | deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu resolute main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y tailscale
 [INFO] [dry-run] systemctl enable --now tailscaled
@@ -226,7 +249,46 @@
 [INFO] Instalando os temas e ícones Yaru...
 [INFO] [dry-run] apt install -y yaru-theme-gtk yaru-theme-icon flatpak
 [INFO] [dry-run] escrever /usr/local/sbin/yaru-flatpak-sync (1331 bytes)
+  | #!/bin/sh
+  | # Sincroniza os temas Yaru de /usr/share/themes com uma cópia fora de /usr,
+  | # que os apps Flatpak conseguem enxergar (o Flatpak não expõe /usr do host).
+  | # Instalado pelo post-install e chamado pelo hook do APT
+  | # (/etc/apt/apt.conf.d/99yaru-flatpak) depois de cada execução do dpkg: só
+  | # copia de novo quando a versão do yaru-theme-gtk muda (ou com --force).
+  | set -eu
+  |
+  | origem="${YARU_FLATPAK_ORIGEM:-/usr/share/themes}"
+  | base="${YARU_FLATPAK_BASE:-/var/lib/yaru-flatpak}"
+  | destino="$base/themes"
+  | marca="$base/versao"
+  |
+  | versao="$(dpkg-query -W -f='${Version}' yaru-theme-gtk 2>/dev/null || true)"
+  | if [ "${1:-}" != "--force" ] && [ -d "$destino" ] && [ -f "$marca" ] && [ "$(cat "$marca")" = "$versao" ]; then
+  |     exit 0
+  | fi
+  |
+  | mkdir -p "$base"
+  | novo="$(mktemp -d "$base/.themes.XXXXXX")"
+  | trap 'rm -rf "$novo"' EXIT
+  | for tema in "$origem"/Yaru*; do
+  |     [ -d "$tema" ] || continue
+  |     # -L: os temas do Ubuntu têm links para arquivos de outros temas (e de
+  |     # fora de /usr/share/themes), que não existiriam dentro do sandbox.
+  |     cp -rL "$tema" "$novo/"
+  | done
+  | chmod 755 "$novo"
+  |
+  | # Troca a cópia de uma vez, para um app aberto no meio não ver metade.
+  | rm -rf "$destino.antigo"
+  | if [ -d "$destino" ]; then
+  |     mv "$destino" "$destino.antigo"
+  | fi
+  | mv "$novo" "$destino"
+  | rm -rf "$destino.antigo"
+  | printf '%s\n' "$versao" >"$marca"
 [INFO] [dry-run] escrever /etc/apt/apt.conf.d/99yaru-flatpak (209 bytes)
+  | // Sincroniza os temas Yaru com a cópia que os apps Flatpak enxergam — post-install
+  | DPkg::Post-Invoke { "if [ -x /usr/local/sbin/yaru-flatpak-sync ]; then /usr/local/sbin/yaru-flatpak-sync || true; fi"; };
 [INFO] [dry-run] /usr/local/sbin/yaru-flatpak-sync --force
 [INFO] [dry-run] flatpak override --system --filesystem=xdg-data/themes:ro --filesystem=/var/lib/yaru-flatpak/themes:ro
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; mkdir -p "$HOME/.local/share/themes"; for tema in /var/lib/yaru-flatpak/themes/Yaru*; do; [ -d "$tema" ] || continue; link="$HOME/.local/share/themes/$(basename "$tema")"; if [ -L "$link" ] || [ ! -e "$link" ]; then; ln -sfn "$tema" "$link"; fi; done; gsettings set org.gnome.desktop.interface icon-theme "Yaru-dark" 2>/dev/null || true'

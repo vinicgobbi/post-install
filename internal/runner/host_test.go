@@ -96,3 +96,36 @@ func TestCaminhoFS(t *testing.T) {
 		}
 	}
 }
+
+// hostGravador é um Host que guarda o que o dry-run gravaria.
+type hostGravador struct {
+	hostTeste
+	gravados map[string]string
+}
+
+func (h *hostGravador) Gravado(path, content string) { h.gravados[path] = content }
+
+func TestGravadorNoDryRun(t *testing.T) {
+	log, _ := runlog.New("", "")
+	h := &hostGravador{gravados: map[string]string{}}
+	r := &Runner{Ctx: context.Background(), Log: log, DryRun: true, WorkDir: t.TempDir(), Host: h}
+
+	if err := r.WriteFile("/etc/x.conf", "a=1\n", 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.NaBox("dev").WriteFile("/etc/y.repo", "[y]\n", 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"/etc/x.conf": "a=1\n", "/etc/y.repo": "[y]\n"}
+	for p, c := range want {
+		if h.gravados[p] != c {
+			t.Errorf("conteúdo de %s = %q, quer %q", p, h.gravados[p], c)
+		}
+	}
+
+	// Sem Gravador no Host, o dry-run segue só com o log.
+	r.Host = hostTeste{}
+	if err := r.WriteFile("/etc/z.conf", "z\n", 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
