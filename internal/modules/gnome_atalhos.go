@@ -53,7 +53,7 @@ func aplicarAtalhos(c *Ctx, arquivo, caminho, desktop string, garantirCaptura fu
 	if err := garantirCaptura(c); err != nil {
 		return err
 	}
-	if err := c.AsUser("dconf load " + caminho + " < " + shQuote(conf)); err != nil {
+	if err := c.AsUser("set -e\n" + backupDconf(caminho) + "dconf load " + caminho + " < " + shQuote(conf)); err != nil {
 		return err
 	}
 	c.Log.Successf("Atalhos do %s aplicados.", desktop)

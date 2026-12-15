@@ -33,6 +33,8 @@ var appsGnome = Module{
 
 		var script strings.Builder
 		script.WriteString("set -e\n")
+		script.WriteString(backupDconf("/org/gnome/shell/"))
+		script.WriteString(backupDconf("/org/gnome/desktop/app-folders/"))
 
 		if favs, err := lerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt")); errors.Is(err, os.ErrNotExist) {
 			c.Log.Warnf("GNOME/favoritos.txt não encontrado: mantendo os favoritos atuais.")
