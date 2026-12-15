@@ -9,14 +9,13 @@
 package modules
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
@@ -235,192 +234,15 @@ func installEnv(c *Ctx, env []string, pkgs ...string) error {
 // pacoteInstalado consulta o gerenciador de pacotes (dpkg, rpm ou pacman).
 func pacoteInstalado(c *Ctx, pkg string) bool { return c.Pacotes.Instalado(c, pkg) }
 
+// instalarAUR instala pacotes do AUR, na ordem dada, com os PKGBUILDs nos
+// commits fixados em pins.go (veja repo.InstalarAUR).
+func instalarAUR(c *Ctx, pkgs ...string) error { return repo.InstalarAUR(c, pinsAUR, pkgs...) }
+
 // sudoersAUR é o sudoers que as versões anteriores criavam durante a
 // instalação do AUR (o pacman sem senha para o usuário, para o paru). Não é
 // mais criado, mas pode ter sobrado de uma execução interrompida: veja
 // LimparSobras.
 const sudoersAUR = "/etc/sudoers.d/90-post-install-aur"
-
-// instalarAUR instala pacotes do AUR, na ordem dada (as dependências do AUR
-// antes de quem depende delas), sem dar ao usuário nenhum poder de root:
-//
-//  1. o PKGBUILD é clonado como o usuário, no commit fixado em pins.go (o PR
-//     do pins.yml que atualiza o commit é a revisão do PKGBUILD);
-//  2. as dependências de compilação e de execução do .SRCINFO que faltarem
-//     são instaladas como root, dos repositórios oficiais;
-//  3. o makepkg compila como o usuário (ele não roda como root), sem -s;
-//  4. os pacotes gerados são copiados para o diretório de trabalho do root e
-//     instalados de lá com o pacman -U.
-func instalarAUR(c *Ctx, pkgs ...string) error {
-	if err := install(c, "base-devel", "git"); err != nil {
-		return err
-	}
-	for _, p := range pkgs {
-		if err := instalarPacoteAUR(c, p); err != nil {
-			return errorf("%s (AUR): %w", p, err)
-		}
-	}
-	return nil
-}
-
-func instalarPacoteAUR(c *Ctx, pkg string) error {
-	pin, ok := pinsAUR[pkg]
-	if !ok {
-		return errorf("sem commit fixado em pins.go")
-	}
-	dir := c.Temp("aur-" + pkg)
-	src := dir + "/src"
-	c.Log.Infof("Instalando %s do AUR (PKGBUILD no commit %s, compilado como %s)...", pkg, pin.commit[:7], c.User)
-	err := step(
-		// Só o usuário entra na pasta da compilação.
-		func() error { return c.Run("install", "-d", "-m", "0700", "-o", c.User, dir) },
-		func() error { return c.AsUser("set -e\n" + clonarFixado(pin.repo, pin.commit, shQuote(src))) },
-		func() error {
-			if versaoAURInstalada(c, pkg, src+"/.SRCINFO") {
-				c.Log.Infof("%s já está instalado na versão do commit fixado.", pkg)
-				return errJaInstalado
-			}
-			return nil
-		},
-		func() error { return dependenciasAUR(c, pkg, src+"/.SRCINFO") },
-		func() error {
-			return c.AsUser("set -e\ncd " + shQuote(src) + "\nmakepkg --noconfirm --nocheck\nmakepkg --packagelist > " + shQuote(dir+"/pacotes") + "\n")
-		},
-		func() error { return instalarPacotesAUR(c, pkg, dir+"/pacotes") },
-	)
-	if errors.Is(err, errJaInstalado) {
-		return nil
-	}
-	return err
-}
-
-// errJaInstalado interrompe os passos do AUR quando não há o que compilar.
-var errJaInstalado = errors.New("já instalado")
-
-// versaoAURInstalada diz se o pacote já está instalado exatamente na versão
-// do .SRCINFO (epoch:pkgver-pkgrel), para a reexecução não recompilar.
-func versaoAURInstalada(c *Ctx, pkg, srcinfo string) bool {
-	if c.DryRun {
-		return false
-	}
-	b, err := c.ReadFile(srcinfo)
-	if err != nil {
-		return false
-	}
-	out, err := c.Output("pacman", "-Q", pkg)
-	if err != nil {
-		return false
-	}
-	campos := strings.Fields(out)
-	return len(campos) == 2 && campos[1] == versaoSRCINFO(string(b))
-}
-
-// versaoSRCINFO monta a versão do pacote como o pacman a mostra.
-func versaoSRCINFO(conteudo string) string {
-	kv := map[string]string{}
-	for _, linha := range strings.Split(conteudo, "\n") {
-		if k, v, ok := strings.Cut(strings.TrimSpace(linha), " = "); ok {
-			if _, visto := kv[k]; !visto {
-				kv[k] = v
-			}
-		}
-	}
-	v := kv["pkgver"] + "-" + kv["pkgrel"]
-	if e := kv["epoch"]; e != "" && e != "0" {
-		v = e + ":" + v
-	}
-	return v
-}
-
-// dependenciasAUR instala, dos repositórios oficiais, as dependências do
-// .SRCINFO que ainda não estão satisfeitas (pacman -T). As do AUR já devem
-// ter sido instaladas antes, pela ordem passada a instalarAUR.
-func dependenciasAUR(c *Ctx, pkg, srcinfo string) error {
-	if c.DryRun {
-		c.Log.Infof("[dry-run] instalar as dependências de %s que faltarem (pacman -S --needed --asdeps)", srcinfo)
-		return nil
-	}
-	b, err := c.ReadFile(srcinfo)
-	if err != nil {
-		return err
-	}
-	deps, err := depsSRCINFO(string(b))
-	if err != nil || len(deps) == 0 {
-		return err
-	}
-	// O -T lista as que faltam (e sai com 127 se faltar alguma).
-	out, _ := c.Output("pacman", append([]string{"-T"}, deps...)...)
-	faltam := strings.Fields(out)
-	if len(faltam) == 0 {
-		return nil
-	}
-	c.Log.Infof("Instalando as dependências de %s: %s", pkg, strings.Join(faltam, " "))
-	return c.Run("pacman", append([]string{"-S", "--needed", "--noconfirm", "--asdeps"}, faltam...)...)
-}
-
-// reNomePacote é o que um nome de dependência pode ter: o .SRCINFO vem de
-// uma pasta do usuário, e um nome começando com "-" viraria opção do pacman.
-var reNomePacote = regexp.MustCompile(`^[A-Za-z0-9@_+][A-Za-z0-9@._+-]*$`)
-
-// depsSRCINFO devolve as dependências de execução e de compilação (sem as
-// de teste: o makepkg roda com --nocheck) do .SRCINFO, para x86_64, sem as
-// restrições de versão.
-func depsSRCINFO(conteudo string) ([]string, error) {
-	var out []string
-	for _, linha := range strings.Split(conteudo, "\n") {
-		k, v, ok := strings.Cut(strings.TrimSpace(linha), " = ")
-		if !ok {
-			continue
-		}
-		switch k {
-		case "depends", "makedepends", "depends_x86_64", "makedepends_x86_64":
-		default:
-			continue
-		}
-		nome := v
-		if i := strings.IndexAny(v, "<>="); i >= 0 {
-			nome = v[:i]
-		}
-		if !reNomePacote.MatchString(nome) {
-			return nil, errorf("dependência inválida no .SRCINFO: %q", v)
-		}
-		if !slices.Contains(out, nome) {
-			out = append(out, nome)
-		}
-	}
-	return out, nil
-}
-
-// instalarPacotesAUR instala os pacotes que o makepkg gerou (a lista do
-// --packagelist, sem o de símbolos de depuração). Eles estão numa pasta do
-// usuário: são copiados antes, sem seguir links, para o diretório de trabalho
-// do root, e o pacman instala as cópias.
-func instalarPacotesAUR(c *Ctx, pkg, lista string) error {
-	if c.DryRun {
-		c.Log.Infof("[dry-run] pacman -U --noconfirm <pacotes de %s, copiados para %s>", lista, c.WorkDir)
-		return nil
-	}
-	b, err := c.ReadFile(lista)
-	if err != nil {
-		return err
-	}
-	var copias []string
-	for _, p := range strings.Fields(string(b)) {
-		base := filepath.Base(p)
-		if !strings.HasPrefix(base, pkg+"-") || strings.HasPrefix(base, pkg+"-debug-") {
-			continue
-		}
-		copia := c.Temp("pacote-" + base)
-		if err := c.CopiarArquivo(p, copia, 0o644); err != nil {
-			return err
-		}
-		copias = append(copias, copia)
-	}
-	if len(copias) == 0 {
-		return errorf("o makepkg não gerou o pacote %s", pkg)
-	}
-	return c.Run("pacman", append([]string{"-U", "--noconfirm"}, copias...)...)
-}
 
 // sobras são arquivos que o programa cria só durante um passo e remove no
 // fim dele, mas que ficam para trás se a execução morrer no meio (terminal
@@ -480,57 +302,6 @@ const (
 	// code.claude.com/docs/en/setup).
 	fprClaudeCode = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
 )
-
-// instalarChaveAPT baixa uma chave para /etc/apt/keyrings (ou outro destino)
-// só depois de conferir o fingerprint.
-func instalarChaveAPT(c *Ctx, url, destino string, fprs ...string) error {
-	tmp := c.Temp(filepath.Base(destino))
-	return step(
-		func() error { return c.Download(url, tmp) },
-		func() error { return c.VerifyKey(tmp, fprs...) },
-		func() error { return c.Run("install", "-D", "-m", "0644", tmp, destino) },
-	)
-}
-
-// chavesRPM é onde as chaves dos repositórios RPM ficam, como no Fedora.
-const chavesRPM = "/etc/pki/rpm-gpg"
-
-// instalarChaveRPM baixa a chave de um repositório RPM para chavesRPM, só
-// depois de conferir o fingerprint. O dnf a importa sozinho na primeira
-// instalação pelo repositório (gpgkey do .repo, veja repoRPM). Não usa
-// "rpm --import": ele pode ler só a primeira chave de um arquivo com várias
-// (ex.: o do GitHub CLI, em que a primeira é a antiga, expirada).
-func instalarChaveRPM(c *Ctx, url, nome string, fprs ...string) (string, error) {
-	destino := filepath.Join(chavesRPM, nome)
-	tmp := c.Temp(nome)
-	return destino, step(
-		func() error { return c.Download(url, tmp) },
-		func() error { return c.VerifyKey(tmp, fprs...) },
-		func() error { return c.Run("install", "-D", "-m", "0644", tmp, destino) },
-	)
-}
-
-// repoRPM grava /etc/yum.repos.d/<nome>.repo, com a assinatura dos pacotes
-// conferida pela chave local (gpgkey=file://...). O nome é o mesmo arquivo
-// das instruções oficiais de cada repositório, para quem já o configurou à
-// mão não ficar com o repositório duplicado. extras são linhas a mais (ex.:
-// "repo_gpgcheck=1").
-func repoRPM(c *Ctx, nome, titulo, baseurl, chave string, extras ...string) error {
-	return c.WriteFile("/etc/yum.repos.d/"+nome+".repo", conteudoRepoRPM(nome, titulo, baseurl, chave, extras...), 0o644)
-}
-
-func conteudoRepoRPM(nome, titulo, baseurl, chave string, extras ...string) string {
-	s := "[" + nome + "]\n" +
-		"name=" + titulo + "\n" +
-		"baseurl=" + baseurl + "\n" +
-		"enabled=1\n" +
-		"gpgcheck=1\n" +
-		"gpgkey=file://" + chave + "\n"
-	for _, e := range extras {
-		s += e + "\n"
-	}
-	return s
-}
 
 func ensureFlathub(c *Ctx) error {
 	return c.Run("flatpak", "remote-add", "--if-not-exists", "flathub", "https://flathub.org/repo/flathub.flatpakrepo")

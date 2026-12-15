@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/config"
 )
 
@@ -537,9 +538,9 @@ const repoChrome = "google-chrome-post-install"
 // sem conferir a assinatura, localpkg_gpgcheck=False), pelo repositório
 // cada pacote é conferido contra a chave do Google.
 func configurarRepoChrome(c *Ctx) error {
-	chave, err := instalarChaveRPM(c, "https://dl.google.com/linux/linux_signing_key.pub", "google-linux-signing-key.asc", fprGoogle)
+	chave, err := repo.InstalarChaveRPM(c, "https://dl.google.com/linux/linux_signing_key.pub", "google-linux-signing-key.asc", fprGoogle)
 	if err != nil {
 		return err
 	}
-	return repoRPM(c, repoChrome, "Google Chrome", "https://dl.google.com/linux/chrome/rpm/stable/x86_64", chave)
+	return repo.RepoRPM(c, repoChrome, "Google Chrome", "https://dl.google.com/linux/chrome/rpm/stable/x86_64", chave)
 }

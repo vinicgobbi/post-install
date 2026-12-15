@@ -3,6 +3,8 @@ package modules
 import (
 	"strconv"
 	"strings"
+
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 )
 
 // No Ubuntu, os pacotes "firefox" e "thunderbird" do repositório oficial são
@@ -55,7 +57,7 @@ func configurarRepoMozilla(c *Ctx) error {
 
 	return step(
 		func() error {
-			return instalarChaveAPT(c, "https://packages.mozilla.org/apt/repo-signing-key.gpg", mozillaKeyring, mozillaFingerprint)
+			return repo.InstalarChaveAPT(c, "https://packages.mozilla.org/apt/repo-signing-key.gpg", mozillaKeyring, mozillaFingerprint)
 		},
 		// O novo antes de remover o antigo: se a gravação falhar, o
 		// repositório continua configurado.

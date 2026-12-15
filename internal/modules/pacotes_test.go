@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -96,51 +97,11 @@ func TestInstalarAUR(t *testing.T) {
 	}
 }
 
-func TestDepsSRCINFO(t *testing.T) {
-	srcinfo := `pkgbase = php-sqlsrv
-	pkgver = 5.13.0
-	arch = x86_64
-	makedepends = php>=8.1
-	depends = php
-	depends = msodbcsql
-	depends_x86_64 = libfoo.so=1-64
-	depends_aarch64 = so-no-arm
-	checkdepends = phpunit
-
-pkgname = php-sqlsrv
-	depends = unixodbc
-`
-	got, err := depsSRCINFO(srcinfo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []string{"php", "msodbcsql", "libfoo.so", "unixodbc"}
-	if !slices.Equal(got, want) {
-		t.Errorf("depsSRCINFO = %v, quer %v", got, want)
-	}
-	// Um nome que viraria opção do pacman é recusado.
-	if _, err := depsSRCINFO("\tdepends = --overwrite=*\n"); err == nil {
-		t.Error("aceitou uma dependência que começa com -")
-	}
-}
-
-func TestVersaoSRCINFO(t *testing.T) {
-	for srcinfo, want := range map[string]string{
-		"pkgbase = x\n\tpkgver = 1.2\n\tpkgrel = 3\n":              "1.2-3",
-		"pkgbase = x\n\tpkgver = 1.2\n\tpkgrel = 3\n\tepoch = 2\n": "2:1.2-3",
-		"pkgbase = x\n\tpkgver = 1.2\n\tpkgrel = 3\n\tepoch = 0\n": "1.2-3",
-	} {
-		if got := versaoSRCINFO(srcinfo); got != want {
-			t.Errorf("versaoSRCINFO(%q) = %q, quer %q", srcinfo, got, want)
-		}
-	}
-}
-
 // Todo pacote do AUR que os módulos instalam tem commit fixado.
 func TestPinsAUR(t *testing.T) {
 	for _, pkg := range []string{"google-chrome", "visual-studio-code-bin", "msodbcsql", "mssql-tools", "php-sqlsrv"} {
 		pin, ok := pinsAUR[pkg]
-		if !ok || len(pin.commit) != 40 || pin.repo != "https://aur.archlinux.org/"+pkg+".git" {
+		if !ok || len(pin.Commit) != 40 || pin.Repo != "https://aur.archlinux.org/"+pkg+".git" {
 			t.Errorf("%s: pin %+v", pkg, pin)
 		}
 	}
@@ -168,14 +129,14 @@ func TestLimparSobras(t *testing.T) {
 
 func TestRepositorioRPM(t *testing.T) {
 	c, linhas := ctxDryRun(t, sysinfo.Fedora, nil)
-	chave, err := instalarChaveRPM(c, "https://exemplo.test/chave.asc", "exemplo.asc", "FINGERPRINT")
+	chave, err := repo.InstalarChaveRPM(c, "https://exemplo.test/chave.asc", "exemplo.asc", "FINGERPRINT")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if chave != "/etc/pki/rpm-gpg/exemplo.asc" {
 		t.Errorf("chave em %s", chave)
 	}
-	if err := repoRPM(c, "exemplo", "Exemplo", "https://exemplo.test/rpm", chave); err != nil {
+	if err := repo.RepoRPM(c, "exemplo", "Exemplo", "https://exemplo.test/rpm", chave); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
@@ -185,16 +146,6 @@ func TestRepositorioRPM(t *testing.T) {
 	}
 	if !slices.Equal(*linhas, want) {
 		t.Errorf("passos:\n%s\nesperado:\n%s", strings.Join(*linhas, "\n"), strings.Join(want, "\n"))
-	}
-	repo := conteudoRepoRPM("exemplo", "Exemplo", "https://exemplo.test/rpm", chave)
-	if repo != `[exemplo]
-name=Exemplo
-baseurl=https://exemplo.test/rpm
-enabled=1
-gpgcheck=1
-gpgkey=file:///etc/pki/rpm-gpg/exemplo.asc
-` {
-		t.Errorf("repo:\n%s", repo)
 	}
 }
 

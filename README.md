@@ -580,6 +580,9 @@ cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
 cmd/assinar/main.go         # assina o pacote da release (workflow) e gera a chave
 internal/
   core/                     # tipos compartilhados: Module, Ctx, Escolhas e os grupos
+  comum/                    # peças sem distribuição: quem chama escolhe qual usar
+    pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
+    repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
@@ -587,7 +590,7 @@ internal/
   engine/                   # dependências entre módulos e execução em ordem
   modules/                  # os módulos (um arquivo por grupo)
     module.go               #   tipo Module, grupos, ordem de execução (All) e helpers
-    pins.go                 #   commits fixados dos repositórios executados (pessoais e da Cinnamon Spices)
+    pins.go                 #   commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
     sistema.go              #   Sistema e Finalização: atualização, limpeza
     mirrors.go              #   mirrors (teste de velocidade dos mirrors do Ubuntu)
     terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles
@@ -693,11 +696,14 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   `pacoteInstalado(c, pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
 - `instalarAUR(c, ...)` — pacotes do AUR, na ordem dada (as dependências do
   AUR antes): o PKGBUILD no commit de `pinsAUR` (`pins.go`), compilado pelo
-  `makepkg` como o usuário alvo e instalado com o `pacman -U` (CachyOS)
-- `instalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
-- `instalarChaveRPM(c, url, nome, fingerprints...)` e `repoRPM(c, nome, título, baseurl, chave)` —
-  chave conferida em `/etc/pki/rpm-gpg` (com `rpm --import`) e `.repo` em
-  `/etc/yum.repos.d` com `gpgcheck=1`
+  `makepkg` como o usuário alvo e instalado com o `pacman -U` (CachyOS;
+  veja `repo.InstalarAUR`)
+- `repo.InstalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
+- `repo.InstalarChaveRPM(c, url, nome, fingerprints...)` e `repo.RepoRPM(c, nome, título, baseurl, chave)` —
+  chave conferida em `/etc/pki/rpm-gpg` (o dnf a importa pelo `gpgkey` do
+  `.repo`) e `.repo` em `/etc/yum.repos.d` com `gpgcheck=1`
+- `repo.ClonarFixado(repo, commit, dir)` — linhas de shell que clonam um
+  repositório já no commit fixado em `pins.go`
 - `c.Download(url, destino)`, `c.Temp(nome)`, `c.WriteFile(...)`, `c.AppendFile(...)`
 - `c.CopiarArquivo(origem, destino, perm)` — copia como root um arquivo de
   uma pasta do usuário (um pacote, uma imagem), lendo-o com as permissões

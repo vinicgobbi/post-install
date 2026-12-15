@@ -5,6 +5,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 )
 
 // pacotesFerramentas devolve os utilitários de terminal. O FUSE 2 é para AppImages:
@@ -102,12 +104,12 @@ func removerTeaAntigo(c *Ctx) error {
 // oficial (cli.github.com/packages/rpm/gh-cli.repo), com a chave baixada e
 // conferida antes, como no Ubuntu.
 func configurarRepoGitHubCLIRPM(c *Ctx) error {
-	chave, err := instalarChaveRPM(c, "https://cli.github.com/packages/githubcli-archive-keyring.asc",
+	chave, err := repo.InstalarChaveRPM(c, "https://cli.github.com/packages/githubcli-archive-keyring.asc",
 		"githubcli-archive-keyring.asc", fprGitHubCLI, fprGitHubCLIOld)
 	if err != nil {
 		return err
 	}
-	return repoRPM(c, "gh-cli", "packages for the GitHub CLI", "https://cli.github.com/packages/rpm", chave)
+	return repo.RepoRPM(c, "gh-cli", "packages for the GitHub CLI", "https://cli.github.com/packages/rpm", chave)
 }
 
 // configurarRepoGitHubCLI segue https://github.com/cli/cli/blob/trunk/docs/install_linux.md:
@@ -115,7 +117,7 @@ func configurarRepoGitHubCLIRPM(c *Ctx) error {
 func configurarRepoGitHubCLI(c *Ctx) error {
 	return step(
 		func() error {
-			return instalarChaveAPT(c, "https://cli.github.com/packages/githubcli-archive-keyring.gpg",
+			return repo.InstalarChaveAPT(c, "https://cli.github.com/packages/githubcli-archive-keyring.gpg",
 				"/etc/apt/keyrings/githubcli-archive-keyring.gpg", fprGitHubCLI, fprGitHubCLIOld)
 		},
 		func() error {
@@ -276,6 +278,6 @@ func configurarShell(c *Ctx, pkgs ...string) error {
 // scriptDotfiles aplica os dotfiles (commit fixado) como o usuário.
 func scriptDotfiles() string {
 	return "set -e\ndir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n" +
-		clonarFixado(dotfilesRepo, dotfilesCommit, `"$dir"`) +
+		repo.ClonarFixado(dotfilesRepo, dotfilesCommit, `"$dir"`) +
 		`bash "$dir/bootstrap.sh"` + "\n"
 }

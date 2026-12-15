@@ -3,6 +3,8 @@ package modules
 import (
 	_ "embed"
 	"strings"
+
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 )
 
 // O Flatpak não expõe o /usr do host, então os apps Flatpak só enxergam os
@@ -260,9 +262,9 @@ func instalarNautilus(c *Ctx, deps ...string) error {
 		func() error { return install(c, deps...) },
 		func() error {
 			return c.AsUser("set -e\ndir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n" +
-				clonarFixado(vscodeNautilusRepo, vscodeNautilusCommit, `"$dir/vscode_nautilus"`) +
+				repo.ClonarFixado(vscodeNautilusRepo, vscodeNautilusCommit, `"$dir/vscode_nautilus"`) +
 				`bash "$dir/vscode_nautilus/install.sh"` + "\n" +
-				clonarFixado(copypathRepo, copypathCommit, `"$dir/nautilus-copypath"`) +
+				repo.ClonarFixado(copypathRepo, copypathCommit, `"$dir/nautilus-copypath"`) +
 				`bash "$dir/nautilus-copypath/install.sh"` + "\n")
 		},
 		func() error { return c.AsUser(scriptPastaProjetos) },

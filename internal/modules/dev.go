@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
@@ -298,11 +299,11 @@ func instalarVSCodeRPM(c *Ctx) error {
 	c.Log.Infof("Instalando o VSCode pelo repositório da Microsoft...")
 	err := step(
 		func() error {
-			chave, err := instalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", fprMicrosoft)
+			chave, err := repo.InstalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", fprMicrosoft)
 			if err != nil {
 				return err
 			}
-			return repoRPM(c, "vscode", "Visual Studio Code", "https://packages.microsoft.com/yumrepos/vscode", chave)
+			return repo.RepoRPM(c, "vscode", "Visual Studio Code", "https://packages.microsoft.com/yumrepos/vscode", chave)
 		},
 		func() error { return install(c, "code") },
 	)
@@ -457,7 +458,7 @@ func repoMicrosoftUbuntu(c *Ctx) error {
 		url, fpr = "https://packages.microsoft.com/keys/microsoft-2025.asc", fprMicrosoft2025
 	}
 	return step(
-		func() error { return instalarChaveAPT(c, url, microsoftProdChave, fpr) },
+		func() error { return repo.InstalarChaveAPT(c, url, microsoftProdChave, fpr) },
 		func() error {
 			return c.WriteFile(microsoftProdList, "deb [arch=amd64,arm64,armhf signed-by="+microsoftProdChave+"] https://packages.microsoft.com/ubuntu/"+
 				c.Sys.MSRepoVersion+"/prod "+c.Sys.MSRepoCodename+" main\n", 0o644)
@@ -475,11 +476,11 @@ func instalarPHPSQLServerFedora(c *Ctx) error {
 	c.Log.Warnf("A Microsoft não publica o msodbcsql18/mssql-tools18 para o Fedora: usando o repositório do RHEL %s, que costuma funcionar.", rhel)
 	err := step(
 		func() error {
-			chave, err := instalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft-2025.asc", "microsoft-2025.asc", fprMicrosoft2025)
+			chave, err := repo.InstalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft-2025.asc", "microsoft-2025.asc", fprMicrosoft2025)
 			if err != nil {
 				return err
 			}
-			return repoRPM(c, "mssql-release", "Microsoft Production (RHEL "+rhel+")",
+			return repo.RepoRPM(c, "mssql-release", "Microsoft Production (RHEL "+rhel+")",
 				"https://packages.microsoft.com/rhel/"+rhel+"/prod/", chave, "repo_gpgcheck=1")
 		},
 		func() error { return install(c, "php", "php-cli", "php-devel", "php-pear", "php-xml", "composer") },
@@ -630,19 +631,19 @@ var mise = Module{
 	Title: "mise",
 	Desc:  "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, ativado no .zshrc e no .bashrc",
 	Run: func(c *Ctx) error {
-		var repo []func() error
+		var passos []func() error
 		switch {
 		case misePelaPPA(c.Sys.UbuntuVersion):
 			c.Log.Infof("Instalando o mise pela PPA jdxcode/mise...")
-			repo = []func() error{
+			passos = []func() error{
 				func() error { return garantir(c, "add-apt-repository", "software-properties-common") },
 				func() error { return c.Run("add-apt-repository", "-y", "ppa:jdxcode/mise") },
 			}
 		case c.Sys.Derivado():
 			c.Log.Infof("Instalando o mise pelo repositório APT oficial...")
-			repo = []func() error{
+			passos = []func() error{
 				func() error {
-					return instalarChaveAPT(c, "https://mise.jdx.dev/gpg-key.pub", miseKeyring, fprMise)
+					return repo.InstalarChaveAPT(c, "https://mise.jdx.dev/gpg-key.pub", miseKeyring, fprMise)
 				},
 				func() error {
 					return c.WriteFile("/etc/apt/sources.list.d/mise.list",
@@ -651,12 +652,12 @@ var mise = Module{
 			}
 		default:
 			c.Log.Infof("Instalando o mise pelo extrepo...")
-			repo = []func() error{
+			passos = []func() error{
 				func() error { return install(c, "extrepo") },
 				func() error { return c.Run("extrepo", "enable", "mise") },
 			}
 		}
-		err := step(append(repo,
+		err := step(append(passos,
 			func() error { return c.Run("apt", "update") },
 			func() error { return install(c, "mise") },
 			func() error { return c.AsUser(scriptMise) },
@@ -689,11 +690,11 @@ var mise = Module{
 			c.Log.Infof("Instalando o mise pelo repositório RPM oficial...")
 			err := step(
 				func() error {
-					chave, err := instalarChaveRPM(c, "https://mise.jdx.dev/gpg-key.pub", "mise.asc", fprMise)
+					chave, err := repo.InstalarChaveRPM(c, "https://mise.jdx.dev/gpg-key.pub", "mise.asc", fprMise)
 					if err != nil {
 						return err
 					}
-					return repoRPM(c, "mise", "mise", "https://mise.jdx.dev/rpm", chave)
+					return repo.RepoRPM(c, "mise", "mise", "https://mise.jdx.dev/rpm", chave)
 				},
 				func() error { return install(c, "mise") },
 				func() error { return c.AsUser(scriptMise) },
@@ -746,7 +747,7 @@ var claudeCode = Module{
 		return instalarClaudeCode(c, func() error {
 			return step(
 				func() error {
-					return instalarChaveAPT(c, "https://downloads.claude.ai/keys/claude-code.asc", "/etc/apt/keyrings/claude-code.asc", fprClaudeCode)
+					return repo.InstalarChaveAPT(c, "https://downloads.claude.ai/keys/claude-code.asc", "/etc/apt/keyrings/claude-code.asc", fprClaudeCode)
 				},
 				func() error {
 					return c.WriteFile("/etc/apt/sources.list.d/claude-code.list",
@@ -777,11 +778,11 @@ var claudeCode = Module{
 			return instalarClaudeCode(c, func() error {
 				return step(
 					func() error {
-						chave, err := instalarChaveRPM(c, "https://downloads.claude.ai/keys/claude-code.asc", "claude-code.asc", fprClaudeCode)
+						chave, err := repo.InstalarChaveRPM(c, "https://downloads.claude.ai/keys/claude-code.asc", "claude-code.asc", fprClaudeCode)
 						if err != nil {
 							return err
 						}
-						return repoRPM(c, "claude-code", "Claude Code", "https://downloads.claude.ai/claude-code/rpm/stable", chave)
+						return repo.RepoRPM(c, "claude-code", "Claude Code", "https://downloads.claude.ai/claude-code/rpm/stable", chave)
 					},
 					func() error { return install(c, "claude-code") },
 				)

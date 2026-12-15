@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
 )
 
 // instalarTailscalePacote configura o repositório oficial do Tailscale
@@ -17,7 +19,7 @@ func instalarTailscalePacote(c *Ctx) error {
 	codename := c.Sys.Codename
 	return step(
 		func() error {
-			err := instalarChaveAPT(c, base+"/"+codename+".noarmor.gpg", keyring, fprTailscale)
+			err := repo.InstalarChaveAPT(c, base+"/"+codename+".noarmor.gpg", keyring, fprTailscale)
 			if err != nil {
 				return errorf("repositório do Tailscale indisponível para o Ubuntu %s: %w", codename, err)
 			}
@@ -73,11 +75,11 @@ func instalarTailscaleRPM(c *Ctx) error {
 // configurarRepoTailscaleRPM grava o repositório RPM oficial, com a mesma
 // chave do Ubuntu (conferida antes) e os metadados assinados.
 func configurarRepoTailscaleRPM(c *Ctx) error {
-	chave, err := instalarChaveRPM(c, "https://pkgs.tailscale.com/stable/fedora/repo.gpg", "tailscale.gpg", fprTailscale)
+	chave, err := repo.InstalarChaveRPM(c, "https://pkgs.tailscale.com/stable/fedora/repo.gpg", "tailscale.gpg", fprTailscale)
 	if err != nil {
 		return errorf("repositório do Tailscale indisponível: %w", err)
 	}
-	return repoRPM(c, "tailscale", "Tailscale stable", "https://pkgs.tailscale.com/stable/fedora/$basearch", chave, "repo_gpgcheck=1")
+	return repo.RepoRPM(c, "tailscale", "Tailscale stable", "https://pkgs.tailscale.com/stable/fedora/$basearch", chave, "repo_gpgcheck=1")
 }
 
 func instalarTailscale(c *Ctx, pacote, flathub func(*Ctx) error) error {

@@ -1,5 +1,7 @@
 package modules
 
+import "github.com/vinicgobbi/post-install/internal/comum/repo"
+
 // Código de terceiros e dos repositórios pessoais que este programa executa
 // fica fixado numa versão conhecida: uma conta comprometida ou um push errado
 // na branch principal não chega sozinho às próximas instalações. Para
@@ -18,7 +20,7 @@ const (
 	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
 	spicesAppletsCommit = "099ad17cffe2891d2c9b81e92055e17311f880a1"
 
-	// PKGBUILDs do AUR (CachyOS), compilados pelo makepkg (veja instalarAUR).
+	// PKGBUILDs do AUR (CachyOS), compilados pelo makepkg (veja repo.InstalarAUR).
 	aurGoogleChromeRepo          = "https://aur.archlinux.org/google-chrome.git"
 	aurGoogleChromeCommit        = "43e5959787a0282ed0cf9eaba5f4338aca029902"
 	aurVisualStudioCodeBinRepo   = "https://aur.archlinux.org/visual-studio-code-bin.git"
@@ -33,17 +35,10 @@ const (
 
 // pinsAUR liga cada pacote do AUR usado ao repositório e ao commit fixado do
 // PKGBUILD dele.
-var pinsAUR = map[string]struct{ repo, commit string }{
-	"google-chrome":          {aurGoogleChromeRepo, aurGoogleChromeCommit},
-	"visual-studio-code-bin": {aurVisualStudioCodeBinRepo, aurVisualStudioCodeBinCommit},
-	"msodbcsql":              {aurMsodbcsqlRepo, aurMsodbcsqlCommit},
-	"mssql-tools":            {aurMssqlToolsRepo, aurMssqlToolsCommit},
-	"php-sqlsrv":             {aurPhpSqlsrvRepo, aurPhpSqlsrvCommit},
-}
-
-// clonarFixado devolve as linhas de shell que clonam repo em dir (expressão
-// de shell, ex.: "$dir/x") e posicionam no commit ref.
-func clonarFixado(repo, ref, dir string) string {
-	return "git clone --quiet " + shQuote(repo) + " " + dir + "\n" +
-		"git -C " + dir + " -c advice.detachedHead=false checkout --quiet " + shQuote(ref) + "\n"
+var pinsAUR = map[string]repo.Pin{
+	"google-chrome":          {Repo: aurGoogleChromeRepo, Commit: aurGoogleChromeCommit},
+	"visual-studio-code-bin": {Repo: aurVisualStudioCodeBinRepo, Commit: aurVisualStudioCodeBinCommit},
+	"msodbcsql":              {Repo: aurMsodbcsqlRepo, Commit: aurMsodbcsqlCommit},
+	"mssql-tools":            {Repo: aurMssqlToolsRepo, Commit: aurMssqlToolsCommit},
+	"php-sqlsrv":             {Repo: aurPhpSqlsrvRepo, Commit: aurPhpSqlsrvCommit},
 }
