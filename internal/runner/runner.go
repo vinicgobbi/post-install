@@ -401,11 +401,18 @@ func (r *Runner) Remove(path string) error {
 	return os.Remove(path)
 }
 
+// maxCopia limita o que CopiarArquivo copia: nada legítimo (um pacote, uma
+// imagem) chega perto, e um /dev/zero no lugar da origem não enche o disco.
+const maxCopia = 4 << 30
+
 // CopiarArquivo copia, como root, um arquivo que pode estar numa pasta do
 // usuário (um pacote que ele compilou, um papel de parede) para um destino
-// novo. A origem é aberta sem seguir links e precisa ser um arquivo comum:
-// trocá-la por um link (ex.: para o /etc/shadow) não faz o root copiar outra
-// coisa. O destino é criado do zero (O_EXCL), também sem seguir links.
+// novo. Rodando como root, a origem é lida por um processo do usuário alvo
+// (su ... cat): o root só grava o que o próprio usuário conseguiria ler, e
+// trocar a origem, ou uma pasta do caminho, por um link para o /etc/shadow
+// não o faz copiar o arquivo. Sem root, não há privilégio a mais e a origem
+// é aberta direto, sem seguir links. Em qualquer caso, a origem precisa ser
+// um arquivo comum. O destino é criado do zero (O_EXCL), sem seguir links.
 func (r *Runner) CopiarArquivo(origem, destino string, perm os.FileMode) error {
 	if r.Box != "" {
 		return r.naoNaBox("CopiarArquivo", origem)
@@ -414,32 +421,88 @@ func (r *Runner) CopiarArquivo(origem, destino string, perm os.FileMode) error {
 		r.Log.Infof("[dry-run] copiar %s -> %s", origem, destino)
 		return nil
 	}
-	in, err := os.OpenFile(origem, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	in, esperar, err := r.abrirOrigem(origem)
 	if err != nil {
-		return fmt.Errorf("abrindo %s: %w", origem, err)
+		return err
 	}
 	defer in.Close()
-	info, err := in.Stat()
-	if err != nil {
-		return err
-	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("%s não é um arquivo comum", origem)
-	}
 	out, err := os.OpenFile(destino, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, perm)
 	if err != nil {
+		in.Close()
+		_ = esperar()
 		return err
 	}
-	if _, err := io.Copy(out, in); err != nil {
+	falhar := func(err error) error {
 		out.Close()
 		os.Remove(destino)
+		in.Close() // o cat recebe SIGPIPE e termina
+		_ = esperar()
 		return err
+	}
+	n, err := io.CopyN(out, in, maxCopia+1)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return falhar(err)
+	}
+	if n > maxCopia {
+		return falhar(fmt.Errorf("%s passa de %d bytes", origem, int64(maxCopia)))
+	}
+	if err := esperar(); err != nil {
+		return falhar(fmt.Errorf("lendo %s como %s: %w", origem, r.User, err))
 	}
 	if err := out.Close(); err != nil {
 		os.Remove(destino)
 		return err
 	}
 	return os.Chmod(destino, perm)
+}
+
+// abrirOrigem abre a origem de CopiarArquivo (veja lá) e devolve, além do
+// leitor, a função que espera o processo do usuário e diz se a leitura deu
+// certo.
+func (r *Runner) abrirOrigem(origem string) (io.ReadCloser, func() error, error) {
+	if os.Geteuid() != 0 {
+		in, err := os.OpenFile(origem, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			return nil, nil, fmt.Errorf("abrindo %s: %w", origem, err)
+		}
+		info, err := in.Stat()
+		if err != nil {
+			in.Close()
+			return nil, nil, err
+		}
+		if !info.Mode().IsRegular() {
+			in.Close()
+			return nil, nil, fmt.Errorf("%s não é um arquivo comum", origem)
+		}
+		return in, func() error { return nil }, nil
+	}
+	if r.User == "" {
+		return nil, nil, errors.New("usuário alvo não definido")
+	}
+	// O teste de arquivo comum e a leitura são do usuário: o máximo que ele
+	// consegue trocando a origem no meio é a cópia de algo que ele já lê.
+	q := "'" + strings.ReplaceAll(origem, "'", `'\''`) + "'"
+	script := "[ -f " + q + " ] || { echo " + q + "' não é um arquivo comum' >&2; exit 1; }\nexec cat -- " + q
+	cmd := r.command(nil, "su", r.suArgs(script)...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, nil, err
+	}
+	esperar := func() error {
+		if err := cmd.Wait(); err != nil {
+			if msg := strings.TrimSpace(stderr.String()); msg != "" {
+				return fmt.Errorf("%w: %s", err, msg)
+			}
+			return err
+		}
+		return nil
+	}
+	return out, esperar, nil
 }
 
 func (r *Runner) AppendFile(path, content string) error {
