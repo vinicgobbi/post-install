@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/config"
 )
@@ -173,7 +174,7 @@ func instalarSolaar(c *Ctx) error {
 }
 
 func instalarSolaarFlatpak(c *Ctx) error {
-	if err := step(func() error { return garantirFlathub(c) }, func() error { return flatpakInstall(c, "io.github.pwr_solaar.solaar") }); err != nil {
+	if err := step(func() error { return garantirFlathub(c) }, func() error { return flatpak.Instalar(c, "io.github.pwr_solaar.solaar") }); err != nil {
 		return err
 	}
 	c.Log.Successf("Solaar instalado via Flatpak.")
@@ -249,7 +250,7 @@ var flatpaks = Module{
 		}
 		if err := step(
 			func() error { return install(c, append([]string{"flatpak"}, loja...)...) },
-			func() error { return ensureFlathub(c) }, func() error { return flatpakInstall(c, config.Flatpaks...) }); err != nil {
+			func() error { return flatpak.Flathub(c) }, func() error { return flatpak.Instalar(c, config.Flatpaks...) }); err != nil {
 			return err
 		}
 		c.Log.Successf("Aplicativos Flatpak instalados.")
@@ -268,8 +269,8 @@ var flatpaks = Module{
 			c.Log.Infof("Configurando Flatpak e instalando apps...")
 			if err := step(
 				func() error { return garantir(c, "flatpak", "flatpak") },
-				func() error { return ensureFlathubFedora(c) },
-				func() error { return flatpakInstall(c, config.Flatpaks...) },
+				func() error { return flatpak.FlathubCompleto(c) },
+				func() error { return flatpak.Instalar(c, config.Flatpaks...) },
 			); err != nil {
 				return err
 			}
@@ -299,8 +300,8 @@ func instalarListaFlathub(c *Ctx, apps []string) error {
 	c.Log.Infof("Configurando Flatpak e instalando apps...")
 	if err := step(
 		func() error { return garantir(c, "flatpak", "flatpak") },
-		func() error { return ensureFlathub(c) },
-		func() error { return flatpakInstall(c, apps...) },
+		func() error { return flatpak.Flathub(c) },
+		func() error { return flatpak.Instalar(c, apps...) },
 	); err != nil {
 		return err
 	}
@@ -317,8 +318,8 @@ var flatpaksJogos = Module{
 		c.Log.Infof("Instalando Flatpaks de jogos...")
 		if err := step(
 			func() error { return garantir(c, "flatpak", "flatpak") },
-			func() error { return ensureFlathub(c) },
-			func() error { return flatpakInstall(c, config.FlatpaksJogos...) },
+			func() error { return flatpak.Flathub(c) },
+			func() error { return flatpak.Instalar(c, config.FlatpaksJogos...) },
 		); err != nil {
 			return err
 		}
@@ -331,8 +332,8 @@ var flatpaksJogos = Module{
 			c.Log.Infof("Instalando Flatpaks de jogos...")
 			if err := step(
 				func() error { return garantir(c, "flatpak", "flatpak") },
-				func() error { return ensureFlathubFedora(c) },
-				func() error { return flatpakInstall(c, config.FlatpaksJogos...) },
+				func() error { return flatpak.FlathubCompleto(c) },
+				func() error { return flatpak.Instalar(c, config.FlatpaksJogos...) },
 			); err != nil {
 				return err
 			}

@@ -6,7 +6,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -144,7 +146,7 @@ ln -sfn "$proj" "$box_home/$(basename "$proj")"
 `
 
 func criarBoxDev(c *Ctx) error {
-	home, err := userHome(c)
+	home, err := usuario.Home(c)
 	if err != nil {
 		return err
 	}
@@ -181,7 +183,7 @@ func temBox(c *Ctx) bool {
 // não tem essa pasta no PATH, como o gerenciador de arquivos).
 func exportarVSCode(c *Ctx) error {
 	h := c.NoHost()
-	home, err := userHome(h)
+	home, err := usuario.Home(h)
 	if err != nil {
 		return err
 	}
@@ -256,7 +258,7 @@ func instalarVirtManagerSilverblue(c *Ctx) error {
 		func() error { return addUserToGroup(c, "libvirt") },
 		func() error { return addUserToGroup(c, "kvm") },
 		func() error { return garantirFlathub(c) },
-		func() error { return flatpakInstall(c, "org.virt_manager.virt-manager") },
+		func() error { return flatpak.Instalar(c, "org.virt_manager.virt-manager") },
 	)
 	if err != nil {
 		return err
@@ -268,7 +270,7 @@ func instalarVirtManagerSilverblue(c *Ctx) error {
 // instalarFlatpaks instala apps do Flathub no lugar dos pacotes nativos.
 func instalarFlatpaks(c *Ctx, nome string, apps ...string) error {
 	c.Log.Infof("Instalando pelo Flatpak: %s...", nome)
-	if err := step(func() error { return garantirFlathub(c) }, func() error { return flatpakInstall(c, apps...) }); err != nil {
+	if err := step(func() error { return garantirFlathub(c) }, func() error { return flatpak.Instalar(c, apps...) }); err != nil {
 		return err
 	}
 	c.Log.Successf("Instalado pelo Flatpak: %s.", nome)

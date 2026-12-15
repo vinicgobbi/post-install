@@ -11,10 +11,9 @@ package modules
 import (
 	"fmt"
 	"io/fs"
-	"path/filepath"
 	"slices"
-	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -119,31 +118,6 @@ func Disponiveis(sys *sysinfo.Info) []Module {
 		}
 	}
 	return out
-}
-
-// dirBackupUsuario é onde ficam, no home do usuário alvo, as cópias da
-// configuração dele que a execução substitui (dumps do dconf, arquivos do
-// Plasma). Expandido pelo shell do c.AsUser.
-func dirBackupUsuario() string {
-	return `"$HOME/.local/share/post-install/backups/` + runner.Marca + `"`
-}
-
-// backupDconf devolve o trecho de script (para c.AsUser, com set -e) que
-// guarda o dump de um caminho do dconf antes de ele ser alterado. Só a
-// primeira cópia da execução fica, que é a do estado original. Para
-// restaurar: dconf reset -f <caminho> e dconf load <caminho> < <arquivo>.
-func backupDconf(caminho string) string {
-	nome := strings.Trim(strings.ReplaceAll(caminho, "/", "_"), "_") + ".dconf"
-	d := dirBackupUsuario()
-	return "mkdir -p " + d + "\n" +
-		"[ -e " + d + "/" + nome + " ] || dconf dump " + shQuote(caminho) + " > " + d + "/" + nome + "\n"
-}
-
-// backupArquivoUsuario é backupDconf para um arquivo do usuário (se existir).
-func backupArquivoUsuario(arquivo string) string {
-	d := dirBackupUsuario()
-	destino := d + "/" + filepath.Base(arquivo)
-	return "if [ -f " + shQuote(arquivo) + " ] && [ ! -e " + destino + " ]; then mkdir -p " + d + " && cp -p " + shQuote(arquivo) + " " + destino + "; fi\n"
 }
 
 // All devolve todos os módulos, na ordem de execução (agrupados por Grupo).
@@ -303,32 +277,13 @@ const (
 	fprClaudeCode = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
 )
 
-func ensureFlathub(c *Ctx) error {
-	return c.Run("flatpak", "remote-add", "--if-not-exists", "flathub", "https://flathub.org/repo/flathub.flatpakrepo")
-}
-
-// ensureFlathubFedora: o Fedora pode trazer o Flathub já cadastrado, mas
-// desativado ou filtrado (só alguns apps); o remote-modify o deixa completo.
-func ensureFlathubFedora(c *Ctx) error {
-	return step(func() error { return ensureFlathub(c) }, func() error {
-		return c.Run("flatpak", "remote-modify", "--enable", "--no-filter", "flathub")
-	})
-}
-
 // garantirFlathub cadastra o Flathub (no Fedora, também o ativa e tira o
 // filtro).
 func garantirFlathub(c *Ctx) error {
 	if ehFedora(c) {
-		return ensureFlathubFedora(c)
+		return flatpak.FlathubCompleto(c)
 	}
-	return ensureFlathub(c)
-}
-
-func flatpakInstall(c *Ctx, apps ...string) error {
-	if len(apps) == 0 {
-		return nil
-	}
-	return c.Run("flatpak", append([]string{"install", "-y", "flathub"}, apps...)...)
+	return flatpak.Flathub(c)
 }
 
 // addUserToGroup adiciona o usuário alvo a um grupo, se o grupo existir.

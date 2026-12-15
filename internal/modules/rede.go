@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 )
 
@@ -40,17 +41,17 @@ var tailscale = Module{
 	Title: "Tailscale + Trayscale",
 	Desc:  "Tailscale (VPN mesh, pelo repositório oficial) e o cliente gráfico Trayscale via Flatpak",
 	Run: func(c *Ctx) error {
-		return instalarTailscale(c, instalarTailscalePacote, ensureFlathub)
+		return instalarTailscale(c, instalarTailscalePacote, flatpak.Flathub)
 	},
 	Arch: &Variante{
 		Desc: "Tailscale (VPN mesh, pelo pacote dos repositórios oficiais) e o cliente gráfico Trayscale via Flatpak",
 		Run: func(c *Ctx) error {
-			return instalarTailscale(c, func(c *Ctx) error { return install(c, "tailscale") }, ensureFlathub)
+			return instalarTailscale(c, func(c *Ctx) error { return install(c, "tailscale") }, flatpak.Flathub)
 		},
 	},
 	Fedora: &Variante{
 		Run: func(c *Ctx) error {
-			return instalarTailscale(c, instalarTailscaleRPM, ensureFlathubFedora)
+			return instalarTailscale(c, instalarTailscaleRPM, flatpak.FlathubCompleto)
 		},
 	},
 	// O daemon fica no host: o pacote entra pelas camadas, com o mesmo
@@ -59,7 +60,7 @@ var tailscale = Module{
 		Camadas:         []string{"tailscale"},
 		PrepararCamadas: configurarRepoTailscaleRPM,
 		Run: func(c *Ctx) error {
-			return instalarTailscale(c, func(c *Ctx) error { return install(c, "tailscale") }, ensureFlathubFedora)
+			return instalarTailscale(c, func(c *Ctx) error { return install(c, "tailscale") }, flatpak.FlathubCompleto)
 		},
 	},
 }
@@ -88,7 +89,7 @@ func instalarTailscale(c *Ctx, pacote, flathub func(*Ctx) error) error {
 		func() error { return pacote(c) },
 		func() error { return c.Run("systemctl", "enable", "--now", "tailscaled") },
 		func() error { return flathub(c) },
-		func() error { return flatpakInstall(c, "dev.deedles.Trayscale") },
+		func() error { return flatpak.Instalar(c, "dev.deedles.Trayscale") },
 		func() error { return c.Run("tailscale", "set", "--operator="+c.User) },
 	)
 	if err != nil {

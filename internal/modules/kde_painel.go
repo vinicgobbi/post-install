@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 )
 
 // No KDE, o módulo apps_gnome deixa os painéis do Plasma exatamente como os
@@ -70,7 +72,7 @@ func aplicarPainelKDE(c *Ctx) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	home, err := userHome(c)
+	home, err := usuario.Home(c)
 	if err != nil {
 		return err
 	}
@@ -96,8 +98,8 @@ func aplicarPainelKDE(c *Ctx) error {
 	c.Log.Infof("%d painéis no modelo (um por monitor).", n)
 
 	script := "set -e\nmkdir -p " + shQuote(cfg) + "\n" +
-		backupArquivoUsuario(filepath.Join(cfg, arquivoApplets)) +
-		backupArquivoUsuario(filepath.Join(cfg, arquivoPlasmashell)) +
+		usuario.BackupArquivo(filepath.Join(cfg, arquivoApplets)) +
+		usuario.BackupArquivo(filepath.Join(cfg, arquivoPlasmashell)) +
 		"cat > " + shQuote(filepath.Join(cfg, arquivoApplets)) + " <<'POST_INSTALL_PAINEL'\n" + applets + "POST_INSTALL_PAINEL\n" +
 		"cat > " + shQuote(filepath.Join(cfg, arquivoPlasmashell)) + " <<'POST_INSTALL_PAINEL'\n" + views + "POST_INSTALL_PAINEL\n"
 	// Volta o plasmashell mesmo se a gravação falhar.

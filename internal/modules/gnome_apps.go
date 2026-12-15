@@ -1,8 +1,6 @@
 package modules
 
 import (
-	"bufio"
-	"bytes"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -11,6 +9,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/gvariant"
+	"github.com/vinicgobbi/post-install/internal/comum/menu"
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -24,41 +25,41 @@ var appsGnome = Module{
 			c.Log.Warnf("GNOME Shell não instalado: pulando favoritos e pastas.")
 			return nil
 		}
-		home, err := userHome(c)
+		home, err := usuario.Home(c)
 		if err != nil {
 			return err
 		}
-		apps := appsInstalados(c, dirsAplicativos(home), desktopsAtuais(c))
+		apps := menu.Instalados(c, menu.Dirs(home), desktopsAtuais(c))
 		c.Log.Infof("%d apps visíveis no menu.", len(apps))
 
 		var script strings.Builder
 		script.WriteString("set -e\n")
-		script.WriteString(backupDconf("/org/gnome/shell/"))
-		script.WriteString(backupDconf("/org/gnome/desktop/app-folders/"))
+		script.WriteString(usuario.BackupDconf("/org/gnome/shell/"))
+		script.WriteString(usuario.BackupDconf("/org/gnome/desktop/app-folders/"))
 
-		if favs, err := lerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt")); errors.Is(err, os.ErrNotExist) {
+		if favs, err := menu.LerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt")); errors.Is(err, os.ErrNotExist) {
 			c.Log.Warnf("GNOME/favoritos.txt não encontrado: mantendo os favoritos atuais.")
 		} else if err != nil {
 			return err
 		} else {
-			escolhidos := escolherFavoritos(favs, apps)
+			escolhidos := menu.EscolherFavoritos(favs, apps)
 			c.Log.Infof("Favoritos: %s", strings.Join(escolhidos, ", "))
-			script.WriteString("gsettings set org.gnome.shell favorite-apps " + shQuote(strv(escolhidos)) + "\n")
+			script.WriteString("gsettings set org.gnome.shell favorite-apps " + shQuote(gvariant.Strv(escolhidos)) + "\n")
 		}
 
-		pastas, err := lerPastas(c, filepath.Join(c.GNOMEDir, "pastas.txt"))
+		pastas, err := menu.LerPastas(c, filepath.Join(c.GNOMEDir, "pastas.txt"))
 		if errors.Is(err, os.ErrNotExist) {
 			c.Log.Warnf("GNOME/pastas.txt não encontrado: mantendo as pastas atuais.")
 		} else if err != nil {
 			return err
 		} else {
-			org := organizarPastas(pastas, apps)
+			org := menu.Organizar(pastas, apps)
 			for i, p := range pastas {
-				if n := len(org[i].membros); n > 0 {
+				if n := len(org[i].Membros); n > 0 {
 					c.Log.Infof("Pasta %s: %d apps", p.Nome, n)
 				}
 			}
-			if soltos := appsSoltos(org, apps); len(soltos) > 0 {
+			if soltos := menu.Soltos(org, apps); len(soltos) > 0 {
 				c.Log.Infof("Fora das pastas (sem categoria conhecida): %s", strings.Join(soltos, ", "))
 			}
 			// Do zero: apaga as pastas atuais (inclusive as da distro, como
@@ -106,12 +107,12 @@ const pastaProgramacao = "Development"
 // do menu do Cinnamon ficam com os apps de programação, em ordem alfabética,
 // e a barra de tarefas do painel, com os apps de GNOME/favoritos.txt.
 func aplicarFavoritosCinnamon(c *Ctx) error {
-	home, err := userHome(c)
+	home, err := usuario.Home(c)
 	if err != nil {
 		return err
 	}
-	dirs := dirsAplicativos(home)
-	apps := appsInstalados(c, dirs, desktopsAtuais(c))
+	dirs := menu.Dirs(home)
+	apps := menu.Instalados(c, dirs, desktopsAtuais(c))
 	c.Log.Infof("%d apps visíveis no menu.", len(apps))
 	if err := favoritosMenuCinnamon(c, dirs, apps); err != nil {
 		return err
@@ -123,7 +124,7 @@ func aplicarFavoritosCinnamon(c *Ctx) error {
 // ficariam na pasta de programação (pelas mesmas regras de GNOME/pastas.txt),
 // em ordem alfabética do nome exibido.
 func favoritosMenuCinnamon(c *Ctx, dirs []string, apps map[string][]string) error {
-	pastas, err := lerPastas(c, filepath.Join(c.GNOMEDir, "pastas.txt"))
+	pastas, err := menu.LerPastas(c, filepath.Join(c.GNOMEDir, "pastas.txt"))
 	if errors.Is(err, os.ErrNotExist) {
 		c.Log.Warnf("GNOME/pastas.txt não encontrado: mantendo os favoritos atuais do menu.")
 		return nil
@@ -131,12 +132,12 @@ func favoritosMenuCinnamon(c *Ctx, dirs []string, apps map[string][]string) erro
 	if err != nil {
 		return err
 	}
-	i := slices.IndexFunc(pastas, func(p pasta) bool { return p.Nome == pastaProgramacao })
+	i := slices.IndexFunc(pastas, func(p menu.Pasta) bool { return p.Nome == pastaProgramacao })
 	if i < 0 {
 		c.Log.Warnf("Pasta [%s] não encontrada em GNOME/pastas.txt: mantendo os favoritos atuais do menu.", pastaProgramacao)
 		return nil
 	}
-	escolhidos := ordenarPorNome(c, dirs, organizarPastas(pastas, apps)[i].membros)
+	escolhidos := menu.OrdenarPorNome(c, dirs, menu.Organizar(pastas, apps)[i].Membros)
 	if len(escolhidos) == 0 {
 		c.Log.Warnf("Nenhum app de programação instalado: mantendo os favoritos atuais do menu.")
 		return nil
@@ -146,7 +147,7 @@ func favoritosMenuCinnamon(c *Ctx, dirs []string, apps map[string][]string) erro
 	for i, id := range escolhidos {
 		ids[i] = idCinnamon(c, dirs, id)
 	}
-	if err := c.AsUser("gsettings set org.cinnamon favorite-apps " + shQuote(strv(ids))); err != nil {
+	if err := c.AsUser("gsettings set org.cinnamon favorite-apps " + shQuote(gvariant.Strv(ids))); err != nil {
 		return err
 	}
 	c.Log.Successf("Favoritos do menu de apps aplicados.")
@@ -155,7 +156,7 @@ func favoritosMenuCinnamon(c *Ctx, dirs []string, apps map[string][]string) erro
 
 // fixarBarraCinnamon fixa na barra de tarefas os apps de GNOME/favoritos.txt.
 func fixarBarraCinnamon(c *Ctx, home string, dirs []string, apps map[string][]string) error {
-	favs, err := lerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt"))
+	favs, err := menu.LerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt"))
 	if errors.Is(err, os.ErrNotExist) {
 		c.Log.Warnf("GNOME/favoritos.txt não encontrado: mantendo os apps fixados na barra de tarefas.")
 		return nil
@@ -168,7 +169,7 @@ func fixarBarraCinnamon(c *Ctx, home string, dirs []string, apps map[string][]st
 		c.Log.Warnf("Barra de tarefas do Cinnamon (%s) ainda não configurada: entre uma vez na sessão do Cinnamon e rode de novo para fixar os apps nela.", appletBarraCinnamon)
 		return nil
 	}
-	escolhidos := escolherFavoritos(favs, apps)
+	escolhidos := menu.EscolherFavoritos(favs, apps)
 	c.Log.Infof("Fixados na barra: %s", strings.Join(escolhidos, ", "))
 	fixados := make([]string, len(escolhidos))
 	for i, id := range escolhidos {
@@ -179,52 +180,6 @@ func fixarBarraCinnamon(c *Ctx, home string, dirs []string, apps map[string][]st
 	}
 	c.Log.Successf("Apps fixados na barra de tarefas.")
 	return nil
-}
-
-// ordenarPorNome ordena os IDs pelo nome que o menu mostra (Name do
-// .desktop), sem diferenciar maiúsculas; o ID desempata.
-func ordenarPorNome(a arquivos, dirs, ids []string) []string {
-	nome := map[string]string{}
-	for _, id := range ids {
-		nome[id] = strings.ToLower(nomeDesktop(a, dirs, id))
-	}
-	out := slices.Clone(ids)
-	slices.SortFunc(out, func(x, y string) int {
-		if c := strings.Compare(nome[x], nome[y]); c != 0 {
-			return c
-		}
-		return strings.Compare(x, y)
-	})
-	return out
-}
-
-// nomeDesktop devolve o Name do .desktop de maior prioridade do app (ou o
-// próprio ID, se não achar).
-func nomeDesktop(a arquivos, dirs []string, id string) string {
-	for _, d := range dirs {
-		data, err := a.ReadFile(filepath.Join(d, id))
-		if err != nil {
-			continue
-		}
-		dentro := false
-		sc := bufio.NewScanner(bytes.NewReader(data))
-		sc.Buffer(make([]byte, 64*1024), 1024*1024)
-		for sc.Scan() {
-			linha := strings.TrimSpace(sc.Text())
-			if strings.HasPrefix(linha, "[") {
-				if dentro {
-					break
-				}
-				dentro = linha == "[Desktop Entry]"
-				continue
-			}
-			if v, ok := strings.CutPrefix(linha, "Name="); ok && dentro {
-				return strings.TrimSpace(v)
-			}
-		}
-		break
-	}
-	return id
 }
 
 // configsBarraCinnamon devolve os arquivos de configuração das instâncias da
@@ -294,105 +249,7 @@ func scriptFixarBarraCinnamon(configs, fixados []string) string {
 
 // ---- Configuração ----
 
-// pasta é uma seção de GNOME/pastas.txt.
-type pasta struct {
-	Nome       string
-	Diretorio  string // .directory com o nome traduzido (opcional)
-	Categorias []string
-	Apps       []string // IDs de .desktop colocados na pasta à força
-}
-
-// lerPastas lê as seções "[Nome]" com "diretorio = X.directory",
-// "categorias = A B" e "apps = x y", na ordem do arquivo (que é a
-// prioridade).
-func lerPastas(a arquivos, path string) ([]pasta, error) {
-	data, err := a.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	var out []pasta
-	sc := bufio.NewScanner(bytes.NewReader(data))
-	for sc.Scan() {
-		linha := strings.TrimSpace(sc.Text())
-		if linha == "" || strings.HasPrefix(linha, "#") {
-			continue
-		}
-		if nome, ok := strings.CutPrefix(linha, "["); ok {
-			out = append(out, pasta{Nome: strings.TrimSpace(strings.TrimSuffix(nome, "]"))})
-			continue
-		}
-		k, v, ok := strings.Cut(linha, "=")
-		if !ok || len(out) == 0 {
-			return nil, errorf("%s: linha inválida: %q", filepath.Base(path), linha)
-		}
-		p := &out[len(out)-1]
-		switch strings.TrimSpace(k) {
-		case "diretorio":
-			p.Diretorio = strings.TrimSpace(v)
-		case "categorias":
-			p.Categorias = strings.Fields(v)
-		case "apps":
-			p.Apps = strings.Fields(v)
-		default:
-			return nil, errorf("%s: chave desconhecida %q em [%s]", filepath.Base(path), strings.TrimSpace(k), p.Nome)
-		}
-	}
-	return out, sc.Err()
-}
-
-// lerFavoritos lê um favorito por linha, com alternativas separadas por "|".
-func lerFavoritos(a arquivos, path string) ([][]string, error) {
-	data, err := a.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	var out [][]string
-	sc := bufio.NewScanner(bytes.NewReader(data))
-	for sc.Scan() {
-		linha := strings.TrimSpace(sc.Text())
-		if linha == "" || strings.HasPrefix(linha, "#") {
-			continue
-		}
-		var alts []string
-		for _, a := range strings.Split(linha, "|") {
-			if a = strings.TrimSpace(a); a != "" {
-				alts = append(alts, a)
-			}
-		}
-		out = append(out, alts)
-	}
-	return out, sc.Err()
-}
-
-// escolherFavoritos fica, de cada linha, com a primeira alternativa
-// instalada.
-func escolherFavoritos(favs [][]string, apps map[string][]string) []string {
-	var out []string
-	for _, alts := range favs {
-		for _, a := range alts {
-			if _, ok := apps[a]; ok && !slices.Contains(out, a) {
-				out = append(out, a)
-				break
-			}
-		}
-	}
-	return out
-}
-
 // ---- Apps instalados ----
-
-// dirsAplicativos são as pastas de .desktop, da maior para a menor
-// prioridade (a primeira ocorrência de um ID vale, como no GNOME).
-func dirsAplicativos(home string) []string {
-	return []string{
-		filepath.Join(home, ".local/share/applications"),
-		filepath.Join(home, ".local/share/flatpak/exports/share/applications"),
-		"/var/lib/flatpak/exports/share/applications",
-		"/usr/local/share/applications",
-		"/usr/share/applications",
-		"/var/lib/snapd/desktop/applications",
-	}
-}
 
 // desktopsAtuais são os nomes que o desktop usa em OnlyShowIn/NotShowIn (o
 // Ubuntu acrescenta "ubuntu", como em XDG_CURRENT_DESKTOP=ubuntu:GNOME, e o
@@ -407,179 +264,7 @@ func desktopsAtuais(c *Ctx) []string {
 	return []string{"GNOME"}
 }
 
-// appsInstalados devolve os apps visíveis no menu (ID do .desktop ->
-// categorias). O ID de um arquivo em subpasta segue a especificação:
-// applications/kde/foo.desktop -> kde-foo.desktop.
-func appsInstalados(a arquivos, dirs, desktops []string) map[string][]string {
-	vistos := map[string]bool{}
-	apps := map[string][]string{}
-	for _, dir := range dirs {
-		a.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".desktop") {
-				return nil
-			}
-			rel, err := filepath.Rel(dir, path)
-			if err != nil {
-				return nil
-			}
-			id := strings.ReplaceAll(rel, string(filepath.Separator), "-")
-			if vistos[id] {
-				return nil
-			}
-			vistos[id] = true
-			if cats, visivel := lerDesktop(a, path, desktops); visivel {
-				apps[id] = cats
-			}
-			return nil
-		})
-	}
-	return apps
-}
-
-// lerDesktop lê o grupo [Desktop Entry] e diz se o app aparece no menu do
-// GNOME (Type=Application, sem NoDisplay/Hidden, respeitando OnlyShowIn,
-// NotShowIn e TryExec), devolvendo as categorias.
-func lerDesktop(a arquivos, path string, desktops []string) (cats []string, visivel bool) {
-	data, err := a.ReadFile(path)
-	if err != nil {
-		return nil, false
-	}
-	kv := map[string]string{}
-	dentro := false
-	sc := bufio.NewScanner(bytes.NewReader(data))
-	sc.Buffer(make([]byte, 64*1024), 1024*1024)
-	for sc.Scan() {
-		linha := strings.TrimSpace(sc.Text())
-		if strings.HasPrefix(linha, "[") {
-			if dentro {
-				break
-			}
-			dentro = linha == "[Desktop Entry]"
-			continue
-		}
-		if !dentro || linha == "" || strings.HasPrefix(linha, "#") {
-			continue
-		}
-		if k, v, ok := strings.Cut(linha, "="); ok {
-			kv[strings.TrimSpace(k)] = strings.TrimSpace(v)
-		}
-	}
-	lista := func(k string) []string {
-		var out []string
-		for _, s := range strings.Split(kv[k], ";") {
-			if s = strings.TrimSpace(s); s != "" {
-				out = append(out, s)
-			}
-		}
-		return out
-	}
-	cruza := func(a, b []string) bool {
-		return slices.ContainsFunc(a, func(s string) bool { return slices.Contains(b, s) })
-	}
-	// O menu do Cinnamon também mostra os apps só do GNOME (o Terminal do
-	// Mint vem com OnlyShowIn=GNOME;Unity;), mas o NotShowIn=GNOME não o
-	// afeta.
-	mostraEm := desktops
-	if slices.Contains(desktops, "X-Cinnamon") {
-		mostraEm = append(slices.Clone(desktops), "GNOME")
-	}
-	switch {
-	case kv["Type"] != "Application", kv["NoDisplay"] == "true", kv["Hidden"] == "true":
-		return nil, false
-	case kv["OnlyShowIn"] != "" && !cruza(lista("OnlyShowIn"), mostraEm):
-		return nil, false
-	case cruza(lista("NotShowIn"), desktops):
-		return nil, false
-	case kv["TryExec"] != "" && !executavel(a, kv["TryExec"]):
-		return nil, false
-	}
-	return lista("Categories"), true
-}
-
-func executavel(a arquivos, prog string) bool {
-	if filepath.IsAbs(prog) {
-		info, err := a.Stat(prog)
-		return err == nil && info.Mode()&0o111 != 0
-	}
-	_, err := a.LookPath(prog)
-	return err == nil
-}
-
 // ---- Organização ----
-
-// organizacao é o resultado para uma pasta: os apps que ela vai mostrar
-// (membros), os que precisam ser listados explicitamente em "apps" (os
-// colocados à força, que não batem pelas categorias) e os que batem pelas
-// categorias mas ficaram em outra pasta ("excluded-apps").
-type organizacao struct {
-	membros, apps, excluidos []string
-}
-
-// organizarPastas decide uma única pasta para cada app instalado: a que o
-// lista em "apps" ou, senão, a primeira (na ordem do arquivo) cujas
-// categorias ele declare. Como o GNOME mostra um app em toda pasta cujas
-// categorias batam, os que ficaram em outra pasta entram no excluded-apps.
-func organizarPastas(pastas []pasta, apps map[string][]string) []organizacao {
-	org := make([]organizacao, len(pastas))
-	destino := map[string]int{}
-	ids := make([]string, 0, len(apps))
-	for id := range apps {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-
-	for _, id := range ids {
-		destino[id] = -1
-		for i, p := range pastas {
-			if slices.Contains(p.Apps, id) {
-				destino[id] = i
-				break
-			}
-		}
-		if destino[id] >= 0 {
-			continue
-		}
-		for i, p := range pastas {
-			if cruzaCategorias(p.Categorias, apps[id]) {
-				destino[id] = i
-				break
-			}
-		}
-	}
-
-	for _, id := range ids {
-		d := destino[id]
-		for i, p := range pastas {
-			bate := cruzaCategorias(p.Categorias, apps[id])
-			switch {
-			case i == d:
-				org[i].membros = append(org[i].membros, id)
-				if !bate {
-					org[i].apps = append(org[i].apps, id)
-				}
-			case bate:
-				org[i].excluidos = append(org[i].excluidos, id)
-			}
-		}
-	}
-	return org
-}
-
-func cruzaCategorias(a, b []string) bool {
-	return slices.ContainsFunc(a, func(s string) bool { return slices.Contains(b, s) })
-}
-
-// appsSoltos são os apps que não caíram em nenhuma pasta.
-func appsSoltos(org []organizacao, apps map[string][]string) []string {
-	var out []string
-	for id := range apps {
-		if !slices.ContainsFunc(org, func(o organizacao) bool { return slices.Contains(o.membros, id) }) {
-			out = append(out, id)
-		}
-	}
-	slices.Sort(out)
-	return out
-}
 
 var semAcento = strings.NewReplacer("á", "a", "à", "a", "â", "a", "ã", "a", "é", "e", "ê", "e",
 	"í", "i", "ó", "o", "ô", "o", "õ", "o", "ú", "u", "ü", "u", "ç", "c")
@@ -604,7 +289,7 @@ func gvStrv(items []string) string {
 	if len(items) == 0 {
 		return "@as []"
 	}
-	return strv(items)
+	return gvariant.Strv(items)
 }
 
 // diretorioExiste diz se um arquivo .directory está instalado (o GNOME
@@ -624,7 +309,7 @@ func diretorioExiste(a arquivos, nome string) bool {
 // Com o .directory da pasta instalado, o nome é o dele (translate=true: o
 // GNOME mostra a tradução do idioma do sistema); sem ele, o nome fixo — sem
 // o arquivo, o GNOME mostraria "X.directory" literalmente.
-func dconfPastas(pastas []pasta, org []organizacao, existe func(string) bool) string {
+func dconfPastas(pastas []menu.Pasta, org []menu.Organizacao, existe func(string) bool) string {
 	ids := make([]string, len(pastas))
 	for i, p := range pastas {
 		ids[i] = idPasta(p.Nome)
@@ -634,13 +319,13 @@ func dconfPastas(pastas []pasta, org []organizacao, existe func(string) bool) st
 	for i, p := range pastas {
 		b.WriteString("\n[folders/" + ids[i] + "]\n")
 		if p.Diretorio != "" && existe(p.Diretorio) {
-			b.WriteString("name=" + gvString(p.Diretorio) + "\ntranslate=true\n")
+			b.WriteString("name=" + gvariant.String(p.Diretorio) + "\ntranslate=true\n")
 		} else {
-			b.WriteString("name=" + gvString(p.Nome) + "\ntranslate=false\n")
+			b.WriteString("name=" + gvariant.String(p.Nome) + "\ntranslate=false\n")
 		}
 		b.WriteString("categories=" + gvStrv(p.Categorias) + "\n")
-		b.WriteString("apps=" + gvStrv(org[i].apps) + "\n")
-		b.WriteString("excluded-apps=" + gvStrv(org[i].excluidos) + "\n")
+		b.WriteString("apps=" + gvStrv(org[i].Apps) + "\n")
+		b.WriteString("excluded-apps=" + gvStrv(org[i].Excluidos) + "\n")
 	}
 	return b.String()
 }

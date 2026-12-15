@@ -2,6 +2,9 @@ package modules
 
 import (
 	"path/filepath"
+
+	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 )
 
 const gradiaFlatpak = "be.alexandervanhee.gradia"
@@ -53,7 +56,7 @@ func aplicarAtalhos(c *Ctx, arquivo, caminho, desktop string, garantirCaptura fu
 	if err := garantirCaptura(c); err != nil {
 		return err
 	}
-	if err := c.AsUser("set -e\n" + backupDconf(caminho) + "dconf load " + caminho + " < " + shQuote(conf)); err != nil {
+	if err := c.AsUser("set -e\n" + usuario.BackupDconf(caminho) + "dconf load " + caminho + " < " + shQuote(conf)); err != nil {
 		return err
 	}
 	c.Log.Successf("Atalhos do %s aplicados.", desktop)
@@ -61,22 +64,8 @@ func aplicarAtalhos(c *Ctx, arquivo, caminho, desktop string, garantirCaptura fu
 }
 
 // garantirGradia instala o Gradia, que os atalhos do GNOME chamam no Print.
-func garantirGradia(c *Ctx) error { return garantirFlatpak(c, gradiaFlatpak, "Gradia") }
-
-// garantirFlatpak instala um app chamado por atalho (ex.: o Gradia, que
-// substitui a captura nativa no Print) se ainda não estiver: ele precisa
-// existir mesmo quando o módulo de Flatpaks não foi marcado.
-func garantirFlatpak(c *Ctx, app, nome string) error {
-	if c.Exists("flatpak") && c.Probe("flatpak", "info", app) {
-		return nil
-	}
-	c.Log.Infof("%s não instalado: instalando via Flatpak para os atalhos...", nome)
-	if !c.Exists("flatpak") {
-		if err := install(c, "flatpak"); err != nil {
-			return err
-		}
-	}
-	return step(func() error { return garantirFlathub(c) }, func() error { return flatpakInstall(c, app) })
+func garantirGradia(c *Ctx) error {
+	return flatpak.Garantir(c, gradiaFlatpak, "Gradia", garantirFlathub)
 }
 
 // scriptAtalhosKDE grava os atalhos do Spectacle no kglobalshortcutsrc

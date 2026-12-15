@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 )
 
 var papelParede = Module{
@@ -58,7 +60,7 @@ func aplicarPapelParede(c *Ctx, aplicar func(destino string) string) error {
 		c.Log.Infof("Nenhum papel de parede escolhido: mantendo o atual.")
 		return nil
 	}
-	home, err := userHome(c)
+	home, err := usuario.Home(c)
 	if err != nil {
 		return err
 	}
@@ -110,7 +112,7 @@ const (
 // para ~plasmalogin/wallpapers (a home do greeter, que só ele lê) e grava a
 // URI em [Greeter][Wallpaper][org.kde.image][General] do plasmalogin.conf.
 func fundoPlasmaLogin(c *Ctx) error {
-	home, err := homeDe(c, usuarioPlasmaLogin)
+	home, err := usuario.HomeDe(c, usuarioPlasmaLogin)
 	if err != nil {
 		return err
 	}
@@ -216,24 +218,6 @@ func temaSDDM(c *Ctx) string {
 // uriArquivo é a URI file:// de um caminho, como o gsettings espera.
 func uriArquivo(caminho string) string {
 	return (&url.URL{Scheme: "file", Path: caminho}).String()
-}
-
-// userHome devolve a home do usuário alvo (via NSS, cobrindo contas de domínio).
-func userHome(c *Ctx) (string, error) {
-	return homeDe(c, c.User)
-}
-
-// homeDe devolve a home de um usuário (via NSS).
-func homeDe(c *Ctx, usuario string) (string, error) {
-	out, err := c.Output("getent", "passwd", usuario)
-	if err != nil {
-		return "", err
-	}
-	campos := strings.Split(strings.TrimSpace(out), ":")
-	if len(campos) < 6 || campos[5] == "" {
-		return "", errorf("não foi possível descobrir a home de %s", usuario)
-	}
-	return campos[5], nil
 }
 
 // ListWallpapers devolve as imagens da pasta de papéis de parede, em ordem

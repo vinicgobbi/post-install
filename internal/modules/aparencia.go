@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 )
 
@@ -126,7 +127,7 @@ func aplicarYaruAdwGtk3(c *Ctx) error {
 		func() error { return garantir(c, "flatpak", "flatpak") },
 		func() error { return garantirFlathub(c) },
 		func() error {
-			return flatpakInstall(c, "org.gtk.Gtk3theme.adw-gtk3", "org.gtk.Gtk3theme.adw-gtk3-dark")
+			return flatpak.Instalar(c, "org.gtk.Gtk3theme.adw-gtk3", "org.gtk.Gtk3theme.adw-gtk3-dark")
 		},
 		func() error { return c.AsUser(scriptIconesAdwGtk3) },
 	)

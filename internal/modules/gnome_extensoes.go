@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/vinicgobbi/post-install/internal/comum/gvariant"
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
@@ -96,10 +98,10 @@ var extensoesGnome = Module{
 		novasAtivas := mesclar(atuaisAtivas, instaladas, desativar)
 		novasDesativadas := mesclar(atuaisDesativadas, desativar, instaladas)
 
-		script := "set -e\n" + backupDconf("/org/gnome/shell/") +
+		script := "set -e\n" + usuario.BackupDconf("/org/gnome/shell/") +
 			"gsettings set org.gnome.shell disable-user-extensions false\n" +
-			"gsettings set org.gnome.shell enabled-extensions " + shQuote(strv(novasAtivas)) + "\n" +
-			"gsettings set org.gnome.shell disabled-extensions " + shQuote(strv(novasDesativadas)) + "\n"
+			"gsettings set org.gnome.shell enabled-extensions " + shQuote(gvariant.Strv(novasAtivas)) + "\n" +
+			"gsettings set org.gnome.shell disabled-extensions " + shQuote(gvariant.Strv(novasDesativadas)) + "\n"
 		if forcadas {
 			// Sem isso o GNOME recusa carregar extensões que não declaram a
 			// versão atual. Vale para todas as extensões do usuário.
@@ -399,36 +401,7 @@ func strvDoUsuario(c *Ctx, chave string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseStrv(out), nil
-}
-
-// parseStrv interpreta a saída do gsettings para listas de strings, como
-// "['a', 'b']" ou "@as []".
-func parseStrv(s string) []string {
-	s = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "@as"))
-	s = strings.TrimSuffix(strings.TrimPrefix(s, "["), "]")
-	var out []string
-	for _, item := range strings.Split(s, ",") {
-		if item = strings.Trim(strings.TrimSpace(item), `'"`); item != "" {
-			out = append(out, item)
-		}
-	}
-	return out
-}
-
-var gvEscape = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
-
-// gvString monta uma string GVariant, escapando "\" e "'" (sintaxe de texto
-// do GVariant), para um valor estranho não quebrar o gsettings/dconf.
-func gvString(s string) string { return "'" + gvEscape.Replace(s) + "'" }
-
-// strv monta uma lista GVariant de strings (veja gvString).
-func strv(items []string) string {
-	quoted := make([]string, len(items))
-	for i, it := range items {
-		quoted[i] = gvString(it)
-	}
-	return "[" + strings.Join(quoted, ", ") + "]"
+	return gvariant.ParseStrv(out), nil
 }
 
 // mesclar devolve base + incluir (sem repetir), sem os itens de remover.

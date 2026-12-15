@@ -583,6 +583,10 @@ internal/
   comum/                    # peças sem distribuição: quem chama escolhe qual usar
     pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
     repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
+    usuario/                #   home do usuário alvo e backups da configuração dele
+    gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
+    flatpak/                #   Flathub e instalação de apps
+    menu/                   #   apps instalados (.desktop), favoritos e pastas do menu
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
@@ -688,7 +692,7 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
 - `c.Limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
   cancelamento (com prazo de um minuto): para desfazer uma alteração deixada
   pela metade, como voltar o plasmashell
-- `install(c, ...)`, `garantir(c, comando, pacote)`, `flatpakInstall(c, ...)`
+- `install(c, ...)`, `garantir(c, comando, pacote)`, `flatpak.Instalar(c, ...)`
 - `install(c, ...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
   Silverblue) e o `pacman` no CachyOS (os nomes de pacote são os da
   distribuição); no host do Silverblue, só confere se os pacotes vieram das
@@ -710,9 +714,9 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   do usuário, para um destino novo (`O_EXCL`, sem seguir links)
 - `c.WriteFile(...)` grava de forma atômica, com backup do conteúdo anterior;
   `c.Remove(arquivo)` apaga com backup (veja [Backups](#backups))
-- `backupDconf(caminho)` e `backupArquivoUsuario(arquivo)` — trechos para o
-  script do `c.AsUser` que guardam a configuração do usuário antes de
-  alterá-la
+- `usuario.BackupDconf(caminho)` e `usuario.BackupArquivo(arquivo)` — trechos
+  para o script do `c.AsUser` que guardam a configuração do usuário antes de
+  alterá-la; `usuario.Home(c)` é a home do usuário alvo
 - `c.Log.Infof/Successf/Warnf(...)` — avisos marcam o módulo como "concluído com avisos"
 - `c.Exists(...)`, `c.LookPath(...)`, `c.ReadFile(...)`, `c.Stat(...)`, `c.FileExists(...)`,
   `c.Glob(...)` — consultas à máquina (no lugar de `os.*`/`exec.LookPath`)

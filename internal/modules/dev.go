@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
@@ -802,7 +803,7 @@ func instalarClaudeCode(c *Ctx, instalar func() error) error {
 	c.Log.Infof("Instalando o Claude Code...")
 	// Na box do Silverblue, a home é a mesma do host: consulta por ele.
 	hc := c.NoHost()
-	home, err := userHome(hc)
+	home, err := usuario.Home(hc)
 	if err != nil {
 		return err
 	}

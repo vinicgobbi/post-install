@@ -11,6 +11,8 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/vinicgobbi/post-install/internal/comum/gvariant"
+	"github.com/vinicgobbi/post-install/internal/comum/menu"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
@@ -149,15 +151,15 @@ func TestLerListaExtensoes(t *testing.T) {
 }
 
 func TestParseStrvEMesclar(t *testing.T) {
-	if got := parseStrv("['a@x', 'b@y']\n"); !slices.Equal(got, []string{"a@x", "b@y"}) {
+	if got := gvariant.ParseStrv("['a@x', 'b@y']\n"); !slices.Equal(got, []string{"a@x", "b@y"}) {
 		t.Errorf("parseStrv = %v", got)
 	}
-	if got := parseStrv("@as []"); len(got) != 0 {
+	if got := gvariant.ParseStrv("@as []"); len(got) != 0 {
 		t.Errorf("parseStrv vazio = %v", got)
 	}
 	got := mesclar([]string{"a", "ding"}, []string{"b", "a"}, []string{"ding"})
-	if !slices.Equal(got, []string{"a", "b"}) || strv(got) != "['a', 'b']" {
-		t.Errorf("mesclar = %v / %s", got, strv(got))
+	if !slices.Equal(got, []string{"a", "b"}) || gvariant.Strv(got) != "['a', 'b']" {
+		t.Errorf("mesclar = %v / %s", got, gvariant.Strv(got))
 	}
 }
 
@@ -191,12 +193,6 @@ func TestVersaoMaior(t *testing.T) {
 	}
 }
 
-func TestStrvEscapa(t *testing.T) {
-	if got := strv([]string{`a'b`, `c\d`}); got != `['a\'b', 'c\\d']` {
-		t.Errorf("strv = %s", got)
-	}
-}
-
 func TestLerConexoesNM(t *testing.T) {
 	saida := "Wired connection 1:a-1:802-3-ethernet\nvpn\\:corp:b-2:vpn\nempresa:c-3:vpn\nempresa:d-4:vpn\n"
 	got := lerConexoesNM(saida)
@@ -212,70 +208,8 @@ func TestLerConexoesNM(t *testing.T) {
 	}
 }
 
-func TestLerDesktop(t *testing.T) {
-	dir := t.TempDir()
-	escrever := func(nome, conteudo string) string {
-		p := filepath.Join(dir, nome)
-		if err := os.WriteFile(p, []byte(conteudo), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return p
-	}
-	gnome := []string{"ubuntu", "GNOME"}
-	tests := []struct {
-		nome, conteudo string
-		visivel        bool
-		cats           []string
-	}{
-		{"ok.desktop", "[Desktop Entry]\nType=Application\nCategories=Game;Network;\n[Desktop Action x]\nCategories=Office;\n", true, []string{"Game", "Network"}},
-		{"nodisplay.desktop", "[Desktop Entry]\nType=Application\nNoDisplay=true\n", false, nil},
-		{"kde.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n", false, nil},
-		{"notgnome.desktop", "[Desktop Entry]\nType=Application\nNotShowIn=GNOME;\n", false, nil},
-		{"ubuntu.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=ubuntu;\nCategories=System;\n", true, []string{"System"}},
-		{"tryexec.desktop", "[Desktop Entry]\nType=Application\nTryExec=/nao/existe\n", false, nil},
-		{"link.desktop", "[Desktop Entry]\nType=Link\n", false, nil},
-	}
-	for _, tt := range tests {
-		cats, vis := lerDesktop(maquinaReal, escrever(tt.nome, tt.conteudo), gnome)
-		if vis != tt.visivel || !slices.Equal(cats, tt.cats) {
-			t.Errorf("%s: visível %v cats %v, esperado %v %v", tt.nome, vis, cats, tt.visivel, tt.cats)
-		}
-	}
-
-	// O menu do Cinnamon mostra os apps só do GNOME e ignora o NotShowIn=GNOME.
-	cinnamon := []string{"X-Cinnamon"}
-	for _, tt := range []struct {
-		nome, conteudo string
-		visivel        bool
-	}{
-		{"cin-terminal.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=GNOME;Unity;\n", true},
-		{"cin-notgnome.desktop", "[Desktop Entry]\nType=Application\nNotShowIn=GNOME;\n", true},
-		{"cin-kde.desktop", "[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n", false},
-		{"cin-notcinnamon.desktop", "[Desktop Entry]\nType=Application\nNotShowIn=X-Cinnamon;\n", false},
-	} {
-		if _, vis := lerDesktop(maquinaReal, escrever(tt.nome, tt.conteudo), cinnamon); vis != tt.visivel {
-			t.Errorf("Cinnamon, %s: visível %v, esperado %v", tt.nome, vis, tt.visivel)
-		}
-	}
-
-	// ID de subpasta e prioridade: o primeiro diretório vence, mesmo oculto.
-	alta, baixa := filepath.Join(dir, "alta"), filepath.Join(dir, "baixa")
-	os.MkdirAll(filepath.Join(baixa, "kde"), 0o755)
-	os.MkdirAll(alta, 0o755)
-	os.WriteFile(filepath.Join(alta, "x.desktop"), []byte("[Desktop Entry]\nType=Application\nHidden=true\n"), 0o644)
-	os.WriteFile(filepath.Join(baixa, "x.desktop"), []byte("[Desktop Entry]\nType=Application\n"), 0o644)
-	os.WriteFile(filepath.Join(baixa, "kde", "y.desktop"), []byte("[Desktop Entry]\nType=Application\n"), 0o644)
-	apps := appsInstalados(maquinaReal, []string{alta, baixa}, gnome)
-	if _, ok := apps["x.desktop"]; ok {
-		t.Error("x.desktop oculto no diretório de maior prioridade não deveria aparecer")
-	}
-	if _, ok := apps["kde-y.desktop"]; !ok {
-		t.Errorf("ID de subpasta não montado: %v", apps)
-	}
-}
-
 func TestOrganizarPastas(t *testing.T) {
-	pastas, err := lerPastas(maquinaReal, "../../GNOME/pastas.txt")
+	pastas, err := menu.LerPastas(maquinaReal, "../../GNOME/pastas.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,10 +230,10 @@ func TestOrganizarPastas(t *testing.T) {
 		"org.libreoffice.LibreOffice.draw.desktop": {"Office", "FlowChart", "Graphics", "2DGraphics", "VectorGraphics"},
 		"sem-categoria.desktop":                    nil,
 	}
-	org := organizarPastas(pastas, apps)
+	org := menu.Organizar(pastas, apps)
 	pastaDe := func(id string) string {
 		for i, o := range org {
-			if slices.Contains(o.membros, id) {
+			if slices.Contains(o.Membros, id) {
 				return pastas[i].Nome
 			}
 		}
@@ -328,15 +262,17 @@ func TestOrganizarPastas(t *testing.T) {
 	}
 	// O GNOME mostraria a Steam também em Internet e o Boxes em
 	// Development (pelas categorias): precisam estar excluídos lá.
-	idx := func(nome string) int { return slices.IndexFunc(pastas, func(p pasta) bool { return p.Nome == nome }) }
-	if !slices.Contains(org[idx("Internet")].excluidos, "com.valvesoftware.Steam.desktop") ||
-		!slices.Contains(org[idx("Development")].excluidos, "org.gnome.Boxes.desktop") {
-		t.Errorf("excluded-apps incompletos: Internet %v / Desenvolvimento %v", org[idx("Internet")].excluidos, org[idx("Development")].excluidos)
+	idx := func(nome string) int {
+		return slices.IndexFunc(pastas, func(p menu.Pasta) bool { return p.Nome == nome })
+	}
+	if !slices.Contains(org[idx("Internet")].Excluidos, "com.valvesoftware.Steam.desktop") ||
+		!slices.Contains(org[idx("Development")].Excluidos, "org.gnome.Boxes.desktop") {
+		t.Errorf("excluded-apps incompletos: Internet %v / Desenvolvimento %v", org[idx("Internet")].Excluidos, org[idx("Development")].Excluidos)
 	}
 	// Forçados sem categoria que bata precisam ir em "apps"; os que batem, não.
-	if !slices.Contains(org[idx("Communication")].apps, "dev.vencord.Vesktop.desktop") ||
-		slices.Contains(org[idx("Communication")].apps, "org.telegram.desktop.desktop") {
-		t.Errorf("apps de Communication = %v", org[idx("Communication")].apps)
+	if !slices.Contains(org[idx("Communication")].Apps, "dev.vencord.Vesktop.desktop") ||
+		slices.Contains(org[idx("Communication")].Apps, "org.telegram.desktop.desktop") {
+		t.Errorf("apps de Communication = %v", org[idx("Communication")].Apps)
 	}
 
 	// Só o .directory do sistema "instalado": as demais caem no nome fixo.
@@ -351,23 +287,6 @@ func TestOrganizarPastas(t *testing.T) {
 		if !strings.Contains(conf, trecho) {
 			t.Errorf("dconf sem %q:\n%s", trecho, conf)
 		}
-	}
-}
-
-func TestEscolherFavoritos(t *testing.T) {
-	favs, err := lerFavoritos(maquinaReal, "../../GNOME/favoritos.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// GNOME Terminal no lugar do Ptyxis, sem loja nem Spotify.
-	apps := map[string][]string{
-		"org.gnome.Settings.desktop": nil, "org.gnome.Nautilus.desktop": nil,
-		"org.gnome.Terminal.desktop": nil, "google-chrome.desktop": nil,
-	}
-	got := escolherFavoritos(favs, apps)
-	want := []string{"org.gnome.Settings.desktop", "org.gnome.Nautilus.desktop", "org.gnome.Terminal.desktop", "google-chrome.desktop"}
-	if !slices.Equal(got, want) {
-		t.Errorf("escolherFavoritos = %v, esperado %v", got, want)
 	}
 }
 

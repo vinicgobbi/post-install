@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -80,7 +81,7 @@ func TestRealAUR(t *testing.T) {
 // segunda cópia troca a primeira sem seguir um link plantado no destino.
 func TestRealCopiarFundo(t *testing.T) {
 	c := ctxReal(t, sysinfo.Ubuntu)
-	casa, err := homeDe(c, c.User)
+	casa, err := usuario.HomeDe(c, c.User)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/vinicgobbi/post-install/internal/comum/gvariant"
 )
 
 // O Cinnamon não roda as extensões do GNOME Shell: os equivalentes das que o
@@ -46,9 +48,9 @@ func instalarAppletsCinnamon(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	atual := parseStrv(out)
+	atual := gvariant.ParseStrv(out)
 	if novo := incluirApplets(atual, appletsCinnamon, ancoraAppletsCinnamon); !slices.Equal(novo, atual) {
-		if err := c.AsUser("gsettings set org.cinnamon enabled-applets " + shQuote(strv(novo))); err != nil {
+		if err := c.AsUser("gsettings set org.cinnamon enabled-applets " + shQuote(gvariant.Strv(novo))); err != nil {
 			return err
 		}
 		c.Log.Infof("Applets colocados no painel.")

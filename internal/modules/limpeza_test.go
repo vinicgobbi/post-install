@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
@@ -56,7 +57,7 @@ func TestBackupArquivoUsuario(t *testing.T) {
 			t.Fatalf("%v: %s", err, out)
 		}
 	}
-	rodar(backupArquivoUsuario(arq)) // sem o arquivo
+	rodar(usuario.BackupArquivo(arq)) // sem o arquivo
 	copia := filepath.Join(home, ".local/share/post-install/backups", runner.Marca, "plasmashellrc")
 	if _, err := os.Stat(copia); !os.IsNotExist(err) {
 		t.Fatalf("backup criado sem o arquivo existir (%v)", err)
@@ -65,7 +66,7 @@ func TestBackupArquivoUsuario(t *testing.T) {
 		if err := os.WriteFile(arq, []byte(conteudo), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		rodar(backupArquivoUsuario(arq))
+		rodar(usuario.BackupArquivo(arq))
 	}
 	if data, err := os.ReadFile(copia); err != nil || string(data) != "original\n" {
 		t.Errorf("backup = %q (%v), esperado o conteúdo original", data, err)
