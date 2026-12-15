@@ -6,7 +6,7 @@
 #
 # Pins conferidos:
 #   - internal/modules/pins.go: pares <nome>Repo/<nome>Commit (último
-#     commit da branch principal)
+#     commit da branch principal), inclusive os PKGBUILDs do AUR (aur<Nome>)
 #   - GNOME/extensoes.txt: linhas "uuid url commit" (último commit)
 #   - internal/modules/apps.go + 42-logitech-unify-permissions.rules: regra
 #     UDEV do Solaar (última tag estável)
@@ -30,6 +30,19 @@ anotar() { echo "- $*" | tee -a "$RESUMO"; }
 # URL web do repositório (sem .git), para os links de comparação.
 web() { echo "${1%.git}"; }
 
+# Link para revisar o que mudou entre dois commits. No AUR (cgit), o diff
+# do PKGBUILD; nos outros, a comparação do GitHub.
+comparar() {
+    local repo="$1" atual="$2" novo="$3"
+    if [[ "$repo" == https://aur.archlinux.org/* ]]; then
+        local pkg="${repo#https://aur.archlinux.org/}"
+        pkg="${pkg%.git}"
+        echo "https://aur.archlinux.org/cgit/aur.git/diff/?h=${pkg}&id=${novo}&id2=${atual}"
+    else
+        echo "$(web "$repo")/compare/$atual...$novo"
+    fi
+}
+
 ultimo_commit() { git ls-remote "$1" HEAD | cut -f1; }
 
 # Última tag que casa com o padrão (ERE), em ordem de versão.
@@ -47,7 +60,7 @@ while read -r nome atual; do
     novo="$(ultimo_commit "$repo")"
     if [[ -n "$novo" && "$novo" != "$atual" ]]; then
         sed -i "s/$atual/$novo/" "$PINS"
-        anotar "**${nome}**: [\`${atual:0:7}...${novo:0:7}\`]($(web "$repo")/compare/$atual...$novo)"
+        anotar "**${nome}**: [\`${atual:0:7}...${novo:0:7}\`]($(comparar "$repo" "$atual" "$novo"))"
     fi
 done < <(sed -nE 's/^\s*(\w+)Commit\s*=\s*"([0-9a-f]{40})".*/\1 \2/p' "$PINS")
 
