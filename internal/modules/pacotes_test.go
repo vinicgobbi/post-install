@@ -84,6 +84,26 @@ func TestInstalarAUR(t *testing.T) {
 	}
 }
 
+// Um sudoers do AUR que sobrou de uma execução interrompida é removido no
+// início da execução seguinte, em qualquer distribuição.
+func TestLimparSobras(t *testing.T) {
+	h := &hostFalso{arquivos: fstest.MapFS{"etc/sudoers.d/90-post-install-aur": arq("ana ALL=(root) NOPASSWD: /usr/bin/pacman\n")},
+		binarios: map[string]bool{}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
+	c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
+	if err := LimparSobras(c); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(*linhas, func(l string) bool { return strings.Contains(l, "rm -rf "+sudoersAUR) }) {
+		t.Errorf("o sudoers que sobrou não foi removido:\n%s", strings.Join(*linhas, "\n"))
+	}
+
+	// Sem nada para remover, não faz nada.
+	c, linhas = ctxDryRun(t, sysinfo.Arch, nil)
+	if err := LimparSobras(c); err != nil || len(*linhas) != 0 {
+		t.Errorf("sem sobras: err %v, log %v", err, *linhas)
+	}
+}
+
 func TestRepositorioRPM(t *testing.T) {
 	c, linhas := ctxDryRun(t, sysinfo.Fedora, nil)
 	chave, err := instalarChaveRPM(c, "https://exemplo.test/chave.asc", "exemplo.asc", "FINGERPRINT")

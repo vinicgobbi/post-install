@@ -313,6 +313,9 @@ func run() int {
 			ForcarExtensoes: esc.ForcarExtensoes,
 			Selecionados:    mods,
 		}
+		if err := modules.LimparSobras(c); err != nil {
+			log.Warnf("%v", err)
+		}
 		return engine.Run(ctx, mods, c, engine.Options{FailFast: o.failFast}, emit)
 	}
 

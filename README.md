@@ -235,7 +235,9 @@ chama o `sudo pacman` no fim, então, só durante cada instalação do AUR, um
 arquivo em `/etc/sudoers.d/90-post-install-aur` libera **só o
 `/usr/bin/pacman`** sem senha para esse usuário: a regra é validada com
 `visudo -cf` antes de entrar no lugar e removida no fim, mesmo se a
-instalação falhar. O `--skipreview` pula a revisão interativa dos
+instalação falhar. Se a execução morrer no meio (terminal fechado, SIGKILL,
+queda de energia), o arquivo é removido no início da execução seguinte, em
+qualquer distribuição. O `--skipreview` pula a revisão interativa dos
 PKGBUILDs — os pacotes do AUR não têm a mesma revisão dos repositórios
 oficiais.
 
