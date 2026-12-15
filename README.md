@@ -508,6 +508,12 @@ transferido para o usuário alvo — o programa roda como root):
   executado e a saída crua de `apt`/`flatpak`/`curl`. Bom para
   investigar uma falha.
 
+Como o programa roda como root e a pasta costuma ser de um usuário, os
+arquivos são sempre criados do zero e sem seguir links simbólicos (se já
+houver algo com o mesmo nome, entra o sufixo `-2`, `-3`...), e o dono muda
+pelo arquivo já aberto. Um `--log-dir` que seja um link simbólico só é
+aceito se o link for do root.
+
 ## Estrutura do projeto
 
 ```
