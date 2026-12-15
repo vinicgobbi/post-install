@@ -46,10 +46,10 @@
 [INFO] Configurando o repositório APT da Mozilla (Firefox e Thunderbird sem snap)...
 [INFO] [dry-run] baixar https://packages.mozilla.org/apt/repo-signing-key.gpg -> /tmp/post-install-teste/packages.mozilla.org.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/packages.mozilla.org.asc /etc/apt/keyrings/packages.mozilla.org.asc
-[INFO] [dry-run] rm -rf /etc/apt/sources.list.d/mozilla.sources
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/mozilla.list (218 bytes)
   | deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main
   | deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt thunderbird-deb main
+[INFO] [dry-run] rm -f /etc/apt/sources.list.d/mozilla.sources
 [INFO] [dry-run] escrever /etc/apt/preferences.d/mozilla (63 bytes)
   | Package: *
   | Pin: origin packages.mozilla.org

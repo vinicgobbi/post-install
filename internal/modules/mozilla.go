@@ -57,8 +57,10 @@ func configurarRepoMozilla(c *Ctx) error {
 		func() error {
 			return instalarChaveAPT(c, "https://packages.mozilla.org/apt/repo-signing-key.gpg", mozillaKeyring, mozillaFingerprint)
 		},
-		func() error { return c.RemoveAll(antigo) },
+		// O novo antes de remover o antigo: se a gravação falhar, o
+		// repositório continua configurado.
 		func() error { return c.WriteFile(arquivo, conteudo, 0o644) },
+		func() error { return c.Remove(antigo) },
 		func() error { return c.WriteFile("/etc/apt/preferences.d/mozilla", mozillaPreferences, 0o644) },
 	)
 }
