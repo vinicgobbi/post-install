@@ -38,7 +38,7 @@ func TestPacotesPorFamilia(t *testing.T) {
 		sysinfo.Arch:   "[dry-run] pacman -S --needed --noconfirm git curl",
 	} {
 		c, linhas := ctxDryRun(t, f, nil)
-		if err := c.install("git", "curl"); err != nil {
+		if err := install(c, "git", "curl"); err != nil {
 			t.Fatal(err)
 		}
 		if !slices.Equal(*linhas, []string{want}) {
@@ -49,10 +49,10 @@ func TestPacotesPorFamilia(t *testing.T) {
 	h := &hostFalso{comandos: map[string]string{"rpm -q nautilus-python": "nautilus-python-4.0\n", "dpkg -s python3-nautilus": "ok\n"}, semResposta: map[string]bool{}}
 	fed, _ := ctxDryRun(t, sysinfo.Fedora, h)
 	ubu, _ := ctxDryRun(t, sysinfo.Ubuntu, h)
-	if !fed.pacoteInstalado("nautilus-python") || fed.pacoteInstalado("python3-nautilus") {
+	if !pacoteInstalado(fed, "nautilus-python") || pacoteInstalado(fed, "python3-nautilus") {
 		t.Error("Fedora deveria consultar o rpm")
 	}
-	if !ubu.pacoteInstalado("python3-nautilus") || ubu.pacoteInstalado("nautilus-python") {
+	if !pacoteInstalado(ubu, "python3-nautilus") || pacoteInstalado(ubu, "nautilus-python") {
 		t.Error("Ubuntu deveria consultar o dpkg")
 	}
 }
@@ -62,7 +62,7 @@ func TestPacotesPorFamilia(t *testing.T) {
 // gerado) roda como root. Nenhum sudoers é criado.
 func TestInstalarAUR(t *testing.T) {
 	c, linhas := ctxDryRun(t, sysinfo.Arch, nil)
-	if err := c.instalarAUR("google-chrome", "visual-studio-code-bin"); err != nil {
+	if err := instalarAUR(c, "google-chrome", "visual-studio-code-bin"); err != nil {
 		t.Fatal(err)
 	}
 	esperado := []string{
@@ -89,7 +89,7 @@ func TestInstalarAUR(t *testing.T) {
 	}
 
 	// Pacote sem commit fixado em pins.go: recusa em vez de pegar a branch.
-	if err := c.instalarAUR("pacote-sem-pin"); err == nil {
+	if err := instalarAUR(c, "pacote-sem-pin"); err == nil {
 		t.Error("instalou um pacote do AUR sem commit fixado")
 	}
 }
@@ -200,7 +200,7 @@ gpgkey=file:///etc/pki/rpm-gpg/exemplo.asc
 // padrão sem nada instalado, não tem sucesso garantido).
 func TestRemoverLibreofficeFedoraSemNada(t *testing.T) {
 	c, linhas := ctxDryRun(t, sysinfo.Fedora, nil)
-	m, ok := removerLibreoffice.Para(sysinfo.Fedora)
+	m, ok := para(removerLibreoffice, sysinfo.Fedora)
 	if !ok {
 		t.Fatal("remover_libreoffice deveria existir no Fedora")
 	}

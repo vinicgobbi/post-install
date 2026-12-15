@@ -9,7 +9,6 @@
 package modules
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -17,98 +16,23 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
-// Grupos, na ordem em que aparecem na interface e rodam.
-const (
-	GrupoSistema         = "Sistema"
-	GrupoTerminal        = "Terminal"
-	GrupoAplicativos     = "Aplicativos"
-	GrupoDesenvolvimento = "Desenvolvimento"
-	GrupoRede            = "Rede e virtualização"
-	GrupoGNOME           = "GNOME e aparência"
-	GrupoFinalizacao     = "Finalização"
-)
-
-type Module struct {
-	ID    string
-	Grupo string
-	Title string
-	Desc  string
-	// Deps são IDs de módulos que precisam rodar antes deste.
-	Deps []string
-	// Run é o caminho do Ubuntu (nil = indisponível nele, como o módulo
-	// camadas, que só existe no Silverblue).
-	Run func(c *Ctx) error
-	// Camadas são os pacotes RPM que o módulo precisa no host do Silverblue,
-	// e PrepararCamadas grava o que eles precisam antes (ex.: o .repo do
-	// Tailscale); o módulo camadas junta os de todos os módulos marcados
-	// numa transação só do rpm-ostree. Vêm da variante do Silverblue.
-	Camadas         []string
-	PrepararCamadas func(c *Ctx) error
-	// Fedora é a variante do Fedora Workstation (nil = indisponível nele).
-	Fedora *Variante
-	// Mint é a variante do Linux Mint com Cinnamon, que é da família Ubuntu:
-	// nil = igual ao Ubuntu; Indisponivel = some no Mint.
-	Mint *Variante
-	// Zorin é a variante do Zorin OS (GNOME, família Ubuntu), como a do Mint.
-	Zorin *Variante
-	// Arch é a variante da família Arch (CachyOS) — nil = indisponível nela,
-	// como a do Fedora.
-	Arch *Variante
-	// KDE é a variante do KDE Plasma (CachyOS e Fedora KDE), por cima da da
-	// família (nil = igual à da família; Indisponivel = some no KDE). Ela só
-	// usa o que é igual nas duas distribuições (pacotes de mesmo nome).
-	KDE *Variante
-	// Silverblue é a variante do Fedora Silverblue (nil = indisponível nele),
-	// aplicada por cima da do Fedora: o que ela não define vem da variante
-	// do Fedora (veja paraSilverblue).
-	Silverblue *Variante
-}
-
-// Variante é como o módulo trabalha numa distribuição que não o Ubuntu.
-// Title e Desc vazios e Deps nil herdam os do módulo (Deps vazio, mas não
-// nil, tira as dependências). Run nil reaproveita o do Ubuntu, para módulos
-// que já funcionam igual (só usam c.install, que escolhe o apt ou o dnf, o
-// mise, o curl...).
-type Variante struct {
-	Title string
-	Desc  string
-	Deps  []string
-	Run   func(c *Ctx) error
-	// Indisponivel tira o módulo da distribuição (ex.: as extensões do GNOME
-	// no Mint, que usa o Cinnamon).
-	Indisponivel bool
-
-	// Só no Silverblue:
-
-	// Camadas e PrepararCamadas: veja os campos de mesmo nome em Module. O
-	// módulo passa a depender do módulo camadas, e o c.install no host só
-	// confere se os pacotes já estão lá.
-	Camadas         []string
-	PrepararCamadas func(c *Ctx) error
-	// Box roda o módulo dentro da distrobox de desenvolvimento (que é um
-	// Fedora: sem Run próprio, vale o da variante do Fedora), e ele passa a
-	// depender do módulo box_dev.
-	Box bool
-}
-
 // Para devolve o módulo como ele roda na família dada, e se está disponível
 // nela.
-func (m Module) Para(f sysinfo.Familia) (Module, bool) {
+func para(m Module, f sysinfo.Familia) (Module, bool) {
 	switch f {
 	case sysinfo.Ubuntu, "":
 		return m, m.Run != nil
 	case sysinfo.Fedora:
-		return m.aplicar(m.Fedora)
+		return aplicar(m, m.Fedora)
 	case sysinfo.FedoraAtomico:
-		return m.paraSilverblue()
+		return paraSilverblue(m)
 	case sysinfo.Arch:
-		return m.aplicar(m.Arch)
+		return aplicar(m, m.Arch)
 	}
 	return Module{}, false
 }
@@ -116,16 +40,16 @@ func (m Module) Para(f sysinfo.Familia) (Module, bool) {
 // paraSilverblue aplica a variante do Silverblue por cima da do Fedora (ou
 // do módulo, se não houver a do Fedora). Com Camadas, o módulo passa a
 // depender do camadas; com Box, do box_dev, e o Run roda dentro da box.
-func (m Module) paraSilverblue() (Module, bool) {
+func paraSilverblue(m Module) (Module, bool) {
 	v := m.Silverblue
 	if v == nil || v.Indisponivel {
 		return Module{}, false
 	}
 	base := m
 	if m.Fedora != nil && !m.Fedora.Indisponivel {
-		base, _ = m.aplicar(m.Fedora)
+		base, _ = aplicar(m, m.Fedora)
 	}
-	out, _ := base.aplicar(v)
+	out, _ := aplicar(base, v)
 	if out.Run == nil {
 		return Module{}, false
 	}
@@ -136,7 +60,7 @@ func (m Module) paraSilverblue() (Module, bool) {
 	if v.Box {
 		out.Deps = append(out.Deps, "box_dev")
 		run := out.Run
-		out.Run = func(c *Ctx) error { return run(c.naBox()) }
+		out.Run = func(c *Ctx) error { return run(naBox(c)) }
 	}
 	return out, true
 }
@@ -145,21 +69,21 @@ func (m Module) paraSilverblue() (Module, bool) {
 // OS, com a variante deles por cima (sem ela, vale o módulo do Ubuntu); com o
 // KDE Plasma (CachyOS e Fedora KDE), a variante do KDE por cima da da
 // família.
-func (m Module) ParaSistema(sys *sysinfo.Info) (Module, bool) {
+func paraSistema(m Module, sys *sysinfo.Info) (Module, bool) {
 	if sys.Desktop == sysinfo.KDE && m.KDE != nil {
-		return m.aplicar(m.KDE)
+		return aplicar(m, m.KDE)
 	}
 	if sys.Mint() && m.Mint != nil {
-		return m.aplicar(m.Mint)
+		return aplicar(m, m.Mint)
 	}
 	if sys.ID == sysinfo.IDZorin && m.Zorin != nil {
-		return m.aplicar(m.Zorin)
+		return aplicar(m, m.Zorin)
 	}
-	return m.Para(sys.Familia)
+	return para(m, sys.Familia)
 }
 
 // aplicar devolve o módulo com a variante v (nil = indisponível).
-func (m Module) aplicar(v *Variante) (Module, bool) {
+func aplicar(m Module, v *Variante) (Module, bool) {
 	if v == nil || v.Indisponivel {
 		return Module{}, false
 	}
@@ -191,50 +115,11 @@ func (m Module) aplicar(v *Variante) (Module, bool) {
 func Disponiveis(sys *sysinfo.Info) []Module {
 	var out []Module
 	for _, m := range All() {
-		if mm, ok := m.ParaSistema(sys); ok {
+		if mm, ok := paraSistema(m, sys); ok {
 			out = append(out, mm)
 		}
 	}
 	return out
-}
-
-// Ctx é o que cada módulo recebe para trabalhar.
-type Ctx struct {
-	*runner.Runner
-	Sys     *sysinfo.Info
-	OVPNDir string
-	// ClaudeDir guarda a configuração do Claude Code copiada para ~/.claude.
-	ClaudeDir string
-	// Wallpaper é o caminho da imagem escolhida (vazio = não alterar).
-	Wallpaper string
-	// GNOMEDir guarda extensoes.txt, extensoes.dconf e atalhos.dconf.
-	GNOMEDir string
-	// ForcarExtensoes são as extensões sem versão compatível que o usuário
-	// pediu para instalar mesmo assim.
-	ForcarExtensoes []string
-	// Selecionados são os módulos desta execução (o camadas junta os pacotes
-	// deles).
-	Selecionados []Module
-
-	// host é o Ctx do host, num Ctx que trabalha dentro da box (naBox).
-	host *Ctx
-}
-
-// prazoLimpeza limita os comandos de c.limpeza(), que não param com o
-// cancelamento.
-const prazoLimpeza = time.Minute
-
-// limpeza devolve uma cópia de c cujos comandos não são interrompidos pelo
-// cancelamento da execução (Ctrl+C ou sinal), mas têm prazo de prazoLimpeza.
-// É para os passos que desfazem uma alteração deixada pela metade, como
-// voltar o plasmashell. Chame cancel ao terminar.
-func (c *Ctx) limpeza() (*Ctx, context.CancelFunc) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Runner.Ctx), prazoLimpeza)
-	r := *c.Runner
-	r.Ctx = ctx
-	cl := *c
-	cl.Runner = &r
-	return &cl, cancel
 }
 
 // dirBackupUsuario é onde ficam, no home do usuário alvo, as cópias da
@@ -260,14 +145,6 @@ func backupArquivoUsuario(arquivo string) string {
 	d := dirBackupUsuario()
 	destino := d + "/" + filepath.Base(arquivo)
 	return "if [ -f " + shQuote(arquivo) + " ] && [ ! -e " + destino + " ]; then mkdir -p " + d + " && cp -p " + shQuote(arquivo) + " " + destino + "; fi\n"
-}
-
-// Escolhas é o que o usuário decide antes da execução (na TUI ou no modo
-// texto).
-type Escolhas struct {
-	User            string
-	Wallpaper       string
-	ForcarExtensoes []string
 }
 
 // All devolve todos os módulos, na ordem de execução (agrupados por Grupo).
@@ -326,50 +203,50 @@ func All() []Module {
 
 // fedora diz se o sistema é da família Fedora, inclusive o Silverblue (sem
 // Sys, vale o Ubuntu).
-func (c *Ctx) fedora() bool {
+func ehFedora(c *Ctx) bool {
 	return c.Sys != nil && (c.Sys.Familia == sysinfo.Fedora || c.Sys.Familia == sysinfo.FedoraAtomico)
 }
 
 // atomico diz se o Ctx trabalha no host do Silverblue (dentro da box, a
 // família é a do Fedora).
-func (c *Ctx) atomico() bool { return c.Sys != nil && c.Sys.Familia == sysinfo.FedoraAtomico }
+func ehAtomico(c *Ctx) bool { return c.Sys != nil && c.Sys.Familia == sysinfo.FedoraAtomico }
 
 // arch diz se o sistema é da família Arch (CachyOS).
-func (c *Ctx) arch() bool { return c.Sys != nil && c.Sys.Familia == sysinfo.Arch }
+func ehArch(c *Ctx) bool { return c.Sys != nil && c.Sys.Familia == sysinfo.Arch }
 
 // kde diz se o desktop é o KDE Plasma (CachyOS ou Fedora KDE).
-func (c *Ctx) kde() bool { return c.Sys != nil && c.Sys.Desktop == sysinfo.KDE }
+func ehKDE(c *Ctx) bool { return c.Sys != nil && c.Sys.Desktop == sysinfo.KDE }
 
 // mint diz se o sistema é o Linux Mint (com Cinnamon).
-func (c *Ctx) mint() bool { return c.Sys != nil && c.Sys.Mint() }
+func ehMint(c *Ctx) bool { return c.Sys != nil && c.Sys.Mint() }
 
 // install instala pacotes de forma não interativa, com o apt no Ubuntu, o
 // dnf no Fedora e o pacman no Arch (só dos repositórios oficiais; o AUR é
 // com instalarAUR). Os nomes são os da distribuição: cada variante passa os
 // seus. Também aceita o caminho de um .deb/.rpm baixado.
-func (c *Ctx) install(pkgs ...string) error {
-	return c.installEnv(nil, pkgs...)
+func install(c *Ctx, pkgs ...string) error {
+	return installEnv(c, nil, pkgs...)
 }
 
-func (c *Ctx) installEnv(env []string, pkgs ...string) error {
-	if c.atomico() {
-		return c.conferirCamadas(pkgs...)
+func installEnv(c *Ctx, env []string, pkgs ...string) error {
+	if ehAtomico(c) {
+		return conferirCamadas(c, pkgs...)
 	}
-	if c.arch() {
+	if ehArch(c) {
 		return c.RunEnv(env, "pacman", append([]string{"-S", "--needed", "--noconfirm"}, pkgs...)...)
 	}
-	if c.fedora() {
+	if ehFedora(c) {
 		return c.RunEnv(env, "dnf", append([]string{"install", "-y"}, pkgs...)...)
 	}
 	return c.RunEnv(env, "apt", append([]string{"install", "-y"}, pkgs...)...)
 }
 
 // pacoteInstalado consulta o gerenciador de pacotes (dpkg, rpm ou pacman).
-func (c *Ctx) pacoteInstalado(pkg string) bool {
-	if c.arch() {
+func pacoteInstalado(c *Ctx, pkg string) bool {
+	if ehArch(c) {
 		return c.Probe("pacman", "-Q", pkg)
 	}
-	if c.fedora() {
+	if ehFedora(c) {
 		return c.Probe("rpm", "-q", pkg)
 	}
 	return c.Probe("dpkg", "-s", pkg)
@@ -391,19 +268,19 @@ const sudoersAUR = "/etc/sudoers.d/90-post-install-aur"
 //  3. o makepkg compila como o usuário (ele não roda como root), sem -s;
 //  4. os pacotes gerados são copiados para o diretório de trabalho do root e
 //     instalados de lá com o pacman -U.
-func (c *Ctx) instalarAUR(pkgs ...string) error {
-	if err := c.install("base-devel", "git"); err != nil {
+func instalarAUR(c *Ctx, pkgs ...string) error {
+	if err := install(c, "base-devel", "git"); err != nil {
 		return err
 	}
 	for _, p := range pkgs {
-		if err := c.instalarPacoteAUR(p); err != nil {
+		if err := instalarPacoteAUR(c, p); err != nil {
 			return errorf("%s (AUR): %w", p, err)
 		}
 	}
 	return nil
 }
 
-func (c *Ctx) instalarPacoteAUR(pkg string) error {
+func instalarPacoteAUR(c *Ctx, pkg string) error {
 	pin, ok := pinsAUR[pkg]
 	if !ok {
 		return errorf("sem commit fixado em pins.go")
@@ -416,17 +293,17 @@ func (c *Ctx) instalarPacoteAUR(pkg string) error {
 		func() error { return c.Run("install", "-d", "-m", "0700", "-o", c.User, dir) },
 		func() error { return c.AsUser("set -e\n" + clonarFixado(pin.repo, pin.commit, shQuote(src))) },
 		func() error {
-			if c.versaoAURInstalada(pkg, src+"/.SRCINFO") {
+			if versaoAURInstalada(c, pkg, src+"/.SRCINFO") {
 				c.Log.Infof("%s já está instalado na versão do commit fixado.", pkg)
 				return errJaInstalado
 			}
 			return nil
 		},
-		func() error { return c.dependenciasAUR(pkg, src+"/.SRCINFO") },
+		func() error { return dependenciasAUR(c, pkg, src+"/.SRCINFO") },
 		func() error {
 			return c.AsUser("set -e\ncd " + shQuote(src) + "\nmakepkg --noconfirm --nocheck\nmakepkg --packagelist > " + shQuote(dir+"/pacotes") + "\n")
 		},
-		func() error { return c.instalarPacotesAUR(pkg, dir+"/pacotes") },
+		func() error { return instalarPacotesAUR(c, pkg, dir+"/pacotes") },
 	)
 	if errors.Is(err, errJaInstalado) {
 		return nil
@@ -439,7 +316,7 @@ var errJaInstalado = errors.New("já instalado")
 
 // versaoAURInstalada diz se o pacote já está instalado exatamente na versão
 // do .SRCINFO (epoch:pkgver-pkgrel), para a reexecução não recompilar.
-func (c *Ctx) versaoAURInstalada(pkg, srcinfo string) bool {
+func versaoAURInstalada(c *Ctx, pkg, srcinfo string) bool {
 	if c.DryRun {
 		return false
 	}
@@ -475,7 +352,7 @@ func versaoSRCINFO(conteudo string) string {
 // dependenciasAUR instala, dos repositórios oficiais, as dependências do
 // .SRCINFO que ainda não estão satisfeitas (pacman -T). As do AUR já devem
 // ter sido instaladas antes, pela ordem passada a instalarAUR.
-func (c *Ctx) dependenciasAUR(pkg, srcinfo string) error {
+func dependenciasAUR(c *Ctx, pkg, srcinfo string) error {
 	if c.DryRun {
 		c.Log.Infof("[dry-run] instalar as dependências de %s que faltarem (pacman -S --needed --asdeps)", srcinfo)
 		return nil
@@ -535,7 +412,7 @@ func depsSRCINFO(conteudo string) ([]string, error) {
 // --packagelist, sem o de símbolos de depuração). Eles estão numa pasta do
 // usuário: são copiados antes, sem seguir links, para o diretório de trabalho
 // do root, e o pacman instala as cópias.
-func (c *Ctx) instalarPacotesAUR(pkg, lista string) error {
+func instalarPacotesAUR(c *Ctx, pkg, lista string) error {
 	if c.DryRun {
 		c.Log.Infof("[dry-run] pacman -U --noconfirm <pacotes de %s, copiados para %s>", lista, c.WorkDir)
 		return nil
@@ -588,11 +465,11 @@ func LimparSobras(c *Ctx) error {
 
 // garantir instala pkg se o comando bin ainda não existir (ex.: o curl, que
 // não vem no Ubuntu Desktop e os instaladores oficiais usam).
-func (c *Ctx) garantir(bin, pkg string) error {
+func garantir(c *Ctx, bin, pkg string) error {
 	if c.Exists(bin) {
 		return nil
 	}
-	return c.install(pkg)
+	return install(c, pkg)
 }
 
 // Fingerprints das chaves primárias que assinam cada repositório. As chaves
@@ -672,28 +549,28 @@ func conteudoRepoRPM(nome, titulo, baseurl, chave string, extras ...string) stri
 	return s
 }
 
-func (c *Ctx) ensureFlathub() error {
+func ensureFlathub(c *Ctx) error {
 	return c.Run("flatpak", "remote-add", "--if-not-exists", "flathub", "https://flathub.org/repo/flathub.flatpakrepo")
 }
 
 // ensureFlathubFedora: o Fedora pode trazer o Flathub já cadastrado, mas
 // desativado ou filtrado (só alguns apps); o remote-modify o deixa completo.
-func (c *Ctx) ensureFlathubFedora() error {
-	return step(c.ensureFlathub, func() error {
+func ensureFlathubFedora(c *Ctx) error {
+	return step(func() error { return ensureFlathub(c) }, func() error {
 		return c.Run("flatpak", "remote-modify", "--enable", "--no-filter", "flathub")
 	})
 }
 
 // garantirFlathub cadastra o Flathub (no Fedora, também o ativa e tira o
 // filtro).
-func (c *Ctx) garantirFlathub() error {
-	if c.fedora() {
-		return c.ensureFlathubFedora()
+func garantirFlathub(c *Ctx) error {
+	if ehFedora(c) {
+		return ensureFlathubFedora(c)
 	}
-	return c.ensureFlathub()
+	return ensureFlathub(c)
 }
 
-func (c *Ctx) flatpakInstall(apps ...string) error {
+func flatpakInstall(c *Ctx, apps ...string) error {
 	if len(apps) == 0 {
 		return nil
 	}
@@ -701,11 +578,11 @@ func (c *Ctx) flatpakInstall(apps ...string) error {
 }
 
 // addUserToGroup adiciona o usuário alvo a um grupo, se o grupo existir.
-func (c *Ctx) addUserToGroup(group string) error {
+func addUserToGroup(c *Ctx, group string) error {
 	if !c.Probe("getent", "group", group) {
 		return nil
 	}
-	if c.atomico() {
+	if ehAtomico(c) {
 		if err := copiarGrupoDoSistema(c, group); err != nil {
 			return err
 		}

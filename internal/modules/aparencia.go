@@ -74,7 +74,7 @@ var temasYaru = Module{
 func instalarYaru(c *Ctx) error {
 	c.Log.Infof("Instalando os temas e ícones Yaru...")
 	err := step(
-		func() error { return c.install("yaru-theme-gtk", "yaru-theme-icon", "flatpak") },
+		func() error { return install(c, "yaru-theme-gtk", "yaru-theme-icon", "flatpak") },
 		func() error { return c.WriteFile(yaruFlatpakScript, yaruFlatpakSync, 0o755) },
 		func() error { return c.WriteFile(yaruFlatpakHook, yaruFlatpakHookConf, 0o644) },
 		func() error { return c.Run(yaruFlatpakScript, "--force") },
@@ -120,10 +120,12 @@ func ativarBotoesJanela(c *Ctx) error {
 func aplicarYaruAdwGtk3(c *Ctx) error {
 	c.Log.Infof("Instalando os ícones Yaru e o tema adw-gtk3...")
 	err := step(
-		func() error { return c.install("yaru-icon-theme", "adw-gtk3-theme") },
-		func() error { return c.garantir("flatpak", "flatpak") },
-		c.garantirFlathub,
-		func() error { return c.flatpakInstall("org.gtk.Gtk3theme.adw-gtk3", "org.gtk.Gtk3theme.adw-gtk3-dark") },
+		func() error { return install(c, "yaru-icon-theme", "adw-gtk3-theme") },
+		func() error { return garantir(c, "flatpak", "flatpak") },
+		func() error { return garantirFlathub(c) },
+		func() error {
+			return flatpakInstall(c, "org.gtk.Gtk3theme.adw-gtk3", "org.gtk.Gtk3theme.adw-gtk3-dark")
+		},
 		func() error { return c.AsUser(scriptIconesAdwGtk3) },
 	)
 	if err != nil {
@@ -241,7 +243,7 @@ ACAO
 func instalarAcoesNemo(c *Ctx) error {
 	c.Log.Infof("Adicionando as ações do VSCode e de copiar caminho ao Nemo...")
 	err := step(
-		func() error { return c.install("wl-clipboard", "xclip") },
+		func() error { return install(c, "wl-clipboard", "xclip") },
 		func() error { return c.AsUser(scriptAcoesNemo) },
 		func() error { return c.AsUser(scriptPastaProjetos) },
 	)
@@ -255,7 +257,7 @@ func instalarAcoesNemo(c *Ctx) error {
 func instalarNautilus(c *Ctx, deps ...string) error {
 	c.Log.Infof("Instalando extensões do VSCode e de copiar caminho para o Nautilus...")
 	err := step(
-		func() error { return c.install(deps...) },
+		func() error { return install(c, deps...) },
 		func() error {
 			return c.AsUser("set -e\ndir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n" +
 				clonarFixado(vscodeNautilusRepo, vscodeNautilusCommit, `"$dir/vscode_nautilus"`) +
@@ -318,7 +320,7 @@ chmod 0755 "$menus/post-install-vscode.desktop" "$menus/post-install-copiar-cami
 func instalarServiceMenusDolphin(c *Ctx) error {
 	c.Log.Infof("Adicionando as ações do VSCode e de copiar caminho ao Dolphin...")
 	err := step(
-		func() error { return c.install("wl-clipboard", "xclip") },
+		func() error { return install(c, "wl-clipboard", "xclip") },
 		func() error { return c.AsUser(scriptServiceMenusDolphin) },
 		func() error { return c.AsUser(scriptPastaProjetos) },
 	)

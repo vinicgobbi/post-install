@@ -42,7 +42,7 @@ var rust = Module{
 func instalarRust(c *Ctx, buildPkgs ...string) error {
 	c.Log.Infof("Instalando o Rust pelo mise e compilando eza/topgrade/cargo-update via cargo...")
 	err := step(
-		func() error { return c.install(buildPkgs...) },
+		func() error { return install(c, buildPkgs...) },
 		func() error {
 			return c.AsUser(`set -e
 mise use -g rust@stable
@@ -71,7 +71,7 @@ var gitGCM = Module{
 		gcm := c.Temp("gcm.deb")
 		err = step(
 			func() error { return downloadAsset(c, asset, gcm) },
-			func() error { return c.install("git", gcm) },
+			func() error { return install(c, "git", gcm) },
 			func() error {
 				return c.AsUser(`git-credential-manager configure && git config --global credential.credentialStore secretservice`)
 			},
@@ -107,7 +107,7 @@ func instalarGCMTarball(c *Ctx) error {
 	tgz := c.Temp("gcm.tar.gz")
 	err = step(
 		func() error { return downloadAsset(c, asset, tgz) },
-		func() error { return c.install("git") },
+		func() error { return install(c, "git") },
 		func() error { return c.RemoveAll(gcmDir) },
 		func() error { return c.MkdirAll(gcmDir, 0o755) },
 		// Como root, o tar manteria o dono gravado no arquivo (o da máquina
@@ -160,7 +160,7 @@ var podman = Module{
 
 func instalarPodman(c *Ctx, pkgs ...string) error {
 	c.Log.Infof("Instalando o Podman e o podman-compose...")
-	if err := c.install(pkgs...); err != nil {
+	if err := install(c, pkgs...); err != nil {
 		return err
 	}
 	if err := configurarPodman(c); err != nil {
@@ -258,7 +258,7 @@ var vscode = Module{
 					"deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main\n", 0o644)
 			},
 			func() error { return c.Run("apt", "update") },
-			func() error { return c.install("code") },
+			func() error { return install(c, "code") },
 		)
 		if err != nil {
 			return err
@@ -272,7 +272,7 @@ var vscode = Module{
 		Desc: "VSCode da Microsoft pelo AUR (visual-studio-code-bin, com o paru)",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando o VSCode pelo AUR...")
-			if err := c.instalarAUR("visual-studio-code-bin"); err != nil {
+			if err := instalarAUR(c, "visual-studio-code-bin"); err != nil {
 				return err
 			}
 			c.Log.Successf("VSCode instalado.")
@@ -304,7 +304,7 @@ func instalarVSCodeRPM(c *Ctx) error {
 			}
 			return repoRPM(c, "vscode", "Visual Studio Code", "https://packages.microsoft.com/yumrepos/vscode", chave)
 		},
-		func() error { return c.install("code") },
+		func() error { return install(c, "code") },
 	)
 	if err != nil {
 		return err
@@ -320,7 +320,7 @@ var golang = Module{
 	Desc:  "Go pelo pacote golang do Ubuntu",
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando o Go...")
-		if err := c.install("golang"); err != nil {
+		if err := install(c, "golang"); err != nil {
 			return err
 		}
 		c.Log.Successf("Go instalado.")
@@ -330,7 +330,7 @@ var golang = Module{
 		Desc: "Go pelo pacote go dos repositórios oficiais",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando o Go...")
-			if err := c.install("go"); err != nil {
+			if err := install(c, "go"); err != nil {
 				return err
 			}
 			c.Log.Successf("Go instalado.")
@@ -383,9 +383,9 @@ var phpSQLServer = Module{
 		err := step(
 			func() error { return repoMicrosoftUbuntu(c) },
 			func() error { return c.Run("apt", "update") },
-			func() error { return c.install("php", "composer", "php-dev", "php-xml", "php-pear") },
+			func() error { return install(c, "php", "composer", "php-dev", "php-xml", "php-pear") },
 			func() error {
-				return c.installEnv([]string{"ACCEPT_EULA=Y"}, "msodbcsql18", "mssql-tools18", "unixodbc-dev")
+				return installEnv(c, []string{"ACCEPT_EULA=Y"}, "msodbcsql18", "mssql-tools18", "unixodbc-dev")
 			},
 			func() error {
 				return c.WriteFile("/etc/profile.d/mssql-tools.sh", `export PATH="$PATH:/opt/mssql-tools18/bin"`+"\n", 0o644)
@@ -448,7 +448,7 @@ const (
 // junto, no 22.04, a chave em /etc/apt/trusted.gpg.d de que outros
 // repositórios da Microsoft configurados à mão podem depender.
 func repoMicrosoftUbuntu(c *Ctx) error {
-	if c.pacoteInstalado("packages-microsoft-prod") {
+	if pacoteInstalado(c, "packages-microsoft-prod") {
 		c.Log.Infof("Repositório da Microsoft já configurado pelo packages-microsoft-prod: mantendo.")
 		return nil
 	}
@@ -482,9 +482,9 @@ func instalarPHPSQLServerFedora(c *Ctx) error {
 			return repoRPM(c, "mssql-release", "Microsoft Production (RHEL "+rhel+")",
 				"https://packages.microsoft.com/rhel/"+rhel+"/prod/", chave, "repo_gpgcheck=1")
 		},
-		func() error { return c.install("php", "php-cli", "php-devel", "php-pear", "php-xml", "composer") },
+		func() error { return install(c, "php", "php-cli", "php-devel", "php-pear", "php-xml", "composer") },
 		func() error {
-			return c.installEnv([]string{"ACCEPT_EULA=Y"}, "msodbcsql18", "mssql-tools18", "unixODBC-devel")
+			return installEnv(c, []string{"ACCEPT_EULA=Y"}, "msodbcsql18", "mssql-tools18", "unixODBC-devel")
 		},
 		func() error {
 			return c.WriteFile("/etc/profile.d/mssql-tools.sh", `export PATH="$PATH:/opt/mssql-tools18/bin"`+"\n", 0o644)
@@ -525,8 +525,8 @@ export PATH
 func instalarPHPSQLServerArch(c *Ctx) error {
 	c.Log.Infof("Instalando PHP, Composer e as ferramentas do SQL Server...")
 	err := step(
-		func() error { return c.install("php", "composer", "unixodbc") },
-		func() error { return c.instalarAUR("msodbcsql", "mssql-tools", "php-sqlsrv") },
+		func() error { return install(c, "php", "composer", "unixodbc") },
+		func() error { return instalarAUR(c, "msodbcsql", "mssql-tools", "php-sqlsrv") },
 		func() error { return c.WriteFile("/etc/profile.d/mssql-tools.sh", perfilMssqlTools, 0o644) },
 	)
 	if err != nil {
@@ -603,7 +603,7 @@ var ruby = Module{
 
 func instalarRuby(c *Ctx, pkgs ...string) error {
 	c.Log.Infof("Instalando as dependências de compilação do Ruby...")
-	if err := c.install(pkgs...); err != nil {
+	if err := install(c, pkgs...); err != nil {
 		return err
 	}
 
@@ -635,7 +635,7 @@ var mise = Module{
 		case misePelaPPA(c.Sys.UbuntuVersion):
 			c.Log.Infof("Instalando o mise pela PPA jdxcode/mise...")
 			repo = []func() error{
-				func() error { return c.garantir("add-apt-repository", "software-properties-common") },
+				func() error { return garantir(c, "add-apt-repository", "software-properties-common") },
 				func() error { return c.Run("add-apt-repository", "-y", "ppa:jdxcode/mise") },
 			}
 		case c.Sys.Derivado():
@@ -652,13 +652,13 @@ var mise = Module{
 		default:
 			c.Log.Infof("Instalando o mise pelo extrepo...")
 			repo = []func() error{
-				func() error { return c.install("extrepo") },
+				func() error { return install(c, "extrepo") },
 				func() error { return c.Run("extrepo", "enable", "mise") },
 			}
 		}
 		err := step(append(repo,
 			func() error { return c.Run("apt", "update") },
-			func() error { return c.install("mise") },
+			func() error { return install(c, "mise") },
 			func() error { return c.AsUser(scriptMise) },
 		)...)
 		if err != nil {
@@ -672,7 +672,7 @@ var mise = Module{
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando o mise pelos repositórios oficiais...")
 			err := step(
-				func() error { return c.install("mise") },
+				func() error { return install(c, "mise") },
 				func() error { return c.AsUser(scriptMise) },
 			)
 			if err != nil {
@@ -695,7 +695,7 @@ var mise = Module{
 					}
 					return repoRPM(c, "mise", "mise", "https://mise.jdx.dev/rpm", chave)
 				},
-				func() error { return c.install("mise") },
+				func() error { return install(c, "mise") },
 				func() error { return c.AsUser(scriptMise) },
 			)
 			if err != nil {
@@ -753,7 +753,7 @@ var claudeCode = Module{
 						"deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main\n", 0o644)
 				},
 				func() error { return c.Run("apt", "update") },
-				func() error { return c.install("claude-code") },
+				func() error { return install(c, "claude-code") },
 			)
 		})
 	},
@@ -764,7 +764,7 @@ var claudeCode = Module{
 		Run: func(c *Ctx) error {
 			return instalarClaudeCode(c, func() error {
 				c.Log.Warnf("A Anthropic não publica repositório para o Arch: usando o instalador oficial (curl | bash), que não tem assinatura conferida aqui.")
-				if err := c.garantir("curl", "curl"); err != nil {
+				if err := garantir(c, "curl", "curl"); err != nil {
 					return err
 				}
 				return c.AsUser(`curl -fsSL https://claude.ai/install.sh | bash`)
@@ -783,7 +783,7 @@ var claudeCode = Module{
 						}
 						return repoRPM(c, "claude-code", "Claude Code", "https://downloads.claude.ai/claude-code/rpm/stable", chave)
 					},
-					func() error { return c.install("claude-code") },
+					func() error { return install(c, "claude-code") },
 				)
 			})
 		},
@@ -800,10 +800,7 @@ var claudeCode = Module{
 func instalarClaudeCode(c *Ctx, instalar func() error) error {
 	c.Log.Infof("Instalando o Claude Code...")
 	// Na box do Silverblue, a home é a mesma do host: consulta por ele.
-	hc := c
-	if c.host != nil {
-		hc = c.host
-	}
+	hc := c.NoHost()
 	home, err := userHome(hc)
 	if err != nil {
 		return err
@@ -865,7 +862,7 @@ func arquivosClaude(c *Ctx) []string {
 		return nil
 	}
 	var out []string
-	_ = c.noHost().WalkDir(c.ClaudeDir, func(p string, d fs.DirEntry, err error) error {
+	_ = c.NoHost().WalkDir(c.ClaudeDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || !d.Type().IsRegular() {
 			return nil
 		}

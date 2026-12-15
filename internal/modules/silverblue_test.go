@@ -63,7 +63,7 @@ func TestParaSilverblue(t *testing.T) {
 		Fedora:     &Variante{Desc: "no Fedora", Run: func(c *Ctx) error { visto = c; return nil }},
 		Silverblue: &Variante{Box: true, Camadas: []string{"pkg"}},
 	}
-	s, ok := m.ParaSistema(silverblue)
+	s, ok := paraSistema(m, silverblue)
 	if !ok || s.Desc != "no Fedora" || !slices.Equal(s.Deps, []string{"mise", "camadas", "box_dev"}) || !slices.Equal(s.Camadas, []string{"pkg"}) {
 		t.Fatalf("módulo inesperado: %+v", s)
 	}
@@ -74,7 +74,7 @@ func TestParaSilverblue(t *testing.T) {
 	if err := s.Run(c); err != nil {
 		t.Fatal(err)
 	}
-	if visto == nil || visto.Runner.Box != nomeBox || visto.Sys.Familia != sysinfo.Fedora || visto.noHost() != c {
+	if visto == nil || visto.Runner.Box != nomeBox || visto.Sys.Familia != sysinfo.Fedora || visto.NoHost() != c {
 		t.Errorf("o Run não recebeu o Ctx da box: %+v", visto)
 	}
 	if c.Runner.Box != "" || c.Sys.Familia != sysinfo.FedoraAtomico {
@@ -82,7 +82,7 @@ func TestParaSilverblue(t *testing.T) {
 	}
 
 	m.Silverblue = nil
-	if _, ok := m.ParaSistema(silverblue); ok {
+	if _, ok := paraSistema(m, silverblue); ok {
 		t.Error("sem variante do Silverblue, o módulo não deveria estar disponível")
 	}
 }
@@ -120,20 +120,20 @@ func TestAplicarCamadas(t *testing.T) {
 	}
 }
 
-// Fora do dry-run, o c.install do host do Silverblue só confere os pacotes:
+// Fora do dry-run, o install do host do Silverblue só confere os pacotes:
 // os que faltam são erro (deveriam ter vindo das camadas).
 func TestInstallNoSilverblue(t *testing.T) {
 	h := &hostFalso{comandos: map[string]string{"rpm -q git": "git-2.50\n"}, semResposta: map[string]bool{}}
 	c, linhas := ctxDryRun(t, sysinfo.FedoraAtomico, h)
 	c.DryRun = false
-	if err := c.install("git"); err != nil {
+	if err := install(c, "git"); err != nil {
 		t.Errorf("git já está no host: %v", err)
 	}
-	err := c.install("git", "zsh")
+	err := install(c, "git", "zsh")
 	if err == nil || !strings.Contains(err.Error(), "zsh") || strings.Contains(err.Error(), "git,") {
 		t.Errorf("deveria apontar só o zsh como faltando: %v", err)
 	}
-	if err := c.install("/tmp/x.rpm"); err == nil {
+	if err := install(c, "/tmp/x.rpm"); err == nil {
 		t.Error("um .rpm solto não deveria passar no host do Silverblue")
 	}
 	if len(*linhas) != 0 {
@@ -141,8 +141,8 @@ func TestInstallNoSilverblue(t *testing.T) {
 	}
 	// Na box, o install é o dnf de sempre.
 	c.DryRun = true
-	box := c.naBox()
-	if err := box.install("git"); err != nil {
+	box := naBox(c)
+	if err := install(box, "git"); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(*linhas, []string{"[dry-run] [box dev] dnf install -y git"}) {
@@ -163,7 +163,7 @@ func TestCopiarGrupoDoSistema(t *testing.T) {
 	}
 	c, linhas := ctxDryRun(t, sysinfo.FedoraAtomico, h)
 	for _, g := range []string{"libvirt", "wheel", "inexistente"} {
-		if err := c.addUserToGroup(g); err != nil {
+		if err := addUserToGroup(c, g); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -59,11 +59,11 @@ func TestRealAUR(t *testing.T) {
 	if len(pkgs) == 0 {
 		t.Fatal("defina POST_INSTALL_AUR com os pacotes, na ordem")
 	}
-	if err := c.instalarAUR(pkgs...); err != nil {
+	if err := instalarAUR(c, pkgs...); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range pkgs {
-		if !c.pacoteInstalado(p) {
+		if !pacoteInstalado(c, p) {
 			t.Errorf("%s não ficou instalado", p)
 		}
 	}

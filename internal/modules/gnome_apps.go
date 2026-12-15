@@ -398,7 +398,7 @@ func dirsAplicativos(home string) []string {
 // Ubuntu acrescenta "ubuntu", como em XDG_CURRENT_DESKTOP=ubuntu:GNOME, e o
 // Zorin, "zorin"; o Cinnamon é "X-Cinnamon").
 func desktopsAtuais(c *Ctx) []string {
-	if c.mint() {
+	if ehMint(c) {
 		return []string{"X-Cinnamon"}
 	}
 	if c.Sys.ID == "ubuntu" || c.Sys.ID == sysinfo.IDZorin {

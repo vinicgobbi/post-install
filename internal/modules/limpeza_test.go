@@ -13,7 +13,7 @@ import (
 )
 
 // Depois do Ctrl+C, o contexto da execução está cancelado e nenhum comando
-// roda; os de c.limpeza() precisam rodar mesmo assim (ex.: voltar o
+// roda; os de c.Limpeza() precisam rodar mesmo assim (ex.: voltar o
 // plasmashell), sem mexer no Ctx original.
 func TestLimpezaIgnoraCancelamento(t *testing.T) {
 	log, err := runlog.New("", "")
@@ -27,7 +27,7 @@ func TestLimpezaIgnoraCancelamento(t *testing.T) {
 	if err := c.Run("true"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("Run com o contexto cancelado = %v, esperado context.Canceled", err)
 	}
-	cl, fim := c.limpeza()
+	cl, fim := c.Limpeza()
 	defer fim()
 	if err := cl.Run("true"); err != nil {
 		t.Fatalf("Run na limpeza = %v, esperado nil", err)

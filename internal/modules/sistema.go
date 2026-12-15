@@ -85,8 +85,8 @@ var limpeza = Module{
 	Silverblue: &Variante{
 		Desc: "Remove os runtimes Flatpak sem uso e limpa o cache do rpm-ostree (e o do dnf, na box " + nomeBox + ")",
 		Run: func(c *Ctx) error {
-			if c.temBox() {
-				if err := c.naBox().Run("dnf", "clean", "all"); err != nil {
+			if temBox(c) {
+				if err := naBox(c).Run("dnf", "clean", "all"); err != nil {
 					c.Log.Warnf("Não foi possível limpar o cache do dnf na box %s: %v", nomeBox, err)
 				}
 			}
@@ -119,7 +119,7 @@ func limpar(c *Ctx, orfaos, cache []string) error {
 		c.Log.Warnf("Não foi possível remover %s: %v", c.WorkDir, err)
 	}
 	c.Log.Successf("Instalação finalizada com sucesso!")
-	if c.atomico() {
+	if ehAtomico(c) {
 		c.Log.Infof("Reinicie a máquina para entrar no sistema atualizado pelo rpm-ostree e aplicar as mudanças de grupo.")
 		return nil
 	}

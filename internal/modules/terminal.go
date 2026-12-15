@@ -35,11 +35,11 @@ var pacotesFerramentasArch = []string{"github-cli", "gitea-cli", "nmap", "python
 func instalarFerramentas(c *Ctx, nomes string, pacotes func(*Ctx) []string) {
 	c.Log.Infof("Instalando ferramentas de terminal (%s)...", nomes)
 	pkgs := pacotes(c)
-	if c.install(pkgs...) == nil {
+	if install(c, pkgs...) == nil {
 		return
 	}
 	for _, p := range pkgs {
-		if err := c.install(p); err != nil {
+		if err := install(c, p); err != nil {
 			c.Log.Warnf("Não foi possível instalar %s: %v", p, err)
 		}
 	}
@@ -78,7 +78,7 @@ func instalarGiteaCLI(c *Ctx) error {
 	return step(
 		func() error { return c.DownloadVerified(base+nome, xz, campos[0]) },
 		// Descompacta no host: dentro da box, o WorkDir é só leitura.
-		func() error { return c.noHost().Run("xz", "-df", xz) },
+		func() error { return c.NoHost().Run("xz", "-df", xz) },
 		func() error {
 			return c.Run("install", "-m", "0755", strings.TrimSuffix(xz, ".xz"), "/usr/local/bin/gt")
 		},
@@ -134,7 +134,7 @@ var ferramentas = Module{
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando ferramentas de terminal...")
 		err := step(
-			func() error { return c.install("git", "curl", "jq", "bat") },
+			func() error { return install(c, "git", "curl", "jq", "bat") },
 			func() error { return configurarRepoGitHubCLI(c) },
 		)
 		if err != nil {
@@ -161,18 +161,18 @@ var ferramentas = Module{
 		Desc: "git, curl, jq, bat, gh, gt (Gitea CLI), nmap, pipx, ffmpeg, btop e FUSE 2 para AppImages, pelos repositórios oficiais",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando ferramentas de terminal...")
-			if err := c.install("git", "curl", "jq", "bat"); err != nil {
+			if err := install(c, "git", "curl", "jq", "bat"); err != nil {
 				return err
 			}
 			instalarFerramentas(c, "gh, gt, nmap, pipx, ffmpeg, btop, FUSE 2", func(*Ctx) []string { return pacotesFerramentasArch })
 			// O tea, que saiu dos repositórios, fica como pacote órfão.
-			if c.pacoteInstalado("tea") {
+			if pacoteInstalado(c, "tea") {
 				c.Log.Infof("Removendo o tea, arquivado e substituído pelo gt...")
 				if err := c.Run("pacman", "-Rns", "--noconfirm", "tea"); err != nil {
 					c.Log.Warnf("Não foi possível remover o tea: %v", err)
 				}
 			}
-			if c.pacoteInstalado("gitea-cli") {
+			if pacoteInstalado(c, "gitea-cli") {
 				avisarLoginGiteaCLI(c)
 			}
 			c.Log.Successf("Ferramentas de terminal instaladas.")
@@ -184,7 +184,7 @@ var ferramentas = Module{
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando ferramentas de terminal...")
 			err := step(
-				func() error { return c.install("git", "curl", "jq", "bat") },
+				func() error { return install(c, "git", "curl", "jq", "bat") },
 				func() error { return configurarRepoGitHubCLIRPM(c) },
 			)
 			if err != nil {
@@ -247,7 +247,7 @@ var shell = Module{
 // os dotfiles.
 func configurarShell(c *Ctx, pkgs ...string) error {
 	c.Log.Infof("Configurando o Zsh e os dotfiles para %s...", c.User)
-	if err := c.install(pkgs...); err != nil {
+	if err := install(c, pkgs...); err != nil {
 		return err
 	}
 

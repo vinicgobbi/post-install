@@ -116,7 +116,7 @@ func aplicarPainelKDE(c *Ctx) error {
 // cancelada: com o contexto cancelado, o comando nem rodaria e o usuário
 // ficaria sem painéis até o próximo login.
 func iniciarPlasma(c *Ctx) error {
-	cl, cancel := c.limpeza()
+	cl, cancel := c.Limpeza()
 	defer cancel()
 	return cl.AsUser(scriptIniciarPlasma)
 }

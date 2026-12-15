@@ -62,7 +62,7 @@ func aplicarCamadas(c *Ctx) error {
 	// O rpm-ostree recusa pacotes que já vêm na imagem.
 	var faltam []string
 	for _, p := range pkgs {
-		if !c.pacoteInstalado(p) {
+		if !pacoteInstalado(c, p) {
 			faltam = append(faltam, p)
 		}
 	}
@@ -78,9 +78,9 @@ func aplicarCamadas(c *Ctx) error {
 	return nil
 }
 
-// conferirCamadas é o c.install no host do Silverblue: os pacotes já devem ter
+// conferirCamadas é o install no host do Silverblue: os pacotes já devem ter
 // vindo da imagem ou do módulo camadas, então só confere.
-func (c *Ctx) conferirCamadas(pkgs ...string) error {
+func conferirCamadas(c *Ctx, pkgs ...string) error {
 	if c.DryRun {
 		c.Log.Infof("[dry-run] conferir no host (da imagem ou das camadas): %s", strings.Join(pkgs, " "))
 		return nil
@@ -90,7 +90,7 @@ func (c *Ctx) conferirCamadas(pkgs ...string) error {
 		if strings.Contains(p, "/") {
 			return errorf("no Silverblue não dá para instalar %s direto no host", p)
 		}
-		if !c.pacoteInstalado(p) {
+		if !pacoteInstalado(c, p) {
 			faltam = append(faltam, p)
 		}
 	}
@@ -174,7 +174,7 @@ func criarBoxDev(c *Ctx) error {
 	c.Log.Infof("Criando a distrobox %s (%s, home em %s)...", nomeBox, imagem, boxHome)
 	err = step(
 		func() error { return c.AsUser(fmt.Sprintf(scriptCriarBox, nomeBox, shQuote(imagem), shQuote(boxHome))) },
-		func() error { return c.naBox().Run("dnf", "upgrade", "-y") },
+		func() error { return naBox(c).Run("dnf", "upgrade", "-y") },
 	)
 	if err != nil {
 		return err
@@ -185,36 +185,15 @@ func criarBoxDev(c *Ctx) error {
 
 // naBox devolve o Ctx que trabalha dentro da box de desenvolvimento, como um
 // Fedora (para as variantes do Fedora valerem lá dentro).
-func (c *Ctx) naBox() *Ctx {
-	if c.host != nil {
-		return c
-	}
-	cc := *c
-	cc.Runner = c.Runner.NaBox(nomeBox)
-	if c.Sys != nil {
-		sys := *c.Sys
-		sys.Familia = sysinfo.Fedora
-		cc.Sys = &sys
-	}
-	cc.host = c
-	return &cc
-}
-
-// noHost devolve o Ctx do host (o próprio, fora da box).
-func (c *Ctx) noHost() *Ctx {
-	if c.host != nil {
-		return c.host
-	}
-	return c
-}
+func naBox(c *Ctx) *Ctx { return c.NaBox(nomeBox, sysinfo.Fedora) }
 
 // temBox diz se a box de desenvolvimento existe ou vai ser criada nesta
 // execução (módulos que configuram o host e, se houver, também a box).
-func (c *Ctx) temBox() bool {
+func temBox(c *Ctx) bool {
 	if slices.ContainsFunc(c.Selecionados, func(m Module) bool { return m.ID == boxDev.ID }) {
 		return true
 	}
-	_, err := c.noHost().OutputAsUser("podman container exists " + nomeBox)
+	_, err := c.NoHost().OutputAsUser("podman container exists " + nomeBox)
 	return err == nil
 }
 
@@ -222,7 +201,7 @@ func (c *Ctx) temBox() bool {
 // "code" (em ~/.local/bin do host, com um link em /usr/local/bin para quem
 // não tem essa pasta no PATH, como o gerenciador de arquivos).
 func exportarVSCode(c *Ctx) error {
-	h := c.noHost()
+	h := c.NoHost()
 	home, err := userHome(h)
 	if err != nil {
 		return err
@@ -243,13 +222,13 @@ func configurarShellSilverblue(c *Ctx) error {
 	if err := configurarShell(c, "zsh", "git", "curl"); err != nil {
 		return err
 	}
-	if !c.temBox() {
+	if !temBox(c) {
 		return nil
 	}
-	box := c.naBox()
+	box := naBox(c)
 	c.Log.Infof("Configurando o Zsh e os dotfiles também na box %s...", nomeBox)
 	err := step(
-		func() error { return box.install("zsh", "git", "curl") },
+		func() error { return install(box, "zsh", "git", "curl") },
 		func() error { return box.Run("usermod", "-s", "/usr/bin/zsh", c.User) },
 		func() error { return box.AsUser(scriptDotfiles()) },
 	)
@@ -269,11 +248,11 @@ func configurarPodmanSilverblue(c *Ctx) error {
 	if err := configurarPodman(c); err != nil {
 		return err
 	}
-	if c.temBox() {
-		box := c.naBox()
+	if temBox(c) {
+		box := naBox(c)
 		c.Log.Infof("Instalando o podman-compose na box %s, usando o Podman do host...", nomeBox)
 		err := step(
-			func() error { return box.install("podman-compose") },
+			func() error { return install(box, "podman-compose") },
 			func() error { return box.Symlink("/usr/bin/distrobox-host-exec", "/usr/local/bin/podman") },
 		)
 		if err != nil {
@@ -293,12 +272,12 @@ func instalarVirtManagerSilverblue(c *Ctx) error {
 	c.Log.Infof("Configurando o QEMU/KVM e o libvirt e instalando o virt-manager (Flatpak)...")
 	avisarSemVirtualizacao(c)
 	err := step(
-		func() error { return c.install(pacotesLibvirt...) },
+		func() error { return install(c, pacotesLibvirt...) },
 		func() error { return c.Run("systemctl", append([]string{"enable", "--now"}, socketsLibvirt()...)...) },
-		func() error { return c.addUserToGroup("libvirt") },
-		func() error { return c.addUserToGroup("kvm") },
-		c.garantirFlathub,
-		func() error { return c.flatpakInstall("org.virt_manager.virt-manager") },
+		func() error { return addUserToGroup(c, "libvirt") },
+		func() error { return addUserToGroup(c, "kvm") },
+		func() error { return garantirFlathub(c) },
+		func() error { return flatpakInstall(c, "org.virt_manager.virt-manager") },
 	)
 	if err != nil {
 		return err
@@ -310,7 +289,7 @@ func instalarVirtManagerSilverblue(c *Ctx) error {
 // instalarFlatpaks instala apps do Flathub no lugar dos pacotes nativos.
 func instalarFlatpaks(c *Ctx, nome string, apps ...string) error {
 	c.Log.Infof("Instalando pelo Flatpak: %s...", nome)
-	if err := step(c.garantirFlathub, func() error { return c.flatpakInstall(apps...) }); err != nil {
+	if err := step(func() error { return garantirFlathub(c) }, func() error { return flatpakInstall(c, apps...) }); err != nil {
 		return err
 	}
 	c.Log.Successf("Instalado pelo Flatpak: %s.", nome)

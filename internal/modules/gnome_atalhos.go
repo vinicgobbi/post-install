@@ -37,7 +37,7 @@ var atalhosGnome = Module{
 		Desc:  "Aplica GNOME/atalhos-cinnamon.dconf: Print e Shift+Super+S abrem o Flameshot no X11 (no Wayland, a captura padrão do Cinnamon) e Super+L bloqueia a tela",
 		Run: func(c *Ctx) error {
 			return aplicarAtalhos(c, "atalhos-cinnamon.dconf", "/org/cinnamon/", "Cinnamon",
-				func(c *Ctx) error { return c.garantir("flameshot", "flameshot") })
+				func(c *Ctx) error { return garantir(c, "flameshot", "flameshot") })
 		},
 	},
 }
@@ -72,11 +72,11 @@ func garantirFlatpak(c *Ctx, app, nome string) error {
 	}
 	c.Log.Infof("%s não instalado: instalando via Flatpak para os atalhos...", nome)
 	if !c.Exists("flatpak") {
-		if err := c.install("flatpak"); err != nil {
+		if err := install(c, "flatpak"); err != nil {
 			return err
 		}
 	}
-	return step(c.garantirFlathub, func() error { return c.flatpakInstall(app) })
+	return step(func() error { return garantirFlathub(c) }, func() error { return flatpakInstall(c, app) })
 }
 
 // scriptAtalhosKDE grava os atalhos do Spectacle no kglobalshortcutsrc
@@ -107,11 +107,11 @@ func aplicarAtalhosKDE(c *Ctx) error {
 	c.Log.Infof("Configurando os atalhos do Spectacle...")
 	// No Ubuntu (Kubuntu), o pacote do Spectacle é o kde-spectacle.
 	pkg := "spectacle"
-	if !c.fedora() && !c.arch() {
+	if !ehFedora(c) && !ehArch(c) {
 		pkg = "kde-spectacle"
 	}
 	if err := step(
-		func() error { return c.install(pkg) },
+		func() error { return install(c, pkg) },
 		func() error { return c.AsUser(scriptAtalhosKDE) },
 	); err != nil {
 		return err

@@ -28,7 +28,7 @@ func instalarTailscalePacote(c *Ctx) error {
 				"deb [signed-by="+keyring+"] "+base+" "+codename+" main\n", 0o644)
 		},
 		func() error { return c.Run("apt", "update") },
-		func() error { return c.install("tailscale") },
+		func() error { return install(c, "tailscale") },
 	)
 }
 
@@ -38,17 +38,17 @@ var tailscale = Module{
 	Title: "Tailscale + Trayscale",
 	Desc:  "Tailscale (VPN mesh, pelo repositório oficial) e o cliente gráfico Trayscale via Flatpak",
 	Run: func(c *Ctx) error {
-		return instalarTailscale(c, instalarTailscalePacote, (*Ctx).ensureFlathub)
+		return instalarTailscale(c, instalarTailscalePacote, ensureFlathub)
 	},
 	Arch: &Variante{
 		Desc: "Tailscale (VPN mesh, pelo pacote dos repositórios oficiais) e o cliente gráfico Trayscale via Flatpak",
 		Run: func(c *Ctx) error {
-			return instalarTailscale(c, func(c *Ctx) error { return c.install("tailscale") }, (*Ctx).ensureFlathub)
+			return instalarTailscale(c, func(c *Ctx) error { return install(c, "tailscale") }, ensureFlathub)
 		},
 	},
 	Fedora: &Variante{
 		Run: func(c *Ctx) error {
-			return instalarTailscale(c, instalarTailscaleRPM, (*Ctx).ensureFlathubFedora)
+			return instalarTailscale(c, instalarTailscaleRPM, ensureFlathubFedora)
 		},
 	},
 	// O daemon fica no host: o pacote entra pelas camadas, com o mesmo
@@ -57,7 +57,7 @@ var tailscale = Module{
 		Camadas:         []string{"tailscale"},
 		PrepararCamadas: configurarRepoTailscaleRPM,
 		Run: func(c *Ctx) error {
-			return instalarTailscale(c, func(c *Ctx) error { return c.install("tailscale") }, (*Ctx).ensureFlathubFedora)
+			return instalarTailscale(c, func(c *Ctx) error { return install(c, "tailscale") }, ensureFlathubFedora)
 		},
 	},
 }
@@ -66,7 +66,7 @@ var tailscale = Module{
 func instalarTailscaleRPM(c *Ctx) error {
 	return step(
 		func() error { return configurarRepoTailscaleRPM(c) },
-		func() error { return c.install("tailscale") },
+		func() error { return install(c, "tailscale") },
 	)
 }
 
@@ -86,7 +86,7 @@ func instalarTailscale(c *Ctx, pacote, flathub func(*Ctx) error) error {
 		func() error { return pacote(c) },
 		func() error { return c.Run("systemctl", "enable", "--now", "tailscaled") },
 		func() error { return flathub(c) },
-		func() error { return c.flatpakInstall("dev.deedles.Trayscale") },
+		func() error { return flatpakInstall(c, "dev.deedles.Trayscale") },
 		func() error { return c.Run("tailscale", "set", "--operator="+c.User) },
 	)
 	if err != nil {
@@ -105,11 +105,11 @@ var firewall = Module{
 		// O plasma-firewall do Kubuntu usa o ufw. No CachyOS com KDE, segue
 		// o gufw.
 		gui := "gufw"
-		if c.kde() && !c.arch() {
+		if ehKDE(c) && !ehArch(c) {
 			gui = "plasma-firewall"
 		}
 		c.Log.Infof("Instalando o ufw e o %s...", gui)
-		if err := c.install("ufw", gui); err != nil {
+		if err := install(c, "ufw", gui); err != nil {
 			return err
 		}
 		c.Log.Successf("ufw e %s instalados.", gui)
@@ -125,11 +125,11 @@ var firewall = Module{
 		Desc:  "Instala a interface gráfica do firewalld que já vem ativo no Fedora: o firewall-config no GNOME e o plasma-firewall no KDE (não muda a zona nem cria regras)",
 		Run: func(c *Ctx) error {
 			gui := "firewall-config"
-			if c.kde() {
+			if ehKDE(c) {
 				gui = "plasma-firewall"
 			}
 			c.Log.Infof("Instalando o %s...", gui)
-			if err := c.install(gui); err != nil {
+			if err := install(c, gui); err != nil {
 				return err
 			}
 			c.Log.Successf("%s instalado; o firewalld segue com a configuração padrão do Fedora.", gui)
@@ -303,30 +303,30 @@ func avisarPermissaoOVPN(c *Ctx, arquivo string) {
 // plasma-nm-openvpn traz o do Plasma (no Arch e no Kubuntu, o plugin do
 // NetworkManager basta: o plasma-nm já inclui o OpenVPN).
 func instalarPluginOpenVPN(c *Ctx) error {
-	if c.arch() {
-		if c.pacoteInstalado("networkmanager-openvpn") {
+	if ehArch(c) {
+		if pacoteInstalado(c, "networkmanager-openvpn") {
 			return nil
 		}
-		return c.install("networkmanager-openvpn")
+		return install(c, "networkmanager-openvpn")
 	}
-	if c.fedora() {
+	if ehFedora(c) {
 		// No KDE, o diálogo é o do plasma-nm, não o GTK.
 		pkgs := []string{"NetworkManager-openvpn-gnome"}
-		if c.kde() {
+		if ehKDE(c) {
 			pkgs = []string{"NetworkManager-openvpn", "plasma-nm-openvpn"}
 		}
-		if c.pacoteInstalado(pkgs[len(pkgs)-1]) {
+		if pacoteInstalado(c, pkgs[len(pkgs)-1]) {
 			return nil
 		}
-		return c.install(pkgs...)
+		return install(c, pkgs...)
 	}
-	if c.pacoteInstalado("network-manager-openvpn") {
+	if pacoteInstalado(c, "network-manager-openvpn") {
 		return nil
 	}
-	if c.kde() {
-		return c.install("network-manager-openvpn")
+	if ehKDE(c) {
+		return install(c, "network-manager-openvpn")
 	}
-	return c.install("network-manager-openvpn", "network-manager-openvpn-gnome")
+	return install(c, "network-manager-openvpn", "network-manager-openvpn-gnome")
 }
 
 var (
@@ -379,10 +379,10 @@ func instalarVirtManagerLibvirtd(c *Ctx, pkgs ...string) error {
 	c.Log.Infof("Instalando virt-manager (QEMU/KVM + libvirt)...")
 	avisarSemVirtualizacao(c)
 	err := step(
-		func() error { return c.install(pkgs...) },
+		func() error { return install(c, pkgs...) },
 		func() error { return c.Run("systemctl", "enable", "--now", "libvirtd") },
-		func() error { return c.addUserToGroup("libvirt") },
-		func() error { return c.addUserToGroup("kvm") },
+		func() error { return addUserToGroup(c, "libvirt") },
+		func() error { return addUserToGroup(c, "kvm") },
 	)
 	if err != nil {
 		return err
@@ -410,10 +410,10 @@ func instalarVirtManagerFedora(c *Ctx) error {
 	avisarSemVirtualizacao(c)
 	pkgs := append([]string{"virt-manager"}, pacotesLibvirt...)
 	err := step(
-		func() error { return c.install(pkgs...) },
+		func() error { return install(c, pkgs...) },
 		func() error { return c.Run("systemctl", append([]string{"enable", "--now"}, socketsLibvirt()...)...) },
-		func() error { return c.addUserToGroup("libvirt") },
-		func() error { return c.addUserToGroup("kvm") },
+		func() error { return addUserToGroup(c, "libvirt") },
+		func() error { return addUserToGroup(c, "kvm") },
 	)
 	if err != nil {
 		return err

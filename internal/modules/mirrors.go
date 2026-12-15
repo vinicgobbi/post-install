@@ -29,7 +29,7 @@ var mirrors = Module{
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Classificando os mirrors do Arch e do CachyOS (cachyos-rate-mirrors)...")
 			err := step(
-				func() error { return c.garantir("cachyos-rate-mirrors", "cachyos-rate-mirrors") },
+				func() error { return garantir(c, "cachyos-rate-mirrors", "cachyos-rate-mirrors") },
 				func() error { return c.Run("cachyos-rate-mirrors") },
 			)
 			if err != nil {

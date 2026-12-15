@@ -36,7 +36,7 @@ var solaar = Module{
 		Desc: "Instala o Solaar e a regra UDEV do receptor Logitech Unifying pelo pacote dos repositórios oficiais (com fallback para Flatpak) e o início junto da sessão, só na bandeja",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando o Solaar pelos repositórios oficiais...")
-			if err := c.install("solaar"); err != nil {
+			if err := install(c, "solaar"); err != nil {
 				c.Log.Warnf("Falha ao instalar o Solaar pelos repositórios (%v); instalando via Flatpak.", err)
 				if err := instalarSolaarFlatpak(c); err != nil {
 					return err
@@ -101,7 +101,7 @@ func configurarSolaar(c *Ctx) error {
 
 func instalarSolaarFedora(c *Ctx) error {
 	c.Log.Infof("Instalando o Solaar pelos pacotes do Fedora...")
-	err := c.install("solaar", "solaar-udev")
+	err := install(c, "solaar", "solaar-udev")
 	if err == nil {
 		c.Log.Successf("Solaar instalado pelos pacotes do Fedora.")
 		return nil
@@ -156,11 +156,11 @@ func instalarSolaar(c *Ctx) error {
 			if c.Exists("add-apt-repository") {
 				return nil
 			}
-			return c.install("software-properties-common")
+			return install(c, "software-properties-common")
 		},
 		func() error { return c.Run("add-apt-repository", "-y", "ppa:solaar-unifying/stable") },
 		func() error { return c.Run("apt", "update") },
-		func() error { return c.install("solaar") },
+		func() error { return install(c, "solaar") },
 	)
 	if err == nil {
 		c.Log.Successf("Solaar instalado via PPA solaar-unifying/stable.")
@@ -172,7 +172,7 @@ func instalarSolaar(c *Ctx) error {
 }
 
 func instalarSolaarFlatpak(c *Ctx) error {
-	if err := step(c.garantirFlathub, func() error { return c.flatpakInstall("io.github.pwr_solaar.solaar") }); err != nil {
+	if err := step(func() error { return garantirFlathub(c) }, func() error { return flatpakInstall(c, "io.github.pwr_solaar.solaar") }); err != nil {
 		return err
 	}
 	c.Log.Successf("Solaar instalado via Flatpak.")
@@ -243,12 +243,12 @@ var flatpaks = Module{
 		// No Kubuntu, a loja é o Discover, que só precisa do backend do
 		// Flatpak.
 		loja := []string{"gnome-software", "gnome-software-plugin-flatpak", "gnome-software-plugin-snap"}
-		if c.kde() {
+		if ehKDE(c) {
 			loja = []string{"plasma-discover-backend-flatpak"}
 		}
 		if err := step(
-			func() error { return c.install(append([]string{"flatpak"}, loja...)...) },
-			c.ensureFlathub, func() error { return c.flatpakInstall(config.Flatpaks...) }); err != nil {
+			func() error { return install(c, append([]string{"flatpak"}, loja...)...) },
+			func() error { return ensureFlathub(c) }, func() error { return flatpakInstall(c, config.Flatpaks...) }); err != nil {
 			return err
 		}
 		c.Log.Successf("Aplicativos Flatpak instalados.")
@@ -266,9 +266,9 @@ var flatpaks = Module{
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Configurando Flatpak e instalando apps...")
 			if err := step(
-				func() error { return c.garantir("flatpak", "flatpak") },
-				c.ensureFlathubFedora,
-				func() error { return c.flatpakInstall(config.Flatpaks...) },
+				func() error { return garantir(c, "flatpak", "flatpak") },
+				func() error { return ensureFlathubFedora(c) },
+				func() error { return flatpakInstall(c, config.Flatpaks...) },
 			); err != nil {
 				return err
 			}
@@ -297,9 +297,9 @@ func instalarFlatpaksFlathub(c *Ctx) error { return instalarListaFlathub(c, conf
 func instalarListaFlathub(c *Ctx, apps []string) error {
 	c.Log.Infof("Configurando Flatpak e instalando apps...")
 	if err := step(
-		func() error { return c.garantir("flatpak", "flatpak") },
-		c.ensureFlathub,
-		func() error { return c.flatpakInstall(apps...) },
+		func() error { return garantir(c, "flatpak", "flatpak") },
+		func() error { return ensureFlathub(c) },
+		func() error { return flatpakInstall(c, apps...) },
 	); err != nil {
 		return err
 	}
@@ -315,9 +315,9 @@ var flatpaksJogos = Module{
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando Flatpaks de jogos...")
 		if err := step(
-			func() error { return c.garantir("flatpak", "flatpak") },
-			c.ensureFlathub,
-			func() error { return c.flatpakInstall(config.FlatpaksJogos...) },
+			func() error { return garantir(c, "flatpak", "flatpak") },
+			func() error { return ensureFlathub(c) },
+			func() error { return flatpakInstall(c, config.FlatpaksJogos...) },
 		); err != nil {
 			return err
 		}
@@ -329,9 +329,9 @@ var flatpaksJogos = Module{
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando Flatpaks de jogos...")
 			if err := step(
-				func() error { return c.garantir("flatpak", "flatpak") },
-				c.ensureFlathubFedora,
-				func() error { return c.flatpakInstall(config.FlatpaksJogos...) },
+				func() error { return garantir(c, "flatpak", "flatpak") },
+				func() error { return ensureFlathubFedora(c) },
+				func() error { return flatpakInstall(c, config.FlatpaksJogos...) },
 			); err != nil {
 				return err
 			}
@@ -427,7 +427,7 @@ var bitwarden = Module{
 			func() error {
 				return c.Download("https://vault.bitwarden.com/download/?app=desktop&platform=linux&variant=deb", pkg)
 			},
-			func() error { return c.install(pkg) },
+			func() error { return install(c, pkg) },
 		)
 		if err != nil {
 			return err
@@ -439,7 +439,7 @@ var bitwarden = Module{
 		Desc: "Instala o Bitwarden desktop pelo pacote dos repositórios oficiais (necessário para integração nativa com o navegador)",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando Bitwarden nativo (integração com navegador)...")
-			if err := c.install("bitwarden"); err != nil {
+			if err := install(c, "bitwarden"); err != nil {
 				return err
 			}
 			c.Log.Successf("Bitwarden instalado nativamente.")
@@ -455,7 +455,7 @@ var bitwarden = Module{
 				func() error {
 					return c.Download("https://vault.bitwarden.com/download/?app=desktop&platform=linux&variant=rpm", pkg)
 				},
-				func() error { return c.install(pkg) },
+				func() error { return install(c, pkg) },
 			)
 			if err != nil {
 				return err
@@ -485,7 +485,7 @@ var chrome = Module{
 			func() error {
 				return c.Download("https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb", deb)
 			},
-			func() error { return c.install(deb) },
+			func() error { return install(c, deb) },
 		)
 		if err != nil {
 			return err
@@ -499,7 +499,7 @@ var chrome = Module{
 		Desc: "Instala o Google Chrome pelo AUR (google-chrome, com o paru)",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando o Google Chrome pelo AUR...")
-			if err := c.instalarAUR("google-chrome"); err != nil {
+			if err := instalarAUR(c, "google-chrome"); err != nil {
 				return err
 			}
 			c.Log.Successf("Google Chrome instalado.")
@@ -512,7 +512,7 @@ var chrome = Module{
 			c.Log.Infof("Instalando o Google Chrome...")
 			if err := step(
 				func() error { return configurarRepoChrome(c) },
-				func() error { return c.install("google-chrome-stable") },
+				func() error { return install(c, "google-chrome-stable") },
 			); err != nil {
 				return err
 			}

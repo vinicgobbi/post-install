@@ -489,20 +489,20 @@ func TestDisponiveisCoerentes(t *testing.T) {
 
 func TestPara(t *testing.T) {
 	m := Module{ID: "x", Title: "X", Desc: "no Ubuntu", Deps: []string{"mise"}, Run: func(*Ctx) error { return nil }}
-	if _, ok := m.Para(sysinfo.Fedora); ok {
+	if _, ok := para(m, sysinfo.Fedora); ok {
 		t.Error("sem variante, não deveria estar disponível no Fedora")
 	}
 	falhou := errorf("fedora")
 	m.Fedora = &Variante{Desc: "no Fedora", Deps: []string{}, Run: func(*Ctx) error { return falhou }}
-	f, ok := m.Para(sysinfo.Fedora)
+	f, ok := para(m, sysinfo.Fedora)
 	if !ok || f.Title != "X" || f.Desc != "no Fedora" || len(f.Deps) != 0 || f.Run(nil) != falhou || f.Fedora != nil {
 		t.Errorf("variante mal aplicada: %+v", f)
 	}
-	if u, _ := m.Para(sysinfo.Ubuntu); u.Desc != "no Ubuntu" || u.Run(nil) != nil {
+	if u, _ := para(m, sysinfo.Ubuntu); u.Desc != "no Ubuntu" || u.Run(nil) != nil {
 		t.Error("no Ubuntu deveria valer o próprio módulo")
 	}
 	m.Fedora = &Variante{}
-	if f, ok := m.Para(sysinfo.Fedora); !ok || f.Run == nil || f.Run(nil) != nil || f.Desc != "no Ubuntu" {
+	if f, ok := para(m, sysinfo.Fedora); !ok || f.Run == nil || f.Run(nil) != nil || f.Desc != "no Ubuntu" {
 		t.Error("variante vazia deveria reaproveitar o Run e a descrição do Ubuntu")
 	}
 }
@@ -513,26 +513,26 @@ func TestParaSistemaMint(t *testing.T) {
 	mint := &sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint}
 	zorin := &sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDZorin}
 	m := Module{ID: "x", Title: "X", Desc: "no Ubuntu", Run: func(*Ctx) error { return nil }}
-	if u, ok := m.ParaSistema(mint); !ok || u.Desc != "no Ubuntu" {
+	if u, ok := paraSistema(m, mint); !ok || u.Desc != "no Ubuntu" {
 		t.Error("sem variante, o Mint deveria usar o módulo do Ubuntu")
 	}
 	falhou := errorf("mint")
 	m.Mint = &Variante{Title: "No Mint", Run: func(*Ctx) error { return falhou }}
-	if v, ok := m.ParaSistema(mint); !ok || v.Title != "No Mint" || v.Desc != "no Ubuntu" || v.Run(nil) != falhou || v.Mint != nil {
+	if v, ok := paraSistema(m, mint); !ok || v.Title != "No Mint" || v.Desc != "no Ubuntu" || v.Run(nil) != falhou || v.Mint != nil {
 		t.Errorf("variante do Mint mal aplicada: %+v", v)
 	}
-	if z, ok := m.ParaSistema(zorin); !ok || z.Title != "X" || z.Run(nil) != nil {
+	if z, ok := paraSistema(m, zorin); !ok || z.Title != "X" || z.Run(nil) != nil {
 		t.Error("o Zorin deveria usar o módulo do Ubuntu")
 	}
 	m.Zorin = &Variante{Title: "No Zorin"}
-	if z, ok := m.ParaSistema(zorin); !ok || z.Title != "No Zorin" || z.Zorin != nil || z.Mint != nil {
+	if z, ok := paraSistema(m, zorin); !ok || z.Title != "No Zorin" || z.Zorin != nil || z.Mint != nil {
 		t.Errorf("variante do Zorin mal aplicada: %+v", z)
 	}
-	if v, _ := m.ParaSistema(mint); v.Title == "No Zorin" {
+	if v, _ := paraSistema(m, mint); v.Title == "No Zorin" {
 		t.Error("a variante do Zorin não vale no Mint")
 	}
 	m.Mint = &Variante{Indisponivel: true}
-	if _, ok := m.ParaSistema(mint); ok {
+	if _, ok := paraSistema(m, mint); ok {
 		t.Error("Indisponivel deveria tirar o módulo do Mint")
 	}
 }
@@ -623,18 +623,18 @@ func TestParaSistemaKDE(t *testing.T) {
 		Arch: &Variante{Title: "No Arch"}, KDE: &Variante{Title: "No KDE"}}
 	gnome := &sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.GNOME}
 	kde := &sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.KDE}
-	if g, ok := m.ParaSistema(gnome); !ok || g.Title != "No Arch" {
+	if g, ok := paraSistema(m, gnome); !ok || g.Title != "No Arch" {
 		t.Errorf("no GNOME deveria valer a variante do Arch: %+v", g)
 	}
-	if k, ok := m.ParaSistema(kde); !ok || k.Title != "No KDE" || k.Arch != nil || k.KDE != nil {
+	if k, ok := paraSistema(m, kde); !ok || k.Title != "No KDE" || k.Arch != nil || k.KDE != nil {
 		t.Errorf("no KDE deveria valer a variante do KDE: %+v", k)
 	}
 	m.KDE = nil
-	if k, _ := m.ParaSistema(kde); k.Title != "No Arch" {
+	if k, _ := paraSistema(m, kde); k.Title != "No Arch" {
 		t.Error("sem variante do KDE, deveria valer a do Arch")
 	}
 	m.Arch = nil
-	if _, ok := m.ParaSistema(gnome); ok {
+	if _, ok := paraSistema(m, gnome); ok {
 		t.Error("sem variante do Arch, o módulo não deveria estar disponível")
 	}
 }

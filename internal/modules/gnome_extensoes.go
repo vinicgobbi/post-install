@@ -310,7 +310,7 @@ func instalarExtensao(c *Ctx, info ExtInfo) error {
 // ~/.local/share/gnome-shell/extensions.
 func instalarExtensaoGit(c *Ctx, src extGit) error {
 	if !c.Exists("make") {
-		if err := c.install("make"); err != nil {
+		if err := install(c, "make"); err != nil {
 			return err
 		}
 	}

@@ -133,7 +133,7 @@ var firefoxThunderbird = Module{
 		Desc:  "Firefox e Thunderbird pelos pacotes dos repositórios oficiais",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando o Firefox e o Thunderbird...")
-			if err := c.install("firefox", "thunderbird"); err != nil {
+			if err := install(c, "firefox", "thunderbird"); err != nil {
 				return err
 			}
 			c.Log.Successf("Firefox e Thunderbird instalados pelos repositórios oficiais.")
@@ -147,7 +147,7 @@ var firefoxThunderbird = Module{
 		Desc:  "Firefox e Thunderbird pelos pacotes RPM do Fedora",
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando o Firefox e o Thunderbird (RPM do Fedora)...")
-			if err := c.install("firefox", "thunderbird"); err != nil {
+			if err := install(c, "firefox", "thunderbird"); err != nil {
 				return err
 			}
 			c.Log.Successf("Firefox e Thunderbird instalados pelos pacotes do Fedora.")
@@ -159,7 +159,7 @@ var firefoxThunderbird = Module{
 		Title: "Firefox e Thunderbird",
 		Desc:  "Thunderbird pelo Flatpak (o Firefox já vem na imagem do Silverblue; sem ele, também pelo Flatpak)",
 		Run: func(c *Ctx) error {
-			if c.pacoteInstalado("firefox") {
+			if pacoteInstalado(c, "firefox") {
 				c.Log.Infof("O Firefox já vem na imagem do Silverblue.")
 				return instalarFlatpaks(c, "Thunderbird", "org.mozilla.Thunderbird")
 			}

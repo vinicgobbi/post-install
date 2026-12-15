@@ -34,8 +34,8 @@ var appletsMint = &Variante{
 func instalarAppletsCinnamon(c *Ctx) error {
 	c.Log.Infof("Instalando o KDE Connect e os applets do Cinnamon...")
 	if err := step(
-		func() error { return c.install("kdeconnect") },
-		func() error { return c.garantir("git", "git") },
+		func() error { return install(c, "kdeconnect") },
+		func() error { return garantir(c, "git", "git") },
 		func() error { return c.AsUser(scriptAppletsCinnamon(appletsCinnamon)) },
 		func() error { return c.AsUser(scriptAcaoKDEConnect) },
 	); err != nil {
