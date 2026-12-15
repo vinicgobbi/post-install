@@ -2,9 +2,8 @@
 
 == mirrors (Otimizar mirrors)
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
-[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/
-[INFO] [dry-run] escrever /etc/apt/sources.list (0 bytes)
-[INFO] [dry-run] escrever /etc/apt/sources.list.d/official-package-repositories.sources (389 bytes)
+[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/ (nenhum dos testados respondeu por HTTPS; o apt confere a assinatura dos pacotes de qualquer forma)
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/official-package-repositories.sources (387 bytes)
   | Types: deb
   | URIs: http://packages.linuxmint.com
   | Suites: adrien
@@ -16,10 +15,10 @@
   | Components: main restricted universe multiverse
   |
   | Types: deb
-  | URIs: http://br.archive.ubuntu.com/ubuntu/
+  | URIs: http://security.ubuntu.com/ubuntu/
   | Suites: resolute-security
   | Components: main restricted universe multiverse
-[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.
+[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora (as atualizações de segurança seguem no security.ubuntu.com).
 
 == atualizacao (Atualizar sistema)
 [INFO] Atualizando pacotes do sistema...
@@ -55,13 +54,13 @@
 [INFO] Configurando o repositório APT da Mozilla (Firefox e Thunderbird sem snap)...
 [INFO] [dry-run] baixar https://packages.mozilla.org/apt/repo-signing-key.gpg -> /tmp/post-install-teste/packages.mozilla.org.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/packages.mozilla.org.asc /etc/apt/keyrings/packages.mozilla.org.asc
-[INFO] [dry-run] rm -rf /etc/apt/sources.list.d/mozilla.list
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/mozilla.sources (153 bytes)
   | Types: deb
   | URIs: https://packages.mozilla.org/apt
   | Suites: mozilla thunderbird-deb
   | Components: main
   | Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
+[INFO] [dry-run] rm -f /etc/apt/sources.list.d/mozilla.list
 [INFO] [dry-run] escrever /etc/apt/preferences.d/mozilla (63 bytes)
   | Package: *
   | Pin: origin packages.mozilla.org
@@ -171,8 +170,10 @@
 
 == php_sqlserver (PHP e SQL Server)
 [INFO] Instalando PHP, Composer e as ferramentas do SQL Server...
-[INFO] [dry-run] baixar https://packages.microsoft.com/config/ubuntu/26.04/packages-microsoft-prod.deb -> /tmp/post-install-teste/packages-microsoft-prod.deb
-[INFO] [dry-run] dpkg -i /tmp/post-install-teste/packages-microsoft-prod.deb
+[INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft-2025.asc -> /tmp/post-install-teste/microsoft-prod.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/microsoft-prod.asc /etc/apt/keyrings/microsoft-prod.asc
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/microsoft-prod.list (139 bytes)
+  | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/microsoft-prod.asc] https://packages.microsoft.com/ubuntu/26.04/prod resolute main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y php composer php-dev php-xml php-pear
 [INFO] [dry-run] ACCEPT_EULA=Y apt install -y msodbcsql18 mssql-tools18 unixodbc-dev
@@ -197,8 +198,12 @@
 
 == claude_code (Claude Code)
 [INFO] Instalando o Claude Code...
-[INFO] [dry-run] apt install -y curl
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; curl -fsSL https://claude.ai/install.sh | bash'
+[INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/claude-code.asc /etc/apt/keyrings/claude-code.asc
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/claude-code.list (113 bytes)
+  | deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main
+[INFO] [dry-run] apt update
+[INFO] [dry-run] apt install -y claude-code
 [OK] Claude Code instalado para ana.
 [AVISO] Nenhum arquivo em /opt/post-install/Claude — pulando a configuração do Claude Code.
 
@@ -259,7 +264,7 @@
 
 == atalhos_gnome (Atalhos do Cinnamon)
 [INFO] [dry-run] apt install -y flameshot
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; dconf load /org/cinnamon/ < '/opt/post-install/GNOME/atalhos-cinnamon.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf ] || dconf dump '/org/cinnamon/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf; dconf load /org/cinnamon/ < '/opt/post-install/GNOME/atalhos-cinnamon.dconf''
 [OK] Atalhos do Cinnamon aplicados.
 
 == nautilus (Nemo: VSCode, copiar caminho e Projetos)
@@ -288,7 +293,10 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 GET http://mirror.exemplo.ca/ubuntu/dists/resolute/Release
+GET https://br.archive.ubuntu.com/ubuntu/dists/resolute/Release
 GET https://mirror.exemplo.br/ubuntu/dists/resolute/Release
+GET https://mirror.exemplo.ca/ubuntu/dists/resolute/Release
 comando: dpkg -s network-manager-openvpn
+comando: dpkg -s packages-microsoft-prod
 comando: getent group libvirt
 comando: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;

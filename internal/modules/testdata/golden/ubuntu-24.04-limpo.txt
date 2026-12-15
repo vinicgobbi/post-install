@@ -2,15 +2,13 @@
 
 == mirrors (Otimizar mirrors)
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
-[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/
-[INFO] [dry-run] escrever /etc/apt/sources.list (70 bytes)
-  | # Ubuntu sources have moved to /etc/apt/sources.list.d/ubuntu.sources
+[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/ (nenhum dos testados respondeu por HTTPS; o apt confere a assinatura dos pacotes de qualquer forma)
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/ubuntu.sources (110 bytes)
   | Types: deb
   | URIs: http://br.archive.ubuntu.com/ubuntu/
   | Suites: noble noble-updates
   | Components: main restricted
-[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.
+[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora (as atualizações de segurança seguem no security.ubuntu.com).
 
 == atualizacao (Atualizar sistema)
 [INFO] Atualizando pacotes do sistema...
@@ -44,10 +42,10 @@
 [INFO] Configurando o repositório APT da Mozilla (Firefox e Thunderbird sem snap)...
 [INFO] [dry-run] baixar https://packages.mozilla.org/apt/repo-signing-key.gpg -> /tmp/post-install-teste/packages.mozilla.org.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/packages.mozilla.org.asc /etc/apt/keyrings/packages.mozilla.org.asc
-[INFO] [dry-run] rm -rf /etc/apt/sources.list.d/mozilla.sources
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/mozilla.list (218 bytes)
   | deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main
   | deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt thunderbird-deb main
+[INFO] [dry-run] rm -f /etc/apt/sources.list.d/mozilla.sources
 [INFO] [dry-run] escrever /etc/apt/preferences.d/mozilla (63 bytes)
   | Package: *
   | Pin: origin packages.mozilla.org
@@ -166,8 +164,10 @@
 
 == php_sqlserver (PHP e SQL Server)
 [INFO] Instalando PHP, Composer e as ferramentas do SQL Server...
-[INFO] [dry-run] baixar https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -> /tmp/post-install-teste/packages-microsoft-prod.deb
-[INFO] [dry-run] dpkg -i /tmp/post-install-teste/packages-microsoft-prod.deb
+[INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft.asc -> /tmp/post-install-teste/microsoft-prod.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/microsoft-prod.asc /etc/apt/keyrings/microsoft-prod.asc
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/microsoft-prod.list (136 bytes)
+  | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/microsoft-prod.asc] https://packages.microsoft.com/ubuntu/24.04/prod noble main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y php composer php-dev php-xml php-pear
 [INFO] [dry-run] ACCEPT_EULA=Y apt install -y msodbcsql18 mssql-tools18 unixodbc-dev
@@ -192,8 +192,12 @@
 
 == claude_code (Claude Code)
 [INFO] Instalando o Claude Code...
-[INFO] [dry-run] apt install -y curl
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; curl -fsSL https://claude.ai/install.sh | bash'
+[INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/claude-code.asc /etc/apt/keyrings/claude-code.asc
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/claude-code.list (113 bytes)
+  | deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main
+[INFO] [dry-run] apt update
+[INFO] [dry-run] apt install -y claude-code
 [OK] Claude Code instalado para ana.
 [AVISO] Nenhum arquivo em /opt/post-install/Claude — pulando a configuração do Claude Code.
 
@@ -301,7 +305,7 @@
 [INFO] [dry-run] apt install -y make
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git init --quiet "$dir"; git -C "$dir" fetch --quiet --depth 1 'https://git.exemplo.test/semcommit.git' 'HEAD'; git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; make -C "$dir" install'
 [OK] Extensão semcommit@exemplo.test instalada de https://git.exemplo.test/semcommit.git.
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions '['\''ubuntu-dock@ubuntu.com'\'', '\''compativel@exemplo.test'\'', '\''comcommit@exemplo.test'\'', '\''semcommit@exemplo.test'\'']'; gsettings set org.gnome.shell disabled-extensions '['\''ding@rastersoft.com'\'']'; dconf load /org/gnome/shell/extensions/ < '/opt/post-install/GNOME/extensoes.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions '['\''ubuntu-dock@ubuntu.com'\'', '\''compativel@exemplo.test'\'', '\''comcommit@exemplo.test'\'', '\''semcommit@exemplo.test'\'']'; gsettings set org.gnome.shell disabled-extensions '['\''ding@rastersoft.com'\'']'; dconf load /org/gnome/shell/extensions/ < '/opt/post-install/GNOME/extensoes.dconf''
 [OK] 4 extensões ativadas e configuradas (as novas carregam no próximo login).
 
 == atalhos_gnome (Atalhos do GNOME)
@@ -309,7 +313,7 @@
 [INFO] [dry-run] apt install -y flatpak
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak install -y flathub be.alexandervanhee.gradia
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; dconf load /org/gnome/ < '/opt/post-install/GNOME/atalhos.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf ] || dconf dump '/org/gnome/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf; dconf load /org/gnome/ < '/opt/post-install/GNOME/atalhos.dconf''
 [OK] Atalhos do GNOME aplicados.
 
 == nautilus (Nautilus: VSCode, copiar caminho e Projetos)
@@ -324,7 +328,7 @@
 [INFO] Favoritos: org.gnome.Nautilus.desktop, org.gnome.Terminal.desktop, firefox_firefox.desktop
 [INFO] Pasta Sistema: 3 apps
 [INFO] Fora das pastas (sem categoria conhecida): firefox_firefox.desktop
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; gsettings set org.gnome.shell favorite-apps '['\''org.gnome.Nautilus.desktop'\'', '\''org.gnome.Terminal.desktop'\'', '\''firefox_firefox.desktop'\'']'; dconf reset -f /org/gnome/desktop/app-folders/; dconf load /org/gnome/desktop/app-folders/ <<'POST_INSTALL_PASTAS'; [/]; folder-children=['games', 'development', 'sistema']; [folders/games]; name='Game.directory'; translate=true; categories=['Game']; apps=@as []; excluded-apps=@as []; [folders/development]; name='Development'; translate=false; categories=['Development', 'IDE']; apps=@as []; excluded-apps=@as []; [folders/sistema]; name='Sistema'; translate=false; categories=['System', 'Settings', 'TerminalEmulator']; apps=['org.gnome.Nautilus.desktop']; excluded-apps=@as []; POST_INSTALL_PASTAS; gsettings reset org.gnome.shell app-picker-layout'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf ] || dconf dump '/org/gnome/desktop/app-folders/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf; gsettings set org.gnome.shell favorite-apps '['\''org.gnome.Nautilus.desktop'\'', '\''org.gnome.Terminal.desktop'\'', '\''firefox_firefox.desktop'\'']'; dconf reset -f /org/gnome/desktop/app-folders/; dconf load /org/gnome/desktop/app-folders/ <<'POST_INSTALL_PASTAS'; [/]; folder-children=['games', 'development', 'sistema']; [folders/games]; name='Game.directory'; translate=true; categories=['Game']; apps=@as []; excluded-apps=@as []; [folders/development]; name='Development'; translate=false; categories=['Development', 'IDE']; apps=@as []; excluded-apps=@as []; [folders/sistema]; name='Sistema'; translate=false; categories=['System', 'Settings', 'TerminalEmulator']; apps=['org.gnome.Nautilus.desktop']; excluded-apps=@as []; POST_INSTALL_PASTAS; gsettings reset org.gnome.shell app-picker-layout'
 [OK] Favoritos e pastas do menu de apps aplicados.
 
 == limpeza (Limpeza final)
@@ -337,8 +341,11 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 GET http://mirror.exemplo.ca/ubuntu/dists/noble/Release
+GET https://br.archive.ubuntu.com/ubuntu/dists/noble/Release
 GET https://mirror.exemplo.br/ubuntu/dists/noble/Release
+GET https://mirror.exemplo.ca/ubuntu/dists/noble/Release
 comando: dpkg -s network-manager-openvpn
+comando: dpkg -s packages-microsoft-prod
 comando: getent group libvirt
 comando: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;
 comando: test -e /usr/local/bin/tea

@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -313,6 +314,9 @@ func run() int {
 			ForcarExtensoes: esc.ForcarExtensoes,
 			Selecionados:    mods,
 		}
+		if err := modules.LimparSobras(c); err != nil {
+			log.Warnf("%v", err)
+		}
 		return engine.Run(ctx, mods, c, engine.Options{FailFast: o.failFast}, emit)
 	}
 
@@ -356,9 +360,31 @@ func runTUI(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p pr
 		ExtChosen:        p.extChosen,
 		LogPaths:         []string{log.CleanPath, log.RawPath},
 		VersaoAceita:     o.allowUntested,
-		Start: func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) {
-			start(ctx, esc, mods, emit)
-		},
+	}
+	// Com o handler do Bubble Tea, o SIGTERM encerrava a interface e o
+	// programa saía com o engine no meio de um comando, cujos filhos (em
+	// grupo de processos próprio) ficavam órfãos; o SIGHUP (terminal
+	// fechado) nem era tratado. Aqui os três cancelam a execução e o
+	// programa espera o engine terminar antes de sair.
+	sinal, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
+	ctx, cancelar := context.WithCancel(sinal)
+	defer cancelar()
+	cfg.Ctx = ctx
+	saiu := make(chan struct{})
+	cfg.Saiu = saiu
+	var g guarda
+	var resultados []engine.Result
+	var fim engine.FinishedEvent
+	cfg.Start = func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) {
+		g.rodar(func() {
+			resultados = start(ctx, esc, mods, func(ev any) {
+				if f, ok := ev.(engine.FinishedEvent); ok {
+					fim = f
+				}
+				emit(ev)
+			})
+		})
 	}
 	var rerun string
 	if exe, err := exePath(); err == nil && p.upd != nil {
@@ -367,24 +393,84 @@ func runTUI(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p pr
 		cfg.RerunCommand = rerun
 		cfg.ApplyUpdate = func() error { return update.Apply(context.Background(), p.upd, exe) }
 	}
-	final, err := tea.NewProgram(tui.New(cfg), tea.WithAltScreen()).Run()
+	prog := tea.NewProgram(tui.New(cfg), tea.WithAltScreen(), tea.WithoutSignalHandler())
+	go func() {
+		<-sinal.Done()
+		prog.Send(tui.SinalMsg{})
+	}()
+	final, err := prog.Run()
+	close(saiu)
+	// A interface pode sair antes do engine (erro no terminal, por
+	// exemplo): cancela e espera, para não deixar comandos órfãos.
+	if g.encerrar(cancelar) {
+		log.Warnf("A interface encerrou antes da execução: os módulos que faltavam foram cancelados.")
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erro na interface:", err)
+		if resultados != nil {
+			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}))
+		}
 		return 1
 	}
 	if final.(tui.Model).Updated() {
 		fmt.Printf("post-install atualizado para %s. Execute de novo para usar a versão nova:\n  %s\n", p.upd.Tag, rerun)
 		return 0
 	}
-	res := final.(tui.Model).Result()
-	if res == nil {
+	if resultados == nil {
+		if sinal.Err() != nil {
+			fmt.Println("Interrompido por sinal antes de executar.")
+			return 130
+		}
 		fmt.Println("Nenhum módulo executado.")
 		return 0
 	}
 	// A TUI roda em tela alternativa; reimprime o resumo para ficar no
 	// histórico do terminal.
-	fmt.Println(tui.Summary(res.Results, res.Elapsed, []string{log.CleanPath, log.RawPath}))
-	return exitCode(res.Results)
+	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}))
+	return exitCode(resultados)
+}
+
+// guarda acompanha a execução que a TUI dispara numa goroutine, para o main
+// esperar por ela antes de sair.
+type guarda struct {
+	mu      sync.Mutex
+	fechada bool
+	rodando chan struct{}
+}
+
+// rodar executa f, a não ser que encerrar já tenha sido chamado (a interface
+// saiu antes de a goroutine começar).
+func (g *guarda) rodar(f func()) {
+	g.mu.Lock()
+	if g.fechada {
+		g.mu.Unlock()
+		return
+	}
+	g.rodando = make(chan struct{})
+	ch := g.rodando
+	g.mu.Unlock()
+	defer close(ch)
+	f()
+}
+
+// encerrar impede novas execuções e, se houver uma em andamento, chama
+// cancelar e espera ela terminar. Devolve se precisou esperar.
+func (g *guarda) encerrar(cancelar func()) bool {
+	g.mu.Lock()
+	g.fechada = true
+	ch := g.rodando
+	g.mu.Unlock()
+	if ch == nil {
+		return false
+	}
+	select {
+	case <-ch:
+		return false
+	default:
+	}
+	cancelar()
+	<-ch
+	return true
 }
 
 func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p preparo, out *plain.Printer, start startFunc) int {
@@ -460,7 +546,7 @@ func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p 
 		return 0
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	var elapsed engine.FinishedEvent
 	results := start(ctx, esc, mods, func(ev any) {

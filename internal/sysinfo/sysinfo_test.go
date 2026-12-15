@@ -13,11 +13,12 @@ func kv(s string) map[string]string {
 
 func TestFromRelease(t *testing.T) {
 	tests := []struct {
-		name      string
-		osRelease string
-		familia   Familia
-		codename  string
-		msVersion string
+		name       string
+		osRelease  string
+		familia    Familia
+		codename   string
+		msVersion  string
+		msCodename string
 		// ubuntuVersion vazio = não confere (casos antigos, ou o Fedora).
 		ubuntuVersion string
 		warnings      int
@@ -28,7 +29,7 @@ func TestFromRelease(t *testing.T) {
 ID_LIKE=debian
 VERSION_ID="22.04"
 VERSION_CODENAME=jammy
-UBUNTU_CODENAME=jammy`, familia: Ubuntu, codename: "jammy", msVersion: "22.04", ubuntuVersion: "22.04"},
+UBUNTU_CODENAME=jammy`, familia: Ubuntu, codename: "jammy", msVersion: "22.04", msCodename: "jammy", ubuntuVersion: "22.04"},
 		{name: "ubuntu noble", osRelease: `ID=ubuntu
 ID_LIKE=debian
 VERSION_ID="24.04"
@@ -39,7 +40,7 @@ VERSION_ID="26.04"
 UBUNTU_CODENAME=resolute`, familia: Ubuntu, codename: "resolute", msVersion: "26.04"},
 		{name: "ubuntu futuro usa fallback e pede confirmação", osRelease: `ID=ubuntu
 VERSION_ID="26.10"
-UBUNTU_CODENAME=zesty2`, familia: Ubuntu, codename: "zesty2", msVersion: "26.04", ubuntuVersion: "26.10", warnings: 2, naoTestada: true},
+UBUNTU_CODENAME=zesty2`, familia: Ubuntu, codename: "zesty2", msVersion: "26.04", msCodename: "resolute", ubuntuVersion: "26.10", warnings: 2, naoTestada: true},
 		{name: "ubuntu focal nao suportado", osRelease: `ID=ubuntu
 VERSION_ID="20.04"
 UBUNTU_CODENAME=focal`, wantErr: true},
@@ -120,6 +121,9 @@ PRETTY_NAME="Fedora Linux 44 (Workstation Edition)"`, familia: Fedora, msVersion
 			if info.Familia != tt.familia || info.Codename != tt.codename || info.MSRepoVersion != tt.msVersion ||
 				len(info.Warnings) != tt.warnings || info.NaoTestada != tt.naoTestada {
 				t.Errorf("resultado inesperado: %+v", info)
+			}
+			if tt.msCodename != "" && info.MSRepoCodename != tt.msCodename {
+				t.Errorf("MSRepoCodename = %q, esperado %q", info.MSRepoCodename, tt.msCodename)
 			}
 			if tt.ubuntuVersion != "" && info.UbuntuVersion != tt.ubuntuVersion {
 				t.Errorf("UbuntuVersion = %q, esperado %q", info.UbuntuVersion, tt.ubuntuVersion)

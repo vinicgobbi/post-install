@@ -9,11 +9,15 @@
 package modules
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -216,6 +220,48 @@ type Ctx struct {
 	host *Ctx
 }
 
+// prazoLimpeza limita os comandos de c.limpeza(), que não param com o
+// cancelamento.
+const prazoLimpeza = time.Minute
+
+// limpeza devolve uma cópia de c cujos comandos não são interrompidos pelo
+// cancelamento da execução (Ctrl+C ou sinal), mas têm prazo de prazoLimpeza.
+// É para os passos que desfazem uma alteração deixada pela metade, como
+// voltar o plasmashell. Chame cancel ao terminar.
+func (c *Ctx) limpeza() (*Ctx, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Runner.Ctx), prazoLimpeza)
+	r := *c.Runner
+	r.Ctx = ctx
+	cl := *c
+	cl.Runner = &r
+	return &cl, cancel
+}
+
+// dirBackupUsuario é onde ficam, no home do usuário alvo, as cópias da
+// configuração dele que a execução substitui (dumps do dconf, arquivos do
+// Plasma). Expandido pelo shell do c.AsUser.
+func dirBackupUsuario() string {
+	return `"$HOME/.local/share/post-install/backups/` + runner.Marca + `"`
+}
+
+// backupDconf devolve o trecho de script (para c.AsUser, com set -e) que
+// guarda o dump de um caminho do dconf antes de ele ser alterado. Só a
+// primeira cópia da execução fica, que é a do estado original. Para
+// restaurar: dconf reset -f <caminho> e dconf load <caminho> < <arquivo>.
+func backupDconf(caminho string) string {
+	nome := strings.Trim(strings.ReplaceAll(caminho, "/", "_"), "_") + ".dconf"
+	d := dirBackupUsuario()
+	return "mkdir -p " + d + "\n" +
+		"[ -e " + d + "/" + nome + " ] || dconf dump " + shQuote(caminho) + " > " + d + "/" + nome + "\n"
+}
+
+// backupArquivoUsuario é backupDconf para um arquivo do usuário (se existir).
+func backupArquivoUsuario(arquivo string) string {
+	d := dirBackupUsuario()
+	destino := d + "/" + filepath.Base(arquivo)
+	return "if [ -f " + shQuote(arquivo) + " ] && [ ! -e " + destino + " ]; then mkdir -p " + d + " && cp -p " + shQuote(arquivo) + " " + destino + "; fi\n"
+}
+
 // Escolhas é o que o usuário decide antes da execução (na TUI ou no modo
 // texto).
 type Escolhas struct {
@@ -329,38 +375,215 @@ func (c *Ctx) pacoteInstalado(pkg string) bool {
 	return c.Probe("dpkg", "-s", pkg)
 }
 
-// sudoersAUR libera, só durante instalarAUR, o pacman sem senha para o
-// usuário alvo: o paru compila como usuário comum e chama o "sudo pacman"
-// no fim, o que pediria a senha sem um terminal para digitá-la.
+// sudoersAUR é o sudoers que as versões anteriores criavam durante a
+// instalação do AUR (o pacman sem senha para o usuário, para o paru). Não é
+// mais criado, mas pode ter sobrado de uma execução interrompida: veja
+// LimparSobras.
 const sudoersAUR = "/etc/sudoers.d/90-post-install-aur"
 
-// instalarAUR instala pacotes do AUR com o paru (que o CachyOS traz), como o
-// usuário alvo: o makepkg não roda como root. --skipreview pula a revisão
-// interativa do PKGBUILD. O sudoers temporário é validado pelo visudo antes
-// de entrar no lugar e removido no fim, mesmo se a instalação falhar.
-func (c *Ctx) instalarAUR(pkgs ...string) (err error) {
-	if err := c.garantir("paru", "paru"); err != nil {
+// instalarAUR instala pacotes do AUR, na ordem dada (as dependências do AUR
+// antes de quem depende delas), sem dar ao usuário nenhum poder de root:
+//
+//  1. o PKGBUILD é clonado como o usuário, no commit fixado em pins.go (o PR
+//     do pins.yml que atualiza o commit é a revisão do PKGBUILD);
+//  2. as dependências de compilação e de execução do .SRCINFO que faltarem
+//     são instaladas como root, dos repositórios oficiais;
+//  3. o makepkg compila como o usuário (ele não roda como root), sem -s;
+//  4. os pacotes gerados são copiados para o diretório de trabalho do root e
+//     instalados de lá com o pacman -U.
+func (c *Ctx) instalarAUR(pkgs ...string) error {
+	if err := c.install("base-devel", "git"); err != nil {
 		return err
 	}
-	tmp := c.Temp("sudoers-aur")
-	regra := c.User + " ALL=(root) NOPASSWD: /usr/bin/pacman\n"
-	defer func() {
-		if rmErr := c.RemoveAll(sudoersAUR); rmErr != nil && err == nil {
-			err = errorf("não foi possível remover %s: %w", sudoersAUR, rmErr)
+	for _, p := range pkgs {
+		if err := c.instalarPacoteAUR(p); err != nil {
+			return errorf("%s (AUR): %w", p, err)
 		}
-	}()
-	args := make([]string, len(pkgs))
-	for i, p := range pkgs {
-		args[i] = shQuote(p)
 	}
-	return step(
-		func() error { return c.WriteFile(tmp, regra, 0o440) },
-		func() error { return c.Run("visudo", "-cf", tmp) },
-		func() error { return c.Run("install", "-m", "0440", "-o", "root", "-g", "root", tmp, sudoersAUR) },
+	return nil
+}
+
+func (c *Ctx) instalarPacoteAUR(pkg string) error {
+	pin, ok := pinsAUR[pkg]
+	if !ok {
+		return errorf("sem commit fixado em pins.go")
+	}
+	dir := c.Temp("aur-" + pkg)
+	src := dir + "/src"
+	c.Log.Infof("Instalando %s do AUR (PKGBUILD no commit %s, compilado como %s)...", pkg, pin.commit[:7], c.User)
+	err := step(
+		// Só o usuário entra na pasta da compilação.
+		func() error { return c.Run("install", "-d", "-m", "0700", "-o", c.User, dir) },
+		func() error { return c.AsUser("set -e\n" + clonarFixado(pin.repo, pin.commit, shQuote(src))) },
 		func() error {
-			return c.AsUser("paru -S --needed --noconfirm --skipreview " + strings.Join(args, " "))
+			if c.versaoAURInstalada(pkg, src+"/.SRCINFO") {
+				c.Log.Infof("%s já está instalado na versão do commit fixado.", pkg)
+				return errJaInstalado
+			}
+			return nil
 		},
+		func() error { return c.dependenciasAUR(pkg, src+"/.SRCINFO") },
+		func() error {
+			return c.AsUser("set -e\ncd " + shQuote(src) + "\nmakepkg --noconfirm --nocheck\nmakepkg --packagelist > " + shQuote(dir+"/pacotes") + "\n")
+		},
+		func() error { return c.instalarPacotesAUR(pkg, dir+"/pacotes") },
 	)
+	if errors.Is(err, errJaInstalado) {
+		return nil
+	}
+	return err
+}
+
+// errJaInstalado interrompe os passos do AUR quando não há o que compilar.
+var errJaInstalado = errors.New("já instalado")
+
+// versaoAURInstalada diz se o pacote já está instalado exatamente na versão
+// do .SRCINFO (epoch:pkgver-pkgrel), para a reexecução não recompilar.
+func (c *Ctx) versaoAURInstalada(pkg, srcinfo string) bool {
+	if c.DryRun {
+		return false
+	}
+	b, err := c.ReadFile(srcinfo)
+	if err != nil {
+		return false
+	}
+	out, err := c.Output("pacman", "-Q", pkg)
+	if err != nil {
+		return false
+	}
+	campos := strings.Fields(out)
+	return len(campos) == 2 && campos[1] == versaoSRCINFO(string(b))
+}
+
+// versaoSRCINFO monta a versão do pacote como o pacman a mostra.
+func versaoSRCINFO(conteudo string) string {
+	kv := map[string]string{}
+	for _, linha := range strings.Split(conteudo, "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(linha), " = "); ok {
+			if _, visto := kv[k]; !visto {
+				kv[k] = v
+			}
+		}
+	}
+	v := kv["pkgver"] + "-" + kv["pkgrel"]
+	if e := kv["epoch"]; e != "" && e != "0" {
+		v = e + ":" + v
+	}
+	return v
+}
+
+// dependenciasAUR instala, dos repositórios oficiais, as dependências do
+// .SRCINFO que ainda não estão satisfeitas (pacman -T). As do AUR já devem
+// ter sido instaladas antes, pela ordem passada a instalarAUR.
+func (c *Ctx) dependenciasAUR(pkg, srcinfo string) error {
+	if c.DryRun {
+		c.Log.Infof("[dry-run] instalar as dependências de %s que faltarem (pacman -S --needed --asdeps)", srcinfo)
+		return nil
+	}
+	b, err := c.ReadFile(srcinfo)
+	if err != nil {
+		return err
+	}
+	deps, err := depsSRCINFO(string(b))
+	if err != nil || len(deps) == 0 {
+		return err
+	}
+	// O -T lista as que faltam (e sai com 127 se faltar alguma).
+	out, _ := c.Output("pacman", append([]string{"-T"}, deps...)...)
+	faltam := strings.Fields(out)
+	if len(faltam) == 0 {
+		return nil
+	}
+	c.Log.Infof("Instalando as dependências de %s: %s", pkg, strings.Join(faltam, " "))
+	return c.Run("pacman", append([]string{"-S", "--needed", "--noconfirm", "--asdeps"}, faltam...)...)
+}
+
+// reNomePacote é o que um nome de dependência pode ter: o .SRCINFO vem de
+// uma pasta do usuário, e um nome começando com "-" viraria opção do pacman.
+var reNomePacote = regexp.MustCompile(`^[A-Za-z0-9@_+][A-Za-z0-9@._+-]*$`)
+
+// depsSRCINFO devolve as dependências de execução e de compilação (sem as
+// de teste: o makepkg roda com --nocheck) do .SRCINFO, para x86_64, sem as
+// restrições de versão.
+func depsSRCINFO(conteudo string) ([]string, error) {
+	var out []string
+	for _, linha := range strings.Split(conteudo, "\n") {
+		k, v, ok := strings.Cut(strings.TrimSpace(linha), " = ")
+		if !ok {
+			continue
+		}
+		switch k {
+		case "depends", "makedepends", "depends_x86_64", "makedepends_x86_64":
+		default:
+			continue
+		}
+		nome := v
+		if i := strings.IndexAny(v, "<>="); i >= 0 {
+			nome = v[:i]
+		}
+		if !reNomePacote.MatchString(nome) {
+			return nil, errorf("dependência inválida no .SRCINFO: %q", v)
+		}
+		if !slices.Contains(out, nome) {
+			out = append(out, nome)
+		}
+	}
+	return out, nil
+}
+
+// instalarPacotesAUR instala os pacotes que o makepkg gerou (a lista do
+// --packagelist, sem o de símbolos de depuração). Eles estão numa pasta do
+// usuário: são copiados antes, sem seguir links, para o diretório de trabalho
+// do root, e o pacman instala as cópias.
+func (c *Ctx) instalarPacotesAUR(pkg, lista string) error {
+	if c.DryRun {
+		c.Log.Infof("[dry-run] pacman -U --noconfirm <pacotes de %s, copiados para %s>", lista, c.WorkDir)
+		return nil
+	}
+	b, err := c.ReadFile(lista)
+	if err != nil {
+		return err
+	}
+	var copias []string
+	for _, p := range strings.Fields(string(b)) {
+		base := filepath.Base(p)
+		if !strings.HasPrefix(base, pkg+"-") || strings.HasPrefix(base, pkg+"-debug-") {
+			continue
+		}
+		copia := c.Temp("pacote-" + base)
+		if err := c.CopiarArquivo(p, copia, 0o644); err != nil {
+			return err
+		}
+		copias = append(copias, copia)
+	}
+	if len(copias) == 0 {
+		return errorf("o makepkg não gerou o pacote %s", pkg)
+	}
+	return c.Run("pacman", append([]string{"-U", "--noconfirm"}, copias...)...)
+}
+
+// sobras são arquivos que o programa cria só durante um passo e remove no
+// fim dele, mas que ficam para trás se a execução morrer no meio (terminal
+// fechado, SIGKILL, queda de energia): o defer não roda.
+var sobras = []struct{ caminho, motivo string }{
+	{sudoersAUR, "liberava o pacman sem senha para o usuário durante a instalação do AUR"},
+}
+
+// LimparSobras remove, no início de cada execução, o que uma execução
+// anterior interrompida pode ter deixado no sistema. Vale em toda
+// distribuição: a máquina pode ter rodado uma versão anterior, e o que sobrou
+// não depende de qual módulo vai rodar agora.
+func LimparSobras(c *Ctx) error {
+	for _, s := range sobras {
+		if !c.FileExists(s.caminho) {
+			continue
+		}
+		c.Log.Warnf("Removendo %s, que sobrou de uma execução interrompida (%s).", s.caminho, s.motivo)
+		if err := c.RemoveAll(s.caminho); err != nil {
+			return errorf("não foi possível remover %s: %w", s.caminho, err)
+		}
+	}
+	return nil
 }
 
 // garantir instala pkg se o comando bin ainda não existir (ex.: o curl, que
@@ -384,13 +607,18 @@ const (
 	fprTailscale    = "2596A99EAAB33821893C0A79458CA832957F5868"
 	// Google Linux Packages Signing Authority (Chrome).
 	fprGoogle = "EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
-	// Chave de 2025 da Microsoft, que assina os repositórios do RHEL 10
-	// (packages.microsoft.com/keys/microsoft-2025.asc; o fingerprint também
-	// está em learn.microsoft.com/linux/packages).
+	// Chave de 2025 da Microsoft, que assina os repositórios do RHEL 10 e do
+	// Ubuntu 26.04 (packages.microsoft.com/keys/microsoft-2025.asc; o
+	// fingerprint também está em learn.microsoft.com/linux/packages e é o da
+	// chave no packages-microsoft-prod.deb do 26.04).
 	fprMicrosoft2025 = "AA86F75E427A19DD33346403EE4D7792F748182B"
 	// mise releases <release@mise.jdx.dev> (mise.jdx.dev/gpg-key.pub, o
 	// mesmo fingerprint publicado no keys.openpgp.org).
 	fprMise = "24853EC9F655CE80B48E6C3A8B81C9D17413A06D"
+	// Anthropic Claude Code Release Signing <security@anthropic.com>
+	// (downloads.claude.ai/keys/claude-code.asc; o fingerprint está em
+	// code.claude.com/docs/en/setup).
+	fprClaudeCode = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
 )
 
 // instalarChaveAPT baixa uma chave para /etc/apt/keyrings (ou outro destino)

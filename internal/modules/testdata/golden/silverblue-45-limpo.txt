@@ -222,8 +222,16 @@
 
 == claude_code (Claude Code)
 [INFO] Instalando o Claude Code...
-[INFO] [dry-run] [box dev] dnf install -y curl
-[INFO] [dry-run] [box dev] como ana: curl -fsSL https://claude.ai/install.sh | bash
+[INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
+[INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/claude-code.asc /etc/pki/rpm-gpg/claude-code.asc
+[INFO] [dry-run] [box dev] escrever /etc/yum.repos.d/claude-code.repo (158 bytes)
+  | [claude-code]
+  | name=Claude Code
+  | baseurl=https://downloads.claude.ai/claude-code/rpm/stable
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/claude-code.asc
+[INFO] [dry-run] [box dev] dnf install -y claude-code
 [OK] Claude Code instalado para ana.
 [INFO] Copiando a configuração de /opt/post-install/Claude para ~/.claude...
 [INFO] [dry-run] [box dev] como ana: 'set -e; ts=$(date +%Y%m%d-%H%M%S); copiar() {; dst="$HOME/.claude/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; copiar '/run/host/opt/post-install/Claude/CLAUDE.md' 'CLAUDE.md'; copiar '/run/host/opt/post-install/Claude/agents/revisor.md' 'agents/revisor.md''
@@ -299,7 +307,7 @@
 [INFO] [dry-run] baixar https://extensions.gnome.org/download-extension/dash-to-dock@micxgx.gmail.com.shell-extension.zip?version_tag=301 -> /tmp/post-install-teste/dash-to-dock@micxgx.gmail.com.zip
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gnome-extensions install --force '/tmp/post-install-teste/dash-to-dock@micxgx.gmail.com.zip''
 [OK] Extensão dash-to-dock@micxgx.gmail.com instalada.
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions '['\''compativel@exemplo.test'\'', '\''comcommit@exemplo.test'\'', '\''semcommit@exemplo.test'\'', '\''dash-to-dock@micxgx.gmail.com'\'']'; gsettings set org.gnome.shell disabled-extensions '['\''ding@rastersoft.com'\'']'; dconf load /org/gnome/shell/extensions/ < '/opt/post-install/GNOME/extensoes.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions '['\''compativel@exemplo.test'\'', '\''comcommit@exemplo.test'\'', '\''semcommit@exemplo.test'\'', '\''dash-to-dock@micxgx.gmail.com'\'']'; gsettings set org.gnome.shell disabled-extensions '['\''ding@rastersoft.com'\'']'; dconf load /org/gnome/shell/extensions/ < '/opt/post-install/GNOME/extensoes.dconf''
 [OK] 4 extensões ativadas e configuradas (as novas carregam no próximo login).
 
 == atalhos_gnome (Atalhos do GNOME)
@@ -307,7 +315,7 @@
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
 [INFO] [dry-run] flatpak install -y flathub be.alexandervanhee.gradia
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; dconf load /org/gnome/ < '/opt/post-install/GNOME/atalhos.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf ] || dconf dump '/org/gnome/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf; dconf load /org/gnome/ < '/opt/post-install/GNOME/atalhos.dconf''
 [OK] Atalhos do GNOME aplicados.
 
 == nautilus (Nautilus: VSCode, copiar caminho e Projetos)
@@ -322,7 +330,7 @@
 [INFO] Favoritos: org.gnome.Nautilus.desktop, org.gnome.Ptyxis.desktop, firefox.desktop
 [INFO] Pasta Sistema: 2 apps
 [INFO] Fora das pastas (sem categoria conhecida): firefox.desktop
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; gsettings set org.gnome.shell favorite-apps '['\''org.gnome.Nautilus.desktop'\'', '\''org.gnome.Ptyxis.desktop'\'', '\''firefox.desktop'\'']'; dconf reset -f /org/gnome/desktop/app-folders/; dconf load /org/gnome/desktop/app-folders/ <<'POST_INSTALL_PASTAS'; [/]; folder-children=['games', 'development', 'sistema']; [folders/games]; name='Games'; translate=false; categories=['Game']; apps=@as []; excluded-apps=@as []; [folders/development]; name='Development'; translate=false; categories=['Development', 'IDE']; apps=@as []; excluded-apps=@as []; [folders/sistema]; name='Sistema'; translate=false; categories=['System', 'Settings', 'TerminalEmulator']; apps=['org.gnome.Nautilus.desktop']; excluded-apps=@as []; POST_INSTALL_PASTAS; gsettings reset org.gnome.shell app-picker-layout'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf ] || dconf dump '/org/gnome/desktop/app-folders/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf; gsettings set org.gnome.shell favorite-apps '['\''org.gnome.Nautilus.desktop'\'', '\''org.gnome.Ptyxis.desktop'\'', '\''firefox.desktop'\'']'; dconf reset -f /org/gnome/desktop/app-folders/; dconf load /org/gnome/desktop/app-folders/ <<'POST_INSTALL_PASTAS'; [/]; folder-children=['games', 'development', 'sistema']; [folders/games]; name='Games'; translate=false; categories=['Game']; apps=@as []; excluded-apps=@as []; [folders/development]; name='Development'; translate=false; categories=['Development', 'IDE']; apps=@as []; excluded-apps=@as []; [folders/sistema]; name='Sistema'; translate=false; categories=['System', 'Settings', 'TerminalEmulator']; apps=['org.gnome.Nautilus.desktop']; excluded-apps=@as []; POST_INSTALL_PASTAS; gsettings reset org.gnome.shell app-picker-layout'
 [OK] Favoritos e pastas do menu de apps aplicados.
 
 == limpeza (Limpeza final)
@@ -335,7 +343,6 @@
 [INFO] Reinicie a máquina para entrar no sistema atualizado pelo rpm-ostree e aplicar as mudanças de grupo.
 
 == Consultas que o cenário não responde (falham na máquina falsa)
-comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- sh -c 'command -v "$1"' sh curl
 comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- test -e /usr/local/bin/tea
 comando: flatpak info be.alexandervanhee.gradia
 comando: rpm -q adw-gtk3-theme

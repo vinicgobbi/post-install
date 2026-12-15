@@ -38,6 +38,7 @@ type Release struct {
 	Tag    string
 	url    string // .tar.gz da release
 	sumURL string // .sha256 do .tar.gz
+	sigURL string // .sig do .tar.gz (assinatura ed25519, veja assinatura.go)
 	digest string // SHA-256 calculado pelo GitHub no upload (pode faltar)
 }
 
@@ -105,10 +106,12 @@ func Check(ctx context.Context, atual string) (*Release, error) {
 			r.digest, _ = strings.CutPrefix(a.Digest, "sha256:")
 		case pacote + ".sha256":
 			r.sumURL = a.URL
+		case pacote + ".sig":
+			r.sigURL = a.URL
 		}
 	}
-	if r.url == "" || r.sumURL == "" {
-		return nil, fmt.Errorf("a release %s não tem %s e o .sha256 dele", rel.Tag, pacote)
+	if r.url == "" || r.sumURL == "" || r.sigURL == "" {
+		return nil, fmt.Errorf("a release %s não tem %s, o .sha256 e a assinatura (.sig) dele", rel.Tag, pacote)
 	}
 	return r, nil
 }
@@ -176,7 +179,15 @@ func Apply(ctx context.Context, r *Release, exe string) error {
 	if err := baixar(ctx, r.url, tgz); err != nil {
 		return err
 	}
-	if err := conferir(ctx, r, tgz); err != nil {
+	sha, err := conferir(ctx, r, tgz)
+	if err != nil {
+		return err
+	}
+	sig, err := lerPequeno(ctx, r.sigURL)
+	if err != nil {
+		return fmt.Errorf("baixando a assinatura: %w", err)
+	}
+	if err := conferirAssinatura(chavePublica, r.Tag, sha, sig); err != nil {
 		return err
 	}
 	arquivos, err := extrair(tgz, filepath.Join(stage, "pacote"), completo)
@@ -221,41 +232,54 @@ func baixar(ctx context.Context, url, dest string) error {
 	return f.Close()
 }
 
-// conferir compara o SHA-256 do pacote com o .sha256 publicado na release e
-// com o digest que o GitHub calculou no upload.
-func conferir(ctx context.Context, r *Release, tgz string) error {
+// lerPequeno baixa um arquivo pequeno da release (.sha256, .sig).
+func lerPequeno(ctx context.Context, url string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	resp, err := get(ctx, r.sumURL)
+	resp, err := get(ctx, url)
 	if err != nil {
-		return err
+		return "", err
 	}
+	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	resp.Body.Close()
-	if err != nil {
-		return err
-	}
-	campos := strings.Fields(string(body))
-	if len(campos) == 0 {
-		return errors.New("arquivo .sha256 da release vazio")
-	}
+	return string(body), err
+}
 
-	f, err := os.Open(tgz)
+// conferir compara o SHA-256 do pacote com o .sha256 publicado na release e
+// com o digest que o GitHub calculou no upload, e devolve o SHA-256.
+func conferir(ctx context.Context, r *Release, tgz string) (string, error) {
+	body, err := lerPequeno(ctx, r.sumURL)
 	if err != nil {
-		return err
+		return "", err
+	}
+	campos := strings.Fields(body)
+	if len(campos) == 0 {
+		return "", errors.New("arquivo .sha256 da release vazio")
+	}
+	got, err := Sha256Arquivo(tgz)
+	if err != nil {
+		return "", err
+	}
+	for _, want := range []string{campos[0], r.digest} {
+		if want != "" && !strings.EqualFold(got, want) {
+			return "", fmt.Errorf("SHA-256 do pacote (%s) não confere com o da release (%s)", got, want)
+		}
+	}
+	return got, nil
+}
+
+// Sha256Arquivo devolve o SHA-256 (hex) de um arquivo.
+func Sha256Arquivo(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
 	}
 	defer f.Close()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
-		return err
+		return "", err
 	}
-	got := hex.EncodeToString(h.Sum(nil))
-	for _, want := range []string{campos[0], r.digest} {
-		if want != "" && !strings.EqualFold(got, want) {
-			return fmt.Errorf("SHA-256 do pacote (%s) não confere com o da release (%s)", got, want)
-		}
-	}
-	return nil
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 // permitido diz se um caminho do pacote (relativo a "post-install/") deve

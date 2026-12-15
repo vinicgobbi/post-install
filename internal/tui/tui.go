@@ -51,6 +51,13 @@ type Config struct {
 	// engine (e entradas de log) para emit. Bloqueia até terminar.
 	Start    func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any))
 	LogPaths []string
+	// Ctx é o contexto de onde sai o da execução (nil = context.Background):
+	// cancelado, a execução para como no Ctrl+C confirmado.
+	Ctx context.Context
+	// Saiu é fechado quando a interface já saiu (nil = nunca): daí em
+	// diante os eventos da execução são descartados em vez de travar o
+	// engine num canal que ninguém mais lê.
+	Saiu <-chan struct{}
 	// UpdateVersion é a release mais nova disponível (vazio = nenhuma).
 	// Fora do dry-run, a primeira tela oferece rodar ApplyUpdate; depois de
 	// atualizar, mostra RerunCommand e sai. No dry-run, só avisa no topo.
@@ -114,6 +121,7 @@ type Model struct {
 	cancel    context.CancelFunc
 	cancelAsk bool
 	canceling bool
+	sinal     bool // a execução foi cancelada por um sinal (SinalMsg)
 	logs      []runlog.Entry
 	vp        viewport.Model
 	follow    bool
@@ -265,6 +273,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case eventsMsg:
 		return m.handleEvents(msg)
+
+	case SinalMsg:
+		return m.sinalRecebido()
 
 	case atualizadoMsg:
 		m.atualizando = false
@@ -661,12 +672,21 @@ func (m Model) startRun() (tea.Model, tea.Cmd) {
 	m.started = time.Now()
 	m.events = make(chan any, 2048)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	pai := m.cfg.Ctx
+	if pai == nil {
+		pai = context.Background()
+	}
+	ctx, cancel := context.WithCancel(pai)
 	m.cancel = cancel
-	ch, mods := m.events, m.runMods
+	ch, mods, saiu := m.events, m.runMods, m.cfg.Saiu
 	esc := modules.Escolhas{User: m.cfg.User, Wallpaper: m.cfg.Wallpaper, ForcarExtensoes: m.cfg.ForcarExtensoes}
 	go func() {
-		m.cfg.Start(ctx, esc, mods, func(ev any) { ch <- ev })
+		m.cfg.Start(ctx, esc, mods, func(ev any) {
+			select {
+			case ch <- ev:
+			case <-saiu:
+			}
+		})
 		close(ch)
 	}()
 	m.resize()
@@ -691,6 +711,9 @@ func (m Model) handleEvents(batch eventsMsg) (tea.Model, tea.Cmd) {
 			m.finished = &ev
 			m.elapsed = ev.Elapsed
 			m.state = stateDone
+			if m.sinal {
+				cmds = append(cmds, tea.Quit)
+			}
 		}
 	}
 	if len(m.logs) > maxLogLines {
@@ -703,6 +726,21 @@ func (m Model) handleEvents(batch eventsMsg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, listen(m.events))
 	}
 	return m, tea.Batch(cmds...)
+}
+
+// SinalMsg avisa que o programa recebeu SIGINT, SIGTERM ou SIGHUP (de fora:
+// o Ctrl+C na TUI chega como tecla). Durante a execução, cancela como o
+// Ctrl+C confirmado e sai quando o engine terminar, para nenhum comando ficar
+// rodando sem ninguém esperando por ele; nas demais telas, sai na hora.
+type SinalMsg struct{}
+
+func (m Model) sinalRecebido() (tea.Model, tea.Cmd) {
+	if m.state != stateRunning {
+		return m, tea.Quit
+	}
+	m.sinal, m.canceling, m.cancelAsk = true, true, false
+	m.cancel()
+	return m, nil
 }
 
 func (m *Model) progress() float64 {

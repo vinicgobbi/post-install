@@ -96,7 +96,7 @@ var extensoesGnome = Module{
 		novasAtivas := mesclar(atuaisAtivas, instaladas, desativar)
 		novasDesativadas := mesclar(atuaisDesativadas, desativar, instaladas)
 
-		script := "set -e\n" +
+		script := "set -e\n" + backupDconf("/org/gnome/shell/") +
 			"gsettings set org.gnome.shell disable-user-extensions false\n" +
 			"gsettings set org.gnome.shell enabled-extensions " + shQuote(strv(novasAtivas)) + "\n" +
 			"gsettings set org.gnome.shell disabled-extensions " + shQuote(strv(novasDesativadas)) + "\n"

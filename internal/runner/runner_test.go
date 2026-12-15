@@ -1,10 +1,13 @@
 package runner
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/vinicgobbi/post-install/internal/runlog"
 )
 
 func TestPrimaryFingerprints(t *testing.T) {
@@ -38,5 +41,44 @@ func TestVerifySHA256(t *testing.T) {
 	}
 	if err := VerifySHA256(f, "00"+abc[2:]); err == nil {
 		t.Error("hash errado aceito")
+	}
+}
+
+func TestCopiarArquivoRecusaLink(t *testing.T) {
+	log, _ := runlog.New("", "")
+	r := &Runner{Ctx: context.Background(), Log: log}
+	dir := t.TempDir()
+	segredo := filepath.Join(dir, "shadow")
+	if err := os.WriteFile(segredo, []byte("segredo"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "imagem.jpg")
+	if err := os.Symlink(segredo, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.CopiarArquivo(link, filepath.Join(dir, "copia"), 0o644); err == nil {
+		t.Fatal("CopiarArquivo seguiu o link")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "copia")); err == nil {
+		t.Fatal("o destino não deveria ter sido criado")
+	}
+
+	comum := filepath.Join(dir, "comum")
+	if err := os.WriteFile(comum, []byte("conteúdo"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(dir, "copia")
+	if err := r.CopiarArquivo(comum, dest, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(dest); string(b) != "conteúdo" {
+		t.Errorf("cópia = %q", b)
+	}
+	if info, _ := os.Stat(dest); info.Mode().Perm() != 0o644 {
+		t.Errorf("permissão = %o", info.Mode().Perm())
+	}
+	// O destino é sempre novo: não sobrescreve nem segue um link plantado.
+	if err := r.CopiarArquivo(comum, dest, 0o644); err == nil {
+		t.Error("CopiarArquivo sobrescreveu um destino existente")
 	}
 }

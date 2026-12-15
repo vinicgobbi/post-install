@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -196,17 +197,18 @@ func TestStrvEscapa(t *testing.T) {
 	}
 }
 
-func TestConexoesNM(t *testing.T) {
-	saida := "Wired connection 1:802-3-ethernet\nvpn\\:corp:vpn\nempresa:vpn\n"
-	got := conexoesNM(saida)
-	want := map[string]string{"Wired connection 1": "802-3-ethernet", "vpn:corp": "vpn", "empresa": "vpn"}
-	if len(got) != len(want) {
-		t.Fatalf("conexoesNM = %v", got)
+func TestLerConexoesNM(t *testing.T) {
+	saida := "Wired connection 1:a-1:802-3-ethernet\nvpn\\:corp:b-2:vpn\nempresa:c-3:vpn\nempresa:d-4:vpn\n"
+	got := lerConexoesNM(saida)
+	want := []conexaoNM{{"Wired connection 1", "a-1", "802-3-ethernet"}, {"vpn:corp", "b-2", "vpn"}, {"empresa", "c-3", "vpn"}, {"empresa", "d-4", "vpn"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("lerConexoesNM = %v, esperado %v", got, want)
 	}
-	for k, v := range want {
-		if got[k] != v {
-			t.Errorf("conexoesNM[%q] = %q, esperado %q", k, got[k], v)
-		}
+	if uuids, outro := vpnsComNome(got, "empresa"); !slices.Equal(uuids, []string{"c-3", "d-4"}) || outro != "" {
+		t.Errorf("vpnsComNome = %v, %q", uuids, outro)
+	}
+	if _, outro := vpnsComNome(got, "Wired connection 1"); outro != "802-3-ethernet" {
+		t.Errorf("vpnsComNome não acusou a conexão cabeada homônima: %q", outro)
 	}
 }
 
@@ -640,10 +642,19 @@ func TestParaSistemaKDE(t *testing.T) {
 func TestTrocarMirrorUbuntu(t *testing.T) {
 	const m = "http://mirror.exemplo.br/ubuntu/"
 	casos := map[string]string{
-		// Ubuntu 22.04 (uma linha) e o deb822 do 24.04 em diante.
-		"deb http://archive.ubuntu.com/ubuntu/ jammy main\ndeb http://security.ubuntu.com/ubuntu/ jammy-security main\n": "deb " + m + " jammy main\ndeb " + m + " jammy-security main\n",
-		"URIs: http://archive.ubuntu.com/ubuntu/\nSuites: noble\n":                                                       "URIs: " + m + "\nSuites: noble\n",
-		"URIs: mirror://mirrors.ubuntu.com/mirrors.txt":                                                                  "URIs: " + m,
+		// Ubuntu 22.04 (uma linha) e o deb822 do 24.04 em diante. O
+		// security.ubuntu.com fica.
+		"deb http://archive.ubuntu.com/ubuntu/ jammy main\ndeb http://security.ubuntu.com/ubuntu/ jammy-security main\n":                                                     "deb " + m + " jammy main\ndeb http://security.ubuntu.com/ubuntu/ jammy-security main\n",
+		"Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\nSuites: noble noble-updates\n\nTypes: deb\nURIs: http://security.ubuntu.com/ubuntu/\nSuites: noble-security\n": "Types: deb\nURIs: " + m + "\nSuites: noble noble-updates\n\nTypes: deb\nURIs: http://security.ubuntu.com/ubuntu/\nSuites: noble-security\n",
+		// O security que uma versão anterior trocou pelo mirror volta.
+		"deb [arch=amd64] http://outro.exemplo/ubuntu/ jammy-security main\n":                                                     "deb [arch=amd64] http://security.ubuntu.com/ubuntu/ jammy-security main\n",
+		"URIs: " + m + "\nSuites: noble noble-updates\n\nURIs: mirror://mirrors.ubuntu.com/mirrors.txt\nSuites: noble-security\n": "URIs: " + m + "\nSuites: noble noble-updates\n\nURIs: http://security.ubuntu.com/ubuntu/\nSuites: noble-security\n",
+		// Uma entrada que junta a -security com outras fica como está.
+		"URIs: http://outro.exemplo/ubuntu/\nSuites: noble noble-security\n": "URIs: http://outro.exemplo/ubuntu/\nSuites: noble noble-security\n",
+		// A -security de terceiros e a do ubuntu-ports não mudam.
+		"deb http://ports.ubuntu.com/ubuntu-ports noble-security main\n": "deb http://ports.ubuntu.com/ubuntu-ports noble-security main\n",
+		"URIs: http://archive.ubuntu.com/ubuntu/\nSuites: noble\n":       "URIs: " + m + "\nSuites: noble\n",
+		"URIs: mirror://mirrors.ubuntu.com/mirrors.txt":                  "URIs: " + m,
 		// Linux Mint: sem a barra final, e o repositório do Mint fica.
 		"deb http://packages.linuxmint.com zara main upstream import backport\ndeb http://archive.ubuntu.com/ubuntu noble main\n": "deb http://packages.linuxmint.com zara main upstream import backport\ndeb " + m + " noble main\n",
 		// Outros endereços não mudam.
@@ -652,6 +663,33 @@ func TestTrocarMirrorUbuntu(t *testing.T) {
 	for in, want := range casos {
 		if got := trocarMirrorUbuntu(in, m); got != want {
 			t.Errorf("trocarMirrorUbuntu(%q) = %q, esperado %q", in, got, want)
+		}
+	}
+	// Sem mirror (nenhum respondeu), só o security volta.
+	in := "deb http://archive.ubuntu.com/ubuntu/ jammy main\ndeb " + m + " jammy-security main\n"
+	want := "deb http://archive.ubuntu.com/ubuntu/ jammy main\ndeb http://security.ubuntu.com/ubuntu/ jammy-security main\n"
+	if got := trocarMirrorUbuntu(in, ""); got != want {
+		t.Errorf("trocarMirrorUbuntu sem mirror = %q, esperado %q", got, want)
+	}
+}
+
+// O HTTPS ganha mesmo sendo mais lento; sem nenhum, vale o HTTP mais rápido.
+func TestEscolherMirror(t *testing.T) {
+	ms := time.Millisecond
+	casos := []struct {
+		tempos map[string]time.Duration
+		want   string
+	}{
+		{map[string]time.Duration{"http://a/ubuntu/": 10 * ms, "https://b/ubuntu/": 90 * ms, "https://c/ubuntu/": 50 * ms}, "https://c/ubuntu/"},
+		{map[string]time.Duration{"http://a/ubuntu/": 30 * ms, "http://b/ubuntu/": 20 * ms}, "http://b/ubuntu/"},
+		{map[string]time.Duration{"https://b/ubuntu/": 20 * ms, "https://a/ubuntu/": 20 * ms}, "https://a/ubuntu/"},
+		{map[string]time.Duration{}, ""},
+	}
+	for _, tt := range casos {
+		for range 20 { // a ordem do map muda a cada vez
+			if got := escolherMirror(tt.tempos); got != tt.want {
+				t.Fatalf("escolherMirror(%v) = %q, esperado %q", tt.tempos, got, tt.want)
+			}
 		}
 	}
 }

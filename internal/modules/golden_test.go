@@ -131,9 +131,9 @@ const (
 )
 
 var ubuntus = map[string]sysinfo.Info{
-	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", Arch: "amd64"},
-	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", Arch: "amd64"},
-	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", Arch: "amd64"},
+	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64"},
+	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64"},
+	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64"},
 }
 
 var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
@@ -162,15 +162,15 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 		},
 		binarios: map[string]bool{"gnome-shell": true, "gnome-extensions": true, "snap": true, "add-apt-repository": true},
 		comandos: map[string]string{
-			"getent -s files passwd ana":         "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
-			"getent passwd ana":                  "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
-			"getent group plugdev":               "plugdev:x:46:\n",
-			"getent group kvm":                   "kvm:x:993:\n",
-			"id -u ana":                          "1000\n",
-			"snap list firefox":                  "firefox 140.0 6000 latest/stable mozilla** -\n",
-			"snap list thunderbird":              "thunderbird 140.0 800 latest/stable canonical** -\n",
-			"nmcli -g NAME,TYPE connection show": "Wired connection 1:802-3-ethernet\n",
-			"gnome-shell --version":              "GNOME Shell " + shell + ".1\n",
+			"getent -s files passwd ana":              "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
+			"getent passwd ana":                       "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
+			"getent group plugdev":                    "plugdev:x:46:\n",
+			"getent group kvm":                        "kvm:x:993:\n",
+			"id -u ana":                               "1000\n",
+			"snap list firefox":                       "firefox 140.0 6000 latest/stable mozilla** -\n",
+			"snap list thunderbird":                   "thunderbird 140.0 800 latest/stable canonical** -\n",
+			"nmcli -g NAME,UUID,TYPE connection show": "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\n",
+			"gnome-shell --version":                   "GNOME Shell " + shell + ".1\n",
 			"[ana] gsettings get org.gnome.shell enabled-extensions":  "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']\n",
 			"[ana] gsettings get org.gnome.shell disabled-extensions": "@as []\n",
 		},
@@ -242,7 +242,7 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	h.comandos["dpkg -s network-manager-openvpn"] = "Status: install ok installed\n"
 	h.comandos["flatpak info "+gradiaFlatpak] = "Gradia\n"
 	h.comandos[`php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;`] = "8.4"
-	h.comandos["nmcli -g NAME,TYPE connection show"] = "Wired connection 1:802-3-ethernet\nempresa:vpn\nescritorio:802-11-wireless\n"
+	h.comandos["nmcli -g NAME,UUID,TYPE connection show"] = "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\nempresa:0d3f1c9e-0000-4000-8000-000000000002:vpn\nescritorio:0d3f1c9e-0000-4000-8000-000000000003:802-11-wireless\n"
 	h.comandos["[ana] gsettings get org.gnome.shell enabled-extensions"] = "['ubuntu-dock@ubuntu.com', 'compativel@exemplo.test']\n"
 	h.comandos["[ana] gsettings get org.gnome.shell disabled-extensions"] = "['ding@rastersoft.com']\n"
 	for _, u := range []string{"http://mirrors.ubuntu.com/mirrors.txt", "https://ifconfig.co/country",
@@ -297,7 +297,7 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 			"[ana] gsettings get org.gnome.shell disabled-extensions": "@as []\n",
 			"rpm -q NetworkManager-openvpn-gnome":                     "NetworkManager-openvpn-gnome-1.12.5-1.fc44.x86_64\n",
 			"getent group kvm":                                        "kvm:x:36:qemu\n",
-			"nmcli -g NAME,TYPE connection show":                      "Wired connection 1:802-3-ethernet\n",
+			"nmcli -g NAME,UUID,TYPE connection show":                 "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\n",
 			"rpm -qa libreoffice*":                                    "libreoffice-core-26.8.1.1-1.fc44.x86_64\nlibreoffice-writer-26.8.1.1-1.fc44.x86_64\n",
 		},
 		http: map[string]string{
@@ -335,7 +335,7 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 // repositórios do Mint e da base Ubuntu num arquivo só, de uma linha.
 func mintLimpo(t *testing.T) cenario {
 	c := mintBase(t, "24.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, PrettyName: "Linux Mint 22.2", VersionID: "22.2",
-		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", Arch: "amd64", Desktop: sysinfo.Cinnamon})
+		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64", Desktop: sysinfo.Cinnamon})
 	c.nome = "mint-22-limpo"
 	h := c.host
 	h.arquivos["etc/apt/sources.list.d/official-package-repositories.list"] = arq(
@@ -354,7 +354,7 @@ func mintLimpo(t *testing.T) cenario {
 // os repositórios oficiais estão no formato deb822 do mintsources.
 func mint27Limpo(t *testing.T) cenario {
 	c := mintBase(t, "26.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, PrettyName: "Linux Mint 27", VersionID: "27",
-		Codename: "resolute", UbuntuVersion: "26.04", MSRepoVersion: "26.04", Arch: "amd64", Desktop: sysinfo.Cinnamon})
+		Codename: "resolute", UbuntuVersion: "26.04", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64", Desktop: sysinfo.Cinnamon})
 	c.nome = "mint-27-limpo"
 	h := c.host
 	delete(h.arquivos, "usr/share/applications/org.gnome.Ptyxis.desktop")
@@ -413,7 +413,7 @@ func zorinLimpo(t *testing.T) cenario {
 	c := ubuntuLimpo(t, "24.04")
 	c.nome = "zorin-18-limpo"
 	c.sys = sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDZorin, PrettyName: "Zorin OS 18", VersionID: "18",
-		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", Arch: "amd64", Desktop: sysinfo.GNOME}
+		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64", Desktop: sysinfo.GNOME}
 	h := c.host
 	delete(h.arquivos, "usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com/metadata.json")
 	h.arquivos["usr/share/gnome-shell/extensions/zorin-taskbar@zorinos.com/metadata.json"] = arq("{}")
@@ -556,7 +556,14 @@ func cenarios(t *testing.T) []cenario {
 // (commits e versões fixados, atualizados pelo workflow pins.yml) por nomes
 // fixos, para esses PRs não exigirem regravar os golden.
 func normalizar(s string) string {
+	var aur []string
+	for pkg, pin := range pinsAUR {
+		// O commit inteiro (no git checkout) antes do curto (na mensagem).
+		aur = append(aur, pin.commit, "<commit AUR "+pkg+">", pin.commit[:7], "<commit AUR "+pkg+">")
+	}
+	s = strings.NewReplacer(aur...).Replace(s)
 	return strings.NewReplacer(
+		runner.Marca, "<data-hora>",
 		dotfilesCommit, "<dotfilesCommit>",
 		vscodeNautilusCommit, "<vscodeNautilusCommit>",
 		copypathCommit, "<copypathCommit>",

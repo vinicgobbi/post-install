@@ -380,12 +380,8 @@ var phpSQLServer = Module{
 	Desc:  "PHP, Composer, as ferramentas do SQL Server (msodbcsql18 e mssql-tools18, pelo repositório da Microsoft) e as extensões sqlsrv/pdo_sqlsrv via PECL",
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando PHP, Composer e as ferramentas do SQL Server...")
-		deb := c.Temp("packages-microsoft-prod.deb")
 		err := step(
-			func() error {
-				return c.Download("https://packages.microsoft.com/config/ubuntu/"+c.Sys.MSRepoVersion+"/packages-microsoft-prod.deb", deb)
-			},
-			func() error { return c.Run("dpkg", "-i", deb) },
+			func() error { return repoMicrosoftUbuntu(c) },
 			func() error { return c.Run("apt", "update") },
 			func() error { return c.install("php", "composer", "php-dev", "php-xml", "php-pear") },
 			func() error {
@@ -432,6 +428,41 @@ var phpSQLServer = Module{
 		Run:  instalarPHPSQLServerFedora,
 	},
 	Silverblue: &Variante{Box: true},
+}
+
+// Repositório "prod" da Microsoft no Ubuntu, como o packages-microsoft-prod.deb
+// o configura (mesmo arquivo e mesma linha), mas com a chave conferida.
+const (
+	microsoftProdList  = "/etc/apt/sources.list.d/microsoft-prod.list"
+	microsoftProdChave = "/etc/apt/keyrings/microsoft-prod.asc"
+)
+
+// repoMicrosoftUbuntu configura o repositório "prod" da Microsoft. Antes, o
+// packages-microsoft-prod.deb era baixado e instalado com dpkg -i sem
+// nenhuma verificação: quem adulterasse o download ganhava root e um
+// repositório confiável. Agora a chave é conferida pelo fingerprint, como
+// nos outros repositórios. A chave é a mesma do .deb de cada versão: a de
+// 2025 a partir do Ubuntu 26.04 (as versões são "AA.MM", a comparação como
+// texto basta). Se o packages-microsoft-prod já estiver instalado (de uma
+// execução anterior ou feito à mão), fica como está: removê-lo levaria
+// junto, no 22.04, a chave em /etc/apt/trusted.gpg.d de que outros
+// repositórios da Microsoft configurados à mão podem depender.
+func repoMicrosoftUbuntu(c *Ctx) error {
+	if c.pacoteInstalado("packages-microsoft-prod") {
+		c.Log.Infof("Repositório da Microsoft já configurado pelo packages-microsoft-prod: mantendo.")
+		return nil
+	}
+	url, fpr := "https://packages.microsoft.com/keys/microsoft.asc", fprMicrosoft
+	if c.Sys.MSRepoVersion >= "26.04" {
+		url, fpr = "https://packages.microsoft.com/keys/microsoft-2025.asc", fprMicrosoft2025
+	}
+	return step(
+		func() error { return instalarChaveAPT(c, url, microsoftProdChave, fpr) },
+		func() error {
+			return c.WriteFile(microsoftProdList, "deb [arch=amd64,arm64,armhf signed-by="+microsoftProdChave+"] https://packages.microsoft.com/ubuntu/"+
+				c.Sys.MSRepoVersion+"/prod "+c.Sys.MSRepoCodename+" main\n", 0o644)
+		},
+	)
 }
 
 // instalarPHPSQLServerFedora: a Microsoft não publica o msodbcsql18 e o
@@ -710,21 +741,81 @@ var claudeCode = Module{
 	ID:    "claude_code",
 	Grupo: GrupoDesenvolvimento,
 	Title: "Claude Code",
-	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, com a configuração de ./Claude copiada para ~/.claude",
+	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, pelo repositório apt assinado da Anthropic, com a configuração de ./Claude copiada para ~/.claude",
 	Run: func(c *Ctx) error {
-		c.Log.Infof("Instalando o Claude Code...")
-		if err := c.garantir("curl", "curl"); err != nil {
-			return err
-		}
-		if err := c.AsUser(`curl -fsSL https://claude.ai/install.sh | bash`); err != nil {
-			return err
-		}
-		c.Log.Successf("Claude Code instalado para %s.", c.User)
-		return copiarConfigClaude(c)
+		return instalarClaudeCode(c, func() error {
+			return step(
+				func() error {
+					return instalarChaveAPT(c, "https://downloads.claude.ai/keys/claude-code.asc", "/etc/apt/keyrings/claude-code.asc", fprClaudeCode)
+				},
+				func() error {
+					return c.WriteFile("/etc/apt/sources.list.d/claude-code.list",
+						"deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main\n", 0o644)
+				},
+				func() error { return c.Run("apt", "update") },
+				func() error { return c.install("claude-code") },
+			)
+		})
 	},
-	Arch:       &Variante{},
-	Fedora:     &Variante{},
+	// Sem repositório oficial para o Arch: fica o instalador nativo da
+	// Anthropic, que se atualiza sozinho em ~/.local/bin.
+	Arch: &Variante{
+		Desc: "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, pelo instalador oficial (sem repositório para o Arch), com a configuração de ./Claude copiada para ~/.claude",
+		Run: func(c *Ctx) error {
+			return instalarClaudeCode(c, func() error {
+				c.Log.Warnf("A Anthropic não publica repositório para o Arch: usando o instalador oficial (curl | bash), que não tem assinatura conferida aqui.")
+				if err := c.garantir("curl", "curl"); err != nil {
+					return err
+				}
+				return c.AsUser(`curl -fsSL https://claude.ai/install.sh | bash`)
+			})
+		},
+	},
+	Fedora: &Variante{
+		Desc: "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, pelo repositório dnf assinado da Anthropic, com a configuração de ./Claude copiada para ~/.claude",
+		Run: func(c *Ctx) error {
+			return instalarClaudeCode(c, func() error {
+				return step(
+					func() error {
+						chave, err := instalarChaveRPM(c, "https://downloads.claude.ai/keys/claude-code.asc", "claude-code.asc", fprClaudeCode)
+						if err != nil {
+							return err
+						}
+						return repoRPM(c, "claude-code", "Claude Code", "https://downloads.claude.ai/claude-code/rpm/stable", chave)
+					},
+					func() error { return c.install("claude-code") },
+				)
+			})
+		},
+	},
 	Silverblue: &Variante{Box: true},
+}
+
+// instalarClaudeCode instala o Claude Code com instalar e copia a
+// configuração. Antes era sempre o "curl | bash" do instalador nativo, sem
+// nada conferido; agora, onde há repositório oficial assinado (apt e dnf,
+// canal stable, chave conferida pelo fingerprint), é por ele. Quem já tem
+// o instalador nativo (~/.local/bin/claude, que se atualiza sozinho) fica
+// com ele: as duas instalações juntas só confundiriam o PATH.
+func instalarClaudeCode(c *Ctx, instalar func() error) error {
+	c.Log.Infof("Instalando o Claude Code...")
+	// Na box do Silverblue, a home é a mesma do host: consulta por ele.
+	hc := c
+	if c.host != nil {
+		hc = c.host
+	}
+	home, err := userHome(hc)
+	if err != nil {
+		return err
+	}
+	if nativo := filepath.Join(home, ".local/bin/claude"); hc.FileExists(nativo) {
+		c.Log.Infof("Claude Code já instalado pelo instalador nativo (%s, que se atualiza sozinho): mantendo.", nativo)
+	} else if err := instalar(); err != nil {
+		return err
+	} else {
+		c.Log.Successf("Claude Code instalado para %s.", c.User)
+	}
+	return copiarConfigClaude(c)
 }
 
 // scriptCopiarClaude define copiar ORIGEM RELATIVO, que copia um arquivo

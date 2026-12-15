@@ -227,17 +227,27 @@ Cinnamon, com os mesmos IDs:
 
 O CachyOS é da família Arch: os módulos usam o `pacman` (`-S --needed
 --noconfirm`) e os repositórios oficiais (do Arch e do CachyOS). O que só
-existe no **AUR** é instalado com o `paru`, que o CachyOS traz, **como o
-usuário alvo** (o `makepkg` não roda como root): Google Chrome
-(`google-chrome`), o VSCode da Microsoft (`visual-studio-code-bin`) e, no
-`php_sqlserver`, o `msodbcsql`, o `mssql-tools` e o `php-sqlsrv`. O `paru`
-chama o `sudo pacman` no fim, então, só durante cada instalação do AUR, um
-arquivo em `/etc/sudoers.d/90-post-install-aur` libera **só o
-`/usr/bin/pacman`** sem senha para esse usuário: a regra é validada com
-`visudo -cf` antes de entrar no lugar e removida no fim, mesmo se a
-instalação falhar. O `--skipreview` pula a revisão interativa dos
-PKGBUILDs — os pacotes do AUR não têm a mesma revisão dos repositórios
-oficiais.
+existe no **AUR** — o Google Chrome (`google-chrome`), o VSCode da Microsoft
+(`visual-studio-code-bin`) e, no `php_sqlserver`, o `msodbcsql`, o
+`mssql-tools` e o `php-sqlsrv` — é compilado pelo `makepkg`, sem dar ao
+usuário nenhum poder de root:
+
+1. o PKGBUILD é clonado **como o usuário alvo**, no commit fixado em
+   [`pins.go`](internal/modules/pins.go). Quando o PKGBUILD muda, o workflow
+   `pins.yml` abre um PR com o link do diff no AUR: esse PR é a revisão do
+   PKGBUILD, que roda nas instalações;
+2. as dependências do `.SRCINFO` que faltarem entram como root, dos
+   repositórios oficiais (`pacman -S --needed --asdeps`);
+3. o `makepkg` compila como o usuário (ele não roda como root), numa pasta
+   que só ele acessa;
+4. o pacote gerado é copiado para o diretório de trabalho do root (sem
+   seguir links) e instalado de lá com o `pacman -U`.
+
+Se o pacote já estiver instalado na versão do commit fixado, nada é
+compilado. As versões anteriores liberavam o `pacman` sem senha num
+`/etc/sudoers.d/90-post-install-aur` durante o `paru`; se uma execução
+delas morreu no meio, o arquivo é removido no início da execução seguinte,
+em qualquer distribuição.
 
 O padrão do CachyOS é o fish; o módulo `shell` troca para o Zsh como nas
 outras distribuições, e os scripts como o usuário rodam sempre no bash (veja
@@ -313,7 +323,7 @@ desmarcado sozinho.
 
 | Grupo | ID | O que faz |
 |-------|----|-----------|
-| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede |
+| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede, preferindo os que atendem por HTTPS; o `security.ubuntu.com` fica (as atualizações de segurança saem dele primeiro) e, sem nenhum mirror respondendo, os repositórios ficam como estão |
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt update` + `apt upgrade` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
@@ -336,7 +346,7 @@ desmarcado sozinho.
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
 | | `ruby` | Ruby pelo mise, Bundler e Jekyll |
-| | `claude_code` | Claude Code, com a configuração de `Claude/` copiada para `~/.claude` |
+| | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS, que não tem repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |
@@ -446,7 +456,10 @@ Releases anteriores a essa mudança não têm atestado.
 7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
-   interrompe o comando em andamento.
+   interrompe o comando em andamento. Um `SIGTERM`, `SIGINT` ou `SIGHUP`
+   (terminal fechado) cancela do mesmo jeito, sem confirmação: o programa
+   espera o comando atual encerrar e os passos de limpeza (ex.: voltar o
+   plasmashell) antes de sair, para não deixar processos órfãos.
 8. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
    também fica impresso no terminal depois que a TUI fecha).
 
@@ -486,7 +499,12 @@ Ao iniciar, o post-install consulta a última release no GitHub (com prazo de
 - **`--dry-run`, `--yes` ou sem terminal** — só avisa, sem atualizar.
 
 Atualizar baixa o `.tar.gz` da release, confere o SHA-256 (pelo `.sha256`
-publicado e pelo digest que o GitHub calcula) e substitui o binário. Quando
+publicado e pelo digest que o GitHub calcula) e a assinatura ed25519 do
+`.sig` (feita pelo workflow de release, conferida pela chave pública
+embutida no binário, cobrindo a tag e o SHA-256) e substitui o binário. O
+SHA-256 sozinho vem da mesma origem que o pacote; a assinatura é o que
+impede quem conseguir trocar os arquivos da release de fazer a atualização
+aceitar outro pacote. Quando
 ele roda de dentro do pacote da release (com `GNOME/` ao lado), atualiza
 também `GNOME/`, `Wallpapers/`, `README.md`, `OVPN/README.md` e
 `Claude/README.md` — os seus `.ovpn`, a sua configuração do Claude e os
@@ -496,6 +514,23 @@ final, o programa mostra o comando para executar de novo (com as mesmas
 opções) e sai.
 
 Builds locais (`go build`, versão `dev`) não verificam atualização.
+
+### Chave de assinatura
+
+A chave é gerada uma vez, fora do repositório:
+
+```sh
+go run ./cmd/assinar -gerar ~/post-install-chave   # grava a privada (0600) e mostra a pública
+gh secret set POST_INSTALL_CHAVE_ASSINATURA < ~/post-install-chave
+rm ~/post-install-chave
+```
+
+A pública vai em `chavePublica` (`internal/update/assinatura.go`). A
+privada fica só no secret: o passo *Assinar o pacote* do `release.yml`
+falha sem ele, para nenhuma release sair sem assinatura. Para trocar a
+chave, gere outra, atualize o secret e a `chavePublica` no mesmo PR: as
+versões antigas, com a chave antiga, deixam de aceitar a atualização
+automática e precisam baixar a release à mão uma vez.
 
 ## Log em arquivo
 
@@ -508,10 +543,41 @@ transferido para o usuário alvo — o programa roda como root):
   executado e a saída crua de `apt`/`flatpak`/`curl`. Bom para
   investigar uma falha.
 
+Como o programa roda como root e a pasta costuma ser de um usuário, os
+arquivos são sempre criados do zero e sem seguir links simbólicos (se já
+houver algo com o mesmo nome, entra o sufixo `-2`, `-3`...), e o dono muda
+pelo arquivo já aberto. Um `--log-dir` que seja um link simbólico só é
+aceito se o link for do root.
+
+## Backups
+
+Antes de substituir ou apagar um arquivo do sistema (as listas de
+repositórios do APT e do DNF, por exemplo), o programa guarda uma cópia do
+conteúdo anterior em `/var/backups/post-install/<data-hora>/`, no mesmo
+caminho a partir da raiz (ex.:
+`/var/backups/post-install/2026-12-15_211040/etc/apt/sources.list.d/ubuntu.sources`).
+O log mostra cada cópia. Os arquivos são gravados de forma atômica (um
+temporário na mesma pasta, renomeado por cima), para uma queda de energia
+ou um disco cheio não deixarem um arquivo pela metade. Sem mudança no
+conteúdo, nada é gravado nem copiado; gravado duas vezes na mesma execução,
+fica a cópia do original.
+
+O que muda na configuração do usuário vai para
+`~/.local/share/post-install/backups/<data-hora>/`:
+
+- o `dconf dump` dos caminhos alterados (ex.: `org_gnome_shell.dconf` para
+  `/org/gnome/shell/`), antes dos favoritos, das pastas do menu, das
+  extensões e dos atalhos. Para voltar:
+  `dconf reset -f /org/gnome/shell/ && dconf load /org/gnome/shell/ < org_gnome_shell.dconf`;
+- os arquivos dos painéis do Plasma (`plasma-org.kde.plasma.desktop-appletsrc`
+  e `plasmashellrc`), antes de trocá-los. Para voltar, copie-os de volta
+  para `~/.config/` com o Plasma fechado.
+
 ## Estrutura do projeto
 
 ```
 cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
+cmd/assinar/main.go         # assina o pacote da release (workflow) e gera a chave
 internal/
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
@@ -615,19 +681,31 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
 - `c.Try(...)` — comando que altera o sistema, silencioso, devolve `bool`
 - `c.Probe(...)`/`c.Output(...)` — consultas somente-leitura (rodam mesmo no dry-run)
 - `c.AsUser(script)` — shell como o usuário alvo (`su -s /bin/bash - usuario -c`: sempre no bash, mesmo que o shell de login dele seja outro, como o fish)
+- `c.limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
+  cancelamento (com prazo de um minuto): para desfazer uma alteração deixada
+  pela metade, como voltar o plasmashell
 - `c.install(...)`, `c.garantir(comando, pacote)`, `c.flatpakInstall(...)`
 - `c.install(...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
   Silverblue) e o `pacman` no CachyOS (os nomes de pacote são os da
   distribuição); no host do Silverblue, só confere se os pacotes vieram das
   camadas;
   `c.pacoteInstalado(pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
-- `c.instalarAUR(...)` — pacotes do AUR pelo `paru`, como o usuário alvo,
-  com o `pacman` liberado no sudoers só durante a instalação (CachyOS)
+- `c.instalarAUR(...)` — pacotes do AUR, na ordem dada (as dependências do
+  AUR antes): o PKGBUILD no commit de `pinsAUR` (`pins.go`), compilado pelo
+  `makepkg` como o usuário alvo e instalado com o `pacman -U` (CachyOS)
 - `instalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
 - `instalarChaveRPM(c, url, nome, fingerprints...)` e `repoRPM(c, nome, título, baseurl, chave)` —
   chave conferida em `/etc/pki/rpm-gpg` (com `rpm --import`) e `.repo` em
   `/etc/yum.repos.d` com `gpgcheck=1`
 - `c.Download(url, destino)`, `c.Temp(nome)`, `c.WriteFile(...)`, `c.AppendFile(...)`
+- `c.CopiarArquivo(origem, destino, perm)` — copia como root um arquivo de
+  uma pasta do usuário (um pacote, uma imagem), lendo-o com as permissões
+  do usuário, para um destino novo (`O_EXCL`, sem seguir links)
+- `c.WriteFile(...)` grava de forma atômica, com backup do conteúdo anterior;
+  `c.Remove(arquivo)` apaga com backup (veja [Backups](#backups))
+- `backupDconf(caminho)` e `backupArquivoUsuario(arquivo)` — trechos para o
+  script do `c.AsUser` que guardam a configuração do usuário antes de
+  alterá-la
 - `c.Log.Infof/Successf/Warnf(...)` — avisos marcam o módulo como "concluído com avisos"
 - `c.Exists(...)`, `c.LookPath(...)`, `c.ReadFile(...)`, `c.Stat(...)`, `c.FileExists(...)`,
   `c.Glob(...)` — consultas à máquina (no lugar de `os.*`/`exec.LookPath`)
@@ -675,7 +753,13 @@ golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
   tirada de `versoes.go` pelo codinome); vazio no Fedora
 - `MSRepoVersion` — a versão nas URLs do repositório da Microsoft
   (msodbcsql/mssql-tools), tirada de `versoes.go`: no Ubuntu, a da própria LTS
-  (ou a da última da lista, nas mais novas); no Fedora, a do RHEL
+  (ou a da última da lista, nas mais novas); no Fedora, a do RHEL. No
+  Ubuntu, o repositório é configurado como o `packages-microsoft-prod.deb`
+  faz (`/etc/apt/sources.list.d/microsoft-prod.list`), mas sem instalar o
+  `.deb`: a chave é baixada e conferida pelo fingerprint (a de 2025 a partir
+  do 26.04)
+- `MSRepoCodename` — o codinome de `MSRepoVersion`, a suíte do repositório
+  da Microsoft; vazio no Fedora
 - `NaoTestada` — versão mais nova que todas as de `versoes.go` (pede
   confirmação)
 - `Arch` — `dpkg --print-architecture`
@@ -727,6 +811,12 @@ também para:
     usuário não é legível pelo greeter) e grava `background` e `type=image`
     no `theme.conf.user` do tema atual (`[Theme] Current` da configuração
     do SDDM, ou o Breeze), que o Breeze e os temas derivados leem.
+
+  Nos dois casos, o root lê a imagem com as permissões do usuário (um `cat`
+  rodando como ele): trocar a imagem, ou uma pasta do caminho, por um link
+  para um arquivo que só o root lê não faz o arquivo ir parar na pasta do
+  fundo. A cópia troca a anterior de uma vez, sem seguir um link plantado
+  no lugar dela.
 
 Os scripts que rodam como o usuário (`su -s /bin/bash - usuario`) usam a sessão D-Bus dele
 quando há uma sessão gráfica aberta; sem isso o `gsettings` descarta as
@@ -912,8 +1002,10 @@ Antes de rodar, copie os arquivos `.ovpn` para a pasta `OVPN/` (veja
 
 1. Garante que o plugin OpenVPN do NetworkManager esteja instalado.
 2. Importa cada `OVPN/*.ovpn` como conexão do NetworkManager (reimportando do
-   zero em reexecuções, para não duplicar). Só apaga uma conexão existente com
-   o mesmo nome se ela for do tipo VPN; se houver uma cabeada/Wi-Fi homônima,
+   zero em reexecuções, para não duplicar). A VPN de mesmo nome que já
+   existia só é apagada, pelo UUID, depois de a nova estar importada: se a
+   importação falhar, a antiga fica. Uma conexão existente com o mesmo nome
+   só é substituída se for do tipo VPN; se houver uma cabeada/Wi-Fi homônima,
    o arquivo é pulado com um aviso. Também avisa quando um `.ovpn` (que
    costuma ter chave privada embutida) é legível por qualquer usuário.
 3. Se o arquivo declarar `dhcp-option DNS` e/ou `dhcp-option DOMAIN`
@@ -976,7 +1068,7 @@ Tudo o que é fixado tem quem avise quando sai versão nova — com um PR na
 - **Actions e módulos Go** — o Dependabot (`.github/dependabot.yml`), toda
   semana. As actions ficam fixadas pelo SHA do commit, com a tag num
   comentário.
-- **Commits dos repositórios pessoais, Now Pill e regra UDEV do Solaar** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
+- **Commits dos repositórios pessoais, PKGBUILDs do AUR, Now Pill e regra UDEV do Solaar** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
   em Actions → Pins → Run workflow). Ele roda `scripts/atualizar-pins.sh`,
   que confere o último commit/tag de cada um, atualiza o pin e abre o PR `fix: atualiza versões fixadas` com links de
   comparação para revisar o que mudou. Se a regra do Solaar mudar, o PR
@@ -996,7 +1088,8 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   GitHub CLI, Mozilla, Google e Tailscale são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
 - **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
-  vscode_nautilus e nautilus-copypath, e o dos applets da Cinnamon Spices)
+  vscode_nautilus e nautilus-copypath, o dos applets da Cinnamon Spices e
+  os PKGBUILDs do AUR)
   ficam fixados num commit (constantes em `internal/modules/pins.go`); a regra UDEV do Solaar vem embutida no
   binário (`internal/modules/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub

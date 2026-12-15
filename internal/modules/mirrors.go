@@ -72,12 +72,17 @@ func otimizarMirrorsFedora(c *Ctx) error {
 }
 
 func otimizarMirrorsUbuntu(c *Ctx) error {
+	// Sem nenhum mirror respondendo, os repositórios ficam como estão (antes
+	// iam para o mirror://, que baixa a lista de mirrors por HTTP). Só o
+	// security.ubuntu.com volta, se uma versão anterior o tiver trocado.
 	mirror, ok := mirrorUbuntuMaisRapido(c)
-	if !ok {
-		c.Log.Warnf("Não foi possível testar a velocidade dos mirrors (sem rede?). Mantendo o redirecionador automático (mirror://) do Ubuntu.")
-		mirror = "mirror://mirrors.ubuntu.com/mirrors.txt"
-	} else {
+	switch {
+	case !ok:
+		c.Log.Warnf("Não foi possível testar a velocidade dos mirrors (sem rede?): mantendo os repositórios atuais.")
+	case strings.HasPrefix(mirror, "https://"):
 		c.Log.Successf("Mirror mais rápido nos testes: %s", mirror)
+	default:
+		c.Log.Successf("Mirror mais rápido nos testes: %s (nenhum dos testados respondeu por HTTPS; o apt confere a assinatura dos pacotes de qualquer forma)", mirror)
 	}
 
 	for _, arquivo := range arquivosFontesUbuntu {
@@ -89,11 +94,17 @@ func otimizarMirrorsUbuntu(c *Ctx) error {
 		if err != nil {
 			return err
 		}
-		if err := c.WriteFile(arquivo, trocarMirrorUbuntu(string(data), mirror), info.Mode().Perm()); err != nil {
+		novo := trocarMirrorUbuntu(string(data), mirror)
+		if novo == string(data) {
+			continue
+		}
+		if err := c.WriteFile(arquivo, novo, info.Mode().Perm()); err != nil {
 			return err
 		}
 	}
-	c.Log.Successf("APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.")
+	if ok {
+		c.Log.Successf("APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora (as atualizações de segurança seguem no security.ubuntu.com).")
+	}
 	return nil
 }
 
@@ -111,14 +122,86 @@ var arquivosFontesUbuntu = []string{
 }
 
 // reFonteUbuntu acha os endereços padrão do Ubuntu, com ou sem a barra final
-// (o Mint escreve "http://archive.ubuntu.com/ubuntu noble ...").
-var reFonteUbuntu = regexp.MustCompile(`(?:http://(?:archive|security)\.ubuntu\.com/ubuntu/?|mirror://mirrors\.ubuntu\.com/mirrors\.txt)(?:\s|$)`)
+// (o Mint escreve "http://archive.ubuntu.com/ubuntu noble ..."), e o
+// mirror:// que versões anteriores gravavam quando o teste falhava. O
+// security.ubuntu.com fica de fora: as atualizações de segurança saem dele
+// primeiro, e um mirror pode levar horas para sincronizar.
+var reFonteUbuntu = regexp.MustCompile(`(?:http://archive\.ubuntu\.com/ubuntu/?|mirror://mirrors\.ubuntu\.com/mirrors\.txt)(?:\s|$)`)
 
-// trocarMirrorUbuntu troca os endereços padrão do Ubuntu pelo mirror.
+// securityUbuntu é o endereço das atualizações de segurança do Ubuntu.
+const securityUbuntu = "http://security.ubuntu.com/ubuntu/"
+
+// trocarMirrorUbuntu troca os endereços padrão do Ubuntu pelo mirror (vazio
+// = não troca) e devolve ao security.ubuntu.com as entradas -security que
+// uma versão anterior tenha trocado (veja restaurarSecurity).
 func trocarMirrorUbuntu(conteudo, mirror string) string {
-	return reFonteUbuntu.ReplaceAllStringFunc(conteudo, func(m string) string {
-		return mirror + m[len(strings.TrimRightFunc(m, unicode.IsSpace)):]
+	if mirror != "" {
+		conteudo = reFonteUbuntu.ReplaceAllStringFunc(conteudo, func(m string) string {
+			return mirror + m[len(strings.TrimRightFunc(m, unicode.IsSpace)):]
+		})
+	}
+	return restaurarSecurity(conteudo)
+}
+
+var (
+	// reLinhaSecurity: "deb [opções] URI suíte-security ..." no formato de
+	// uma linha.
+	reLinhaSecurity = regexp.MustCompile(`(?m)^(\s*deb(?:-src)?\s+(?:\[[^\]]*\]\s+)?)(\S+)(\s+[a-z]+-security(?:\s|$))`)
+	// reMirrorUbuntu: um endereço que uma versão anterior pode ter gravado
+	// (um mirror do arquivo principal do Ubuntu ou o mirror://), e não o
+	// ports.ubuntu.com (ubuntu-ports) nem um repositório de terceiros.
+	reMirrorUbuntu = regexp.MustCompile(`^(?:https?://[^\s/]+(?:/[^\s]*)?/ubuntu/?|mirror://mirrors\.ubuntu\.com/mirrors\.txt)$`)
+)
+
+// restaurarSecurity devolve ao security.ubuntu.com as entradas só de
+// suítes -security que apontem para um mirror do Ubuntu: até esta versão, o
+// módulo trocava o security.ubuntu.com pelo mirror escolhido. Uma entrada
+// deb822 que junte a -security com outras suítes fica como está.
+func restaurarSecurity(conteudo string) string {
+	conteudo = reLinhaSecurity.ReplaceAllStringFunc(conteudo, func(m string) string {
+		p := reLinhaSecurity.FindStringSubmatch(m)
+		if p[2] == securityUbuntu || !reMirrorUbuntu.MatchString(p[2]) {
+			return m
+		}
+		return p[1] + securityUbuntu + p[3]
 	})
+	blocos := strings.SplitAfter(conteudo, "\n\n")
+	for i, bloco := range blocos {
+		blocos[i] = restaurarSecurityDeb822(bloco)
+	}
+	return strings.Join(blocos, "")
+}
+
+// restaurarSecurityDeb822 faz o restaurarSecurity numa entrada deb822.
+func restaurarSecurityDeb822(bloco string) string {
+	linhas := strings.Split(bloco, "\n")
+	iURIs, soSecurity := -1, false
+	for i, l := range linhas {
+		campo, valor, ok := strings.Cut(l, ":")
+		if !ok {
+			continue
+		}
+		switch strings.TrimSpace(campo) {
+		case "URIs":
+			iURIs = i
+		case "Suites":
+			suites := strings.Fields(valor)
+			soSecurity = len(suites) > 0
+			for _, s := range suites {
+				soSecurity = soSecurity && strings.HasSuffix(s, "-security")
+			}
+		}
+	}
+	if iURIs < 0 || !soSecurity {
+		return bloco
+	}
+	_, valor, _ := strings.Cut(linhas[iURIs], ":")
+	uris := strings.Fields(valor)
+	if len(uris) != 1 || uris[0] == securityUbuntu || !reMirrorUbuntu.MatchString(uris[0]) {
+		return bloco
+	}
+	linhas[iURIs] = "URIs: " + securityUbuntu
+	return strings.Join(linhas, "\n")
 }
 
 var (
@@ -164,6 +247,13 @@ func candidatosMirrorUbuntu(c *Ctx) []string {
 		cands = append(cands, globais[:min(8, len(globais))]...)
 	}
 
+	// Cada mirror http:// também é testado por https://: muitos atendem
+	// pelos dois, e o HTTPS é o preferido (veja escolherMirror).
+	for _, cand := range cands {
+		if resto, ok := strings.CutPrefix(cand, "http://"); ok {
+			cands = append(cands, "https://"+resto)
+		}
+	}
 	slices.Sort(cands)
 	return slices.Compact(cands)
 }
@@ -198,14 +288,13 @@ func mirrorsDoPais(page, pais string) []string {
 }
 
 // mirrorUbuntuMaisRapido testa o tempo de download do Release de cada
-// candidato em paralelo e fica com o menor tempo medido de verdade nesta
-// rede, em vez de confiar em GeoIP de terceiros.
+// candidato em paralelo e escolhe pelo tempo medido de verdade nesta rede
+// (escolherMirror), em vez de confiar em GeoIP de terceiros.
 func mirrorUbuntuMaisRapido(c *Ctx) (string, bool) {
 	const timeoutCandidato = 4 * time.Second
 	var (
 		mu     sync.Mutex
-		melhor string
-		menor  time.Duration
+		tempos = map[string]time.Duration{}
 		wg     sync.WaitGroup
 	)
 	client := c.HTTPClient(timeoutCandidato)
@@ -233,12 +322,33 @@ func mirrorUbuntuMaisRapido(c *Ctx) (string, bool) {
 			}
 			d := time.Since(inicio)
 			mu.Lock()
-			if melhor == "" || d < menor {
-				melhor, menor = cand, d
-			}
+			tempos[cand] = d
 			mu.Unlock()
 		}(cand)
 	}
 	wg.Wait()
+	melhor := escolherMirror(tempos)
 	return melhor, melhor != ""
+}
+
+// escolherMirror fica com o mirror mais rápido entre os que responderam por
+// HTTPS; só sem nenhum deles, com o mais rápido por HTTP. O apt confere a
+// assinatura dos pacotes nos dois casos, mas o HTTPS não deixa quem está na
+// rede ver ou trocar o que é baixado. No empate, o primeiro em ordem
+// alfabética, para o resultado não depender da ordem do map.
+func escolherMirror(tempos map[string]time.Duration) string {
+	melhor := ""
+	for cand, d := range tempos {
+		switch {
+		case melhor == "":
+		case strings.HasPrefix(cand, "https://") != strings.HasPrefix(melhor, "https://"):
+			if !strings.HasPrefix(cand, "https://") {
+				continue
+			}
+		case d > tempos[melhor] || (d == tempos[melhor] && cand > melhor):
+			continue
+		}
+		melhor = cand
+	}
+	return melhor
 }
