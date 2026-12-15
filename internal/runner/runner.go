@@ -37,6 +37,9 @@ type Runner struct {
 	// Host substitui a máquina real nas consultas (nil = máquina real).
 	// Veja host.go.
 	Host Host
+	// Backup substitui a pasta dos backups de WriteFile (vazio = a padrão,
+	// veja DirBackup).
+	Backup string
 	// Box é a distrobox onde os comandos e as escritas de arquivo acontecem
 	// (vazio = o próprio host). Veja box.go.
 	Box string
@@ -233,6 +236,8 @@ func Exists(name string) bool {
 
 // ---- Arquivos ----
 
+// WriteFile grava um arquivo do sistema como root, de forma atômica e com
+// backup do conteúdo anterior (veja gravar).
 func (r *Runner) WriteFile(path, content string, perm os.FileMode) error {
 	if r.Box != "" {
 		return r.escreverNaBox(path, content, perm)
@@ -242,10 +247,158 @@ func (r *Runner) WriteFile(path, content string, perm os.FileMode) error {
 		r.registrarGravacao(path, content)
 		return nil
 	}
-	if err := os.WriteFile(path, []byte(content), perm); err != nil {
+	return r.gravar(path, []byte(content), perm)
+}
+
+// Marca identifica esta execução (data e hora do início) no nome das pastas
+// de backup.
+var Marca = time.Now().Format("2006-01-02_150405")
+
+// DirBackup é onde WriteFile guarda o conteúdo anterior dos arquivos do
+// sistema que substitui, no mesmo caminho a partir da raiz (ex.:
+// /var/backups/post-install/<Marca>/etc/apt/sources.list).
+func (r *Runner) DirBackup() string {
+	if r.Backup != "" {
+		return r.Backup
+	}
+	return filepath.Join("/var/backups/post-install", Marca)
+}
+
+// gravar substitui path de forma atômica: grava um temporário na mesma
+// pasta e o renomeia por cima, para uma queda de energia ou um disco cheio
+// não deixarem o arquivo pela metade. Se o conteúdo muda, o anterior vai
+// antes para DirBackup (só a primeira vez na execução, que é a do estado
+// original). Um link é seguido (grava no alvo, mantendo o link), como no
+// os.WriteFile; o dono de um arquivo existente é mantido.
+func (r *Runner) gravar(path string, data []byte, perm os.FileMode) error {
+	alvo := path
+	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		if alvo, err = filepath.EvalSymlinks(path); err != nil {
+			return err
+		}
+	}
+	antigo, err := os.ReadFile(alvo)
+	existe := err == nil
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	return os.Chmod(path, perm)
+	if existe && bytes.Equal(antigo, data) {
+		return os.Chmod(alvo, perm)
+	}
+	var info os.FileInfo
+	if existe {
+		if info, err = os.Stat(alvo); err != nil {
+			return err
+		}
+		if err := r.guardarBackup(alvo, antigo, info.Mode().Perm()); err != nil {
+			return fmt.Errorf("backup de %s: %w", alvo, err)
+		}
+	}
+
+	tmp, err := os.CreateTemp(filepath.Dir(alvo), "."+filepath.Base(alvo)+".post-install-*")
+	if err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			tmp.Close()
+			os.Remove(tmp.Name())
+		}
+	}()
+	if _, err := tmp.Write(data); err != nil {
+		return err
+	}
+	if err := tmp.Chmod(perm); err != nil {
+		return err
+	}
+	if d, temDono := statDono(info); temDono {
+		if err := tmp.Chown(d.uid, d.gid); err != nil {
+			return err
+		}
+	}
+	if err := tmp.Sync(); err != nil {
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), alvo); err != nil {
+		return err
+	}
+	ok = true
+	if d, err := os.Open(filepath.Dir(alvo)); err == nil {
+		_ = d.Sync()
+		d.Close()
+	}
+	return nil
+}
+
+type dono struct{ uid, gid int }
+
+func statDono(info os.FileInfo) (dono, bool) {
+	if info == nil {
+		return dono{}, false
+	}
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return dono{}, false
+	}
+	return dono{int(st.Uid), int(st.Gid)}, true
+}
+
+// guardarBackup grava o conteúdo anterior de path em DirBackup. Se já houver
+// um backup dele nesta execução, mantém o primeiro.
+func (r *Runner) guardarBackup(path string, conteudo []byte, perm os.FileMode) error {
+	destino := filepath.Join(r.DirBackup(), path)
+	if err := os.MkdirAll(filepath.Dir(destino), 0o700); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(destino, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, perm)
+	if errors.Is(err, os.ErrExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(conteudo); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	r.Log.Infof("Cópia do %s anterior em %s", path, destino)
+	return nil
+}
+
+// Remove apaga um arquivo do sistema, guardando antes uma cópia em
+// DirBackup. Não faz nada se ele não existir.
+func (r *Runner) Remove(path string) error {
+	if r.Box != "" {
+		return r.Run("rm", "-f", path)
+	}
+	if r.DryRun {
+		r.Log.Infof("[dry-run] rm -f %s", path)
+		return nil
+	}
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if info.Mode().IsRegular() {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if err := r.guardarBackup(path, data, info.Mode().Perm()); err != nil {
+			return fmt.Errorf("backup de %s: %w", path, err)
+		}
+	}
+	return os.Remove(path)
 }
 
 // CopiarArquivo copia, como root, um arquivo que pode estar numa pasta do

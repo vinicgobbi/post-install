@@ -563,6 +563,7 @@ func normalizar(s string) string {
 	}
 	s = strings.NewReplacer(aur...).Replace(s)
 	return strings.NewReplacer(
+		runner.Marca, "<data-hora>",
 		dotfilesCommit, "<dotfilesCommit>",
 		vscodeNautilusCommit, "<vscodeNautilusCommit>",
 		copypathCommit, "<copypathCommit>",
