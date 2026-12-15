@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
@@ -228,4 +230,13 @@ func TestApply(t *testing.T) {
 		chavePublica = ""
 		return func() { chavePublica = antiga }
 	})
+}
+
+// A chave embutida é uma chave pública ed25519 válida: vazia ou quebrada,
+// a atualização automática recusaria qualquer pacote.
+func TestChavePublica(t *testing.T) {
+	pub, err := base64.StdEncoding.DecodeString(chavePublica)
+	if err != nil || len(pub) != ed25519.PublicKeySize {
+		t.Fatalf("chavePublica inválida (%d bytes, %v)", len(pub), err)
+	}
 }

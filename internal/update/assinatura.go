@@ -15,8 +15,9 @@ import (
 // aceita o pacote com a assinatura conferida por esta chave. Assim, quem
 // conseguir trocar o pacote e o .sha256 na release (os dois vêm da mesma
 // origem) ainda não consegue fazer a atualização aceitá-lo. Gerada com
-// "go run ./cmd/assinar -gerar <arquivo>" (veja o README).
-var chavePublica = ""
+// "go run ./cmd/assinar -gerar <arquivo>" (veja o README). Trocá-la exige
+// trocar o secret no mesmo PR.
+var chavePublica = "Ey2YhEMnF2md4khNa8KU2CzIfASi2fnj8jYCuERWBnE="
 
 // mensagemAssinada é o que a assinatura cobre: a tag e o SHA-256 do pacote.
 // Com a tag junto, um pacote antigo (assinado de verdade) não passa por uma
