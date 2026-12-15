@@ -222,8 +222,16 @@
 
 == claude_code (Claude Code)
 [INFO] Instalando o Claude Code...
-[INFO] [dry-run] [box dev] dnf install -y curl
-[INFO] [dry-run] [box dev] como ana: curl -fsSL https://claude.ai/install.sh | bash
+[INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
+[INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/claude-code.asc /etc/pki/rpm-gpg/claude-code.asc
+[INFO] [dry-run] [box dev] escrever /etc/yum.repos.d/claude-code.repo (158 bytes)
+  | [claude-code]
+  | name=Claude Code
+  | baseurl=https://downloads.claude.ai/claude-code/rpm/stable
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/claude-code.asc
+[INFO] [dry-run] [box dev] dnf install -y claude-code
 [OK] Claude Code instalado para ana.
 [INFO] Copiando a configuração de /opt/post-install/Claude para ~/.claude...
 [INFO] [dry-run] [box dev] como ana: 'set -e; ts=$(date +%Y%m%d-%H%M%S); copiar() {; dst="$HOME/.claude/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; copiar '/run/host/opt/post-install/Claude/CLAUDE.md' 'CLAUDE.md'; copiar '/run/host/opt/post-install/Claude/agents/revisor.md' 'agents/revisor.md''
@@ -335,7 +343,6 @@
 [INFO] Reinicie a máquina para entrar no sistema atualizado pelo rpm-ostree e aplicar as mudanças de grupo.
 
 == Consultas que o cenário não responde (falham na máquina falsa)
-comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- sh -c 'command -v "$1"' sh curl
 comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- test -e /usr/local/bin/tea
 comando: flatpak info be.alexandervanhee.gradia
 comando: rpm -q adw-gtk3-theme

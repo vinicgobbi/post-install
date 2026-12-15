@@ -615,6 +615,10 @@ const (
 	// mise releases <release@mise.jdx.dev> (mise.jdx.dev/gpg-key.pub, o
 	// mesmo fingerprint publicado no keys.openpgp.org).
 	fprMise = "24853EC9F655CE80B48E6C3A8B81C9D17413A06D"
+	// Anthropic Claude Code Release Signing <security@anthropic.com>
+	// (downloads.claude.ai/keys/claude-code.asc; o fingerprint está em
+	// code.claude.com/docs/en/setup).
+	fprClaudeCode = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
 )
 
 // instalarChaveAPT baixa uma chave para /etc/apt/keyrings (ou outro destino)

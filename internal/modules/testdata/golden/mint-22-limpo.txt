@@ -189,8 +189,12 @@
 
 == claude_code (Claude Code)
 [INFO] Instalando o Claude Code...
-[INFO] [dry-run] apt install -y curl
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; curl -fsSL https://claude.ai/install.sh | bash'
+[INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/claude-code.asc /etc/apt/keyrings/claude-code.asc
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/claude-code.list (113 bytes)
+  | deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main
+[INFO] [dry-run] apt update
+[INFO] [dry-run] apt install -y claude-code
 [OK] Claude Code instalado para ana.
 [AVISO] Nenhum arquivo em /opt/post-install/Claude — pulando a configuração do Claude Code.
 

@@ -346,7 +346,7 @@ desmarcado sozinho.
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
 | | `ruby` | Ruby pelo mise, Bundler e Jekyll |
-| | `claude_code` | Claude Code, com a configuração de `Claude/` copiada para `~/.claude` |
+| | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS, que não tem repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |

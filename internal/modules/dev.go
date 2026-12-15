@@ -741,21 +741,81 @@ var claudeCode = Module{
 	ID:    "claude_code",
 	Grupo: GrupoDesenvolvimento,
 	Title: "Claude Code",
-	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, com a configuração de ./Claude copiada para ~/.claude",
+	Desc:  "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, pelo repositório apt assinado da Anthropic, com a configuração de ./Claude copiada para ~/.claude",
 	Run: func(c *Ctx) error {
-		c.Log.Infof("Instalando o Claude Code...")
-		if err := c.garantir("curl", "curl"); err != nil {
-			return err
-		}
-		if err := c.AsUser(`curl -fsSL https://claude.ai/install.sh | bash`); err != nil {
-			return err
-		}
-		c.Log.Successf("Claude Code instalado para %s.", c.User)
-		return copiarConfigClaude(c)
+		return instalarClaudeCode(c, func() error {
+			return step(
+				func() error {
+					return instalarChaveAPT(c, "https://downloads.claude.ai/keys/claude-code.asc", "/etc/apt/keyrings/claude-code.asc", fprClaudeCode)
+				},
+				func() error {
+					return c.WriteFile("/etc/apt/sources.list.d/claude-code.list",
+						"deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main\n", 0o644)
+				},
+				func() error { return c.Run("apt", "update") },
+				func() error { return c.install("claude-code") },
+			)
+		})
 	},
-	Arch:       &Variante{},
-	Fedora:     &Variante{},
+	// Sem repositório oficial para o Arch: fica o instalador nativo da
+	// Anthropic, que se atualiza sozinho em ~/.local/bin.
+	Arch: &Variante{
+		Desc: "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, pelo instalador oficial (sem repositório para o Arch), com a configuração de ./Claude copiada para ~/.claude",
+		Run: func(c *Ctx) error {
+			return instalarClaudeCode(c, func() error {
+				c.Log.Warnf("A Anthropic não publica repositório para o Arch: usando o instalador oficial (curl | bash), que não tem assinatura conferida aqui.")
+				if err := c.garantir("curl", "curl"); err != nil {
+					return err
+				}
+				return c.AsUser(`curl -fsSL https://claude.ai/install.sh | bash`)
+			})
+		},
+	},
+	Fedora: &Variante{
+		Desc: "CLI oficial da Anthropic para desenvolvimento assistido por IA no terminal, pelo repositório dnf assinado da Anthropic, com a configuração de ./Claude copiada para ~/.claude",
+		Run: func(c *Ctx) error {
+			return instalarClaudeCode(c, func() error {
+				return step(
+					func() error {
+						chave, err := instalarChaveRPM(c, "https://downloads.claude.ai/keys/claude-code.asc", "claude-code.asc", fprClaudeCode)
+						if err != nil {
+							return err
+						}
+						return repoRPM(c, "claude-code", "Claude Code", "https://downloads.claude.ai/claude-code/rpm/stable", chave)
+					},
+					func() error { return c.install("claude-code") },
+				)
+			})
+		},
+	},
 	Silverblue: &Variante{Box: true},
+}
+
+// instalarClaudeCode instala o Claude Code com instalar e copia a
+// configuração. Antes era sempre o "curl | bash" do instalador nativo, sem
+// nada conferido; agora, onde há repositório oficial assinado (apt e dnf,
+// canal stable, chave conferida pelo fingerprint), é por ele. Quem já tem
+// o instalador nativo (~/.local/bin/claude, que se atualiza sozinho) fica
+// com ele: as duas instalações juntas só confundiriam o PATH.
+func instalarClaudeCode(c *Ctx, instalar func() error) error {
+	c.Log.Infof("Instalando o Claude Code...")
+	// Na box do Silverblue, a home é a mesma do host: consulta por ele.
+	hc := c
+	if c.host != nil {
+		hc = c.host
+	}
+	home, err := userHome(hc)
+	if err != nil {
+		return err
+	}
+	if nativo := filepath.Join(home, ".local/bin/claude"); hc.FileExists(nativo) {
+		c.Log.Infof("Claude Code já instalado pelo instalador nativo (%s, que se atualiza sozinho): mantendo.", nativo)
+	} else if err := instalar(); err != nil {
+		return err
+	} else {
+		c.Log.Successf("Claude Code instalado para %s.", c.User)
+	}
+	return copiarConfigClaude(c)
 }
 
 // scriptCopiarClaude define copiar ORIGEM RELATIVO, que copia um arquivo
