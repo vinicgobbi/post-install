@@ -162,15 +162,15 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 		},
 		binarios: map[string]bool{"gnome-shell": true, "gnome-extensions": true, "snap": true, "add-apt-repository": true},
 		comandos: map[string]string{
-			"getent -s files passwd ana":         "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
-			"getent passwd ana":                  "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
-			"getent group plugdev":               "plugdev:x:46:\n",
-			"getent group kvm":                   "kvm:x:993:\n",
-			"id -u ana":                          "1000\n",
-			"snap list firefox":                  "firefox 140.0 6000 latest/stable mozilla** -\n",
-			"snap list thunderbird":              "thunderbird 140.0 800 latest/stable canonical** -\n",
-			"nmcli -g NAME,TYPE connection show": "Wired connection 1:802-3-ethernet\n",
-			"gnome-shell --version":              "GNOME Shell " + shell + ".1\n",
+			"getent -s files passwd ana":              "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
+			"getent passwd ana":                       "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
+			"getent group plugdev":                    "plugdev:x:46:\n",
+			"getent group kvm":                        "kvm:x:993:\n",
+			"id -u ana":                               "1000\n",
+			"snap list firefox":                       "firefox 140.0 6000 latest/stable mozilla** -\n",
+			"snap list thunderbird":                   "thunderbird 140.0 800 latest/stable canonical** -\n",
+			"nmcli -g NAME,UUID,TYPE connection show": "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\n",
+			"gnome-shell --version":                   "GNOME Shell " + shell + ".1\n",
 			"[ana] gsettings get org.gnome.shell enabled-extensions":  "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']\n",
 			"[ana] gsettings get org.gnome.shell disabled-extensions": "@as []\n",
 		},
@@ -242,7 +242,7 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	h.comandos["dpkg -s network-manager-openvpn"] = "Status: install ok installed\n"
 	h.comandos["flatpak info "+gradiaFlatpak] = "Gradia\n"
 	h.comandos[`php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;`] = "8.4"
-	h.comandos["nmcli -g NAME,TYPE connection show"] = "Wired connection 1:802-3-ethernet\nempresa:vpn\nescritorio:802-11-wireless\n"
+	h.comandos["nmcli -g NAME,UUID,TYPE connection show"] = "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\nempresa:0d3f1c9e-0000-4000-8000-000000000002:vpn\nescritorio:0d3f1c9e-0000-4000-8000-000000000003:802-11-wireless\n"
 	h.comandos["[ana] gsettings get org.gnome.shell enabled-extensions"] = "['ubuntu-dock@ubuntu.com', 'compativel@exemplo.test']\n"
 	h.comandos["[ana] gsettings get org.gnome.shell disabled-extensions"] = "['ding@rastersoft.com']\n"
 	for _, u := range []string{"http://mirrors.ubuntu.com/mirrors.txt", "https://ifconfig.co/country",
@@ -297,7 +297,7 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 			"[ana] gsettings get org.gnome.shell disabled-extensions": "@as []\n",
 			"rpm -q NetworkManager-openvpn-gnome":                     "NetworkManager-openvpn-gnome-1.12.5-1.fc44.x86_64\n",
 			"getent group kvm":                                        "kvm:x:36:qemu\n",
-			"nmcli -g NAME,TYPE connection show":                      "Wired connection 1:802-3-ethernet\n",
+			"nmcli -g NAME,UUID,TYPE connection show":                 "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\n",
 			"rpm -qa libreoffice*":                                    "libreoffice-core-26.8.1.1-1.fc44.x86_64\nlibreoffice-writer-26.8.1.1-1.fc44.x86_64\n",
 		},
 		http: map[string]string{

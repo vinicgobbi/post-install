@@ -196,17 +196,18 @@ func TestStrvEscapa(t *testing.T) {
 	}
 }
 
-func TestConexoesNM(t *testing.T) {
-	saida := "Wired connection 1:802-3-ethernet\nvpn\\:corp:vpn\nempresa:vpn\n"
-	got := conexoesNM(saida)
-	want := map[string]string{"Wired connection 1": "802-3-ethernet", "vpn:corp": "vpn", "empresa": "vpn"}
-	if len(got) != len(want) {
-		t.Fatalf("conexoesNM = %v", got)
+func TestLerConexoesNM(t *testing.T) {
+	saida := "Wired connection 1:a-1:802-3-ethernet\nvpn\\:corp:b-2:vpn\nempresa:c-3:vpn\nempresa:d-4:vpn\n"
+	got := lerConexoesNM(saida)
+	want := []conexaoNM{{"Wired connection 1", "a-1", "802-3-ethernet"}, {"vpn:corp", "b-2", "vpn"}, {"empresa", "c-3", "vpn"}, {"empresa", "d-4", "vpn"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("lerConexoesNM = %v, esperado %v", got, want)
 	}
-	for k, v := range want {
-		if got[k] != v {
-			t.Errorf("conexoesNM[%q] = %q, esperado %q", k, got[k], v)
-		}
+	if uuids, outro := vpnsComNome(got, "empresa"); !slices.Equal(uuids, []string{"c-3", "d-4"}) || outro != "" {
+		t.Errorf("vpnsComNome = %v, %q", uuids, outro)
+	}
+	if _, outro := vpnsComNome(got, "Wired connection 1"); outro != "802-3-ethernet" {
+		t.Errorf("vpnsComNome não acusou a conexão cabeada homônima: %q", outro)
 	}
 }
 

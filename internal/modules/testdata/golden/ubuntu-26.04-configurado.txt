@@ -229,10 +229,10 @@
 == ovpn (Importar perfis OpenVPN)
 [INFO] Importando perfis OpenVPN para o NetworkManager...
 [AVISO] empresa.ovpn pode ser lido por qualquer usuário (permissão 644) e costuma conter chaves privadas: considere 'chmod 600'.
-[INFO] [dry-run] nmcli connection delete id empresa
 [INFO] [dry-run] nmcli connection import type openvpn file /opt/post-install/OVPN/empresa.ovpn
-[INFO] [dry-run] nmcli connection modify empresa ipv4.dns 10.0.0.1
-[INFO] [dry-run] nmcli connection modify empresa ipv4.dns-search corp.exemplo.test
+[INFO] [dry-run] nmcli connection modify uuid <uuid da importada> ipv4.dns 10.0.0.1
+[INFO] [dry-run] nmcli connection modify uuid <uuid da importada> ipv4.dns-search corp.exemplo.test
+[INFO] [dry-run] nmcli connection delete uuid 0d3f1c9e-0000-4000-8000-000000000002
 [OK] Perfil 'empresa' importado.
 [AVISO] Já existe uma conexão 'escritorio' do tipo 802-11-wireless (não VPN): pulando escritorio.ovpn para não sobrescrevê-la.
 
