@@ -323,7 +323,7 @@ desmarcado sozinho.
 
 | Grupo | ID | O que faz |
 |-------|----|-----------|
-| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede |
+| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede, preferindo os que atendem por HTTPS; o `security.ubuntu.com` fica (as atualizações de segurança saem dele primeiro) e, sem nenhum mirror respondendo, os repositórios ficam como estão |
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt update` + `apt upgrade` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |

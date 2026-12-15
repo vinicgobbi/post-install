@@ -2,15 +2,14 @@
 
 == mirrors (Otimizar mirrors)
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
-[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/
-[INFO] [dry-run] escrever /etc/apt/sources.list (0 bytes)
-[INFO] [dry-run] escrever /etc/apt/sources.list.d/official-package-repositories.list (336 bytes)
+[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/ (nenhum dos testados respondeu por HTTPS; o apt confere a assinatura dos pacotes de qualquer forma)
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/official-package-repositories.list (334 bytes)
   | deb http://packages.linuxmint.com zara main upstream import backport
   |
   | deb http://br.archive.ubuntu.com/ubuntu/ noble main restricted universe multiverse
   | deb http://br.archive.ubuntu.com/ubuntu/ noble-updates main restricted universe multiverse
-  | deb http://br.archive.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse
-[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.
+  | deb http://security.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse
+[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora (as atualizações de segurança seguem no security.ubuntu.com).
 
 == atualizacao (Atualizar sistema)
 [INFO] Atualizando pacotes do sistema...
@@ -278,7 +277,9 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 GET http://mirror.exemplo.ca/ubuntu/dists/noble/Release
+GET https://br.archive.ubuntu.com/ubuntu/dists/noble/Release
 GET https://mirror.exemplo.br/ubuntu/dists/noble/Release
+GET https://mirror.exemplo.ca/ubuntu/dists/noble/Release
 comando: dpkg -s network-manager-openvpn
 comando: dpkg -s packages-microsoft-prod
 comando: getent group libvirt

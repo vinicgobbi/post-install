@@ -2,9 +2,8 @@
 
 == mirrors (Otimizar mirrors)
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
-[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/
-[INFO] [dry-run] escrever /etc/apt/sources.list (0 bytes)
-[INFO] [dry-run] escrever /etc/apt/sources.list.d/official-package-repositories.sources (389 bytes)
+[OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/ (nenhum dos testados respondeu por HTTPS; o apt confere a assinatura dos pacotes de qualquer forma)
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/official-package-repositories.sources (387 bytes)
   | Types: deb
   | URIs: http://packages.linuxmint.com
   | Suites: adrien
@@ -16,10 +15,10 @@
   | Components: main restricted universe multiverse
   |
   | Types: deb
-  | URIs: http://br.archive.ubuntu.com/ubuntu/
+  | URIs: http://security.ubuntu.com/ubuntu/
   | Suites: resolute-security
   | Components: main restricted universe multiverse
-[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.
+[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora (as atualizações de segurança seguem no security.ubuntu.com).
 
 == atualizacao (Atualizar sistema)
 [INFO] Atualizando pacotes do sistema...
@@ -290,7 +289,9 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 GET http://mirror.exemplo.ca/ubuntu/dists/resolute/Release
+GET https://br.archive.ubuntu.com/ubuntu/dists/resolute/Release
 GET https://mirror.exemplo.br/ubuntu/dists/resolute/Release
+GET https://mirror.exemplo.ca/ubuntu/dists/resolute/Release
 comando: dpkg -s network-manager-openvpn
 comando: dpkg -s packages-microsoft-prod
 comando: getent group libvirt

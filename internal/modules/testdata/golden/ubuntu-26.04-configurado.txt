@@ -2,15 +2,7 @@
 
 == mirrors (Otimizar mirrors)
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
-[AVISO] Não foi possível testar a velocidade dos mirrors (sem rede?). Mantendo o redirecionador automático (mirror://) do Ubuntu.
-[INFO] [dry-run] escrever /etc/apt/sources.list (70 bytes)
-  | # Ubuntu sources have moved to /etc/apt/sources.list.d/ubuntu.sources
-[INFO] [dry-run] escrever /etc/apt/sources.list.d/ubuntu.sources (119 bytes)
-  | Types: deb
-  | URIs: mirror://mirrors.ubuntu.com/mirrors.txt
-  | Suites: resolute resolute-updates
-  | Components: main restricted
-[OK] APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora.
+[AVISO] Não foi possível testar a velocidade dos mirrors (sem rede?): mantendo os repositórios atuais.
 
 == atualizacao (Atualizar sistema)
 [INFO] Atualizando pacotes do sistema...
