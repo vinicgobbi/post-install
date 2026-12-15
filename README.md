@@ -456,7 +456,10 @@ Releases anteriores a essa mudança não têm atestado.
 7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
-   interrompe o comando em andamento.
+   interrompe o comando em andamento. Um `SIGTERM`, `SIGINT` ou `SIGHUP`
+   (terminal fechado) cancela do mesmo jeito, sem confirmação: o programa
+   espera o comando atual encerrar e os passos de limpeza (ex.: voltar o
+   plasmashell) antes de sair, para não deixar processos órfãos.
 8. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
    também fica impresso no terminal depois que a TUI fecha).
 
