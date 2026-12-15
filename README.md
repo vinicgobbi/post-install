@@ -964,8 +964,10 @@ Antes de rodar, copie os arquivos `.ovpn` para a pasta `OVPN/` (veja
 
 1. Garante que o plugin OpenVPN do NetworkManager esteja instalado.
 2. Importa cada `OVPN/*.ovpn` como conexão do NetworkManager (reimportando do
-   zero em reexecuções, para não duplicar). Só apaga uma conexão existente com
-   o mesmo nome se ela for do tipo VPN; se houver uma cabeada/Wi-Fi homônima,
+   zero em reexecuções, para não duplicar). A VPN de mesmo nome que já
+   existia só é apagada, pelo UUID, depois de a nova estar importada: se a
+   importação falhar, a antiga fica. Uma conexão existente com o mesmo nome
+   só é substituída se for do tipo VPN; se houver uma cabeada/Wi-Fi homônima,
    o arquivo é pulado com um aviso. Também avisa quando um `.ovpn` (que
    costuma ter chave privada embutida) é legível por qualquer usuário.
 3. Se o arquivo declarar `dhcp-option DNS` e/ou `dhcp-option DOMAIN`
