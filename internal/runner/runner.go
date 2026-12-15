@@ -248,6 +248,47 @@ func (r *Runner) WriteFile(path, content string, perm os.FileMode) error {
 	return os.Chmod(path, perm)
 }
 
+// CopiarArquivo copia, como root, um arquivo que pode estar numa pasta do
+// usuário (um pacote que ele compilou, um papel de parede) para um destino
+// novo. A origem é aberta sem seguir links e precisa ser um arquivo comum:
+// trocá-la por um link (ex.: para o /etc/shadow) não faz o root copiar outra
+// coisa. O destino é criado do zero (O_EXCL), também sem seguir links.
+func (r *Runner) CopiarArquivo(origem, destino string, perm os.FileMode) error {
+	if r.Box != "" {
+		return r.naoNaBox("CopiarArquivo", origem)
+	}
+	if r.DryRun {
+		r.Log.Infof("[dry-run] copiar %s -> %s", origem, destino)
+		return nil
+	}
+	in, err := os.OpenFile(origem, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return fmt.Errorf("abrindo %s: %w", origem, err)
+	}
+	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%s não é um arquivo comum", origem)
+	}
+	out, err := os.OpenFile(destino, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, perm)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		os.Remove(destino)
+		return err
+	}
+	if err := out.Close(); err != nil {
+		os.Remove(destino)
+		return err
+	}
+	return os.Chmod(destino, perm)
+}
+
 func (r *Runner) AppendFile(path, content string) error {
 	if r.Box != "" {
 		if r.DryRun {
