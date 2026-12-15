@@ -579,6 +579,7 @@ O que muda na configuração do usuário vai para
 cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
 cmd/assinar/main.go         # assina o pacote da release (workflow) e gera a chave
 internal/
+  core/                     # tipos compartilhados: Module, Ctx, Escolhas e os grupos
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
@@ -622,7 +623,7 @@ internal/
        Deps:  []string{"mise"}, // opcional
        Run: func(c *Ctx) error {
            c.Log.Infof("Fazendo algo...")
-           if err := c.install("pacote"); err != nil {
+           if err := install(c, "pacote"); err != nil {
                return err
            }
            c.Log.Successf("Pronto.")
@@ -640,7 +641,7 @@ internal/
    Fedora: &Variante{
        Desc: "Descrição no Fedora", // opcional
        Run: func(c *Ctx) error {
-           return c.install("pacote-no-fedora") // dnf no Fedora
+           return install(c, "pacote-no-fedora") // dnf no Fedora
        },
    },
    ```
@@ -657,8 +658,8 @@ internal/
    (Kubuntu, CachyOS e Fedora KDE), o campo `KDE` fica por cima da variante
    da família — necessário nos módulos do grupo "GNOME e aparência" (um
    teste confere). Como vale nas três famílias, o que muda de pacote entre
-   elas fica num `c.fedora()`/`c.arch()` dentro dele, e o que muda no KDE
-   fora do desktop fica na variante da família (com `c.kde()`).
+   elas fica num `ehFedora(c)`/`ehArch(c)` dentro dele, e o que muda no KDE
+   fora do desktop fica na variante da família (com `ehKDE(c)`).
 6. No Silverblue, o módulo precisa do campo `Silverblue` (sem ele, fica
    indisponível). A variante é aplicada **por cima da do Fedora**, então o
    que ela não define vem de lá. Ela tem três campos próprios:
@@ -671,26 +672,26 @@ internal/
    Com `Camadas` ou `PrepararCamadas`, o módulo depende do `camadas`. Um
    módulo sem `Run` (o caminho do Ubuntu), com só a variante do Silverblue,
    existe só no Silverblue (`camadas` e `box_dev`). Dentro de um módulo do
-   host, `c.naBox()` dá o `Ctx` da box e `c.temBox()` diz se ela existe ou
+   host, `naBox(c)` dá o `Ctx` da box e `temBox(c)` diz se ela existe ou
    vai ser criada.
 
-Dentro de `Run`, use os helpers do `Ctx` em vez de `os/exec` direto, para a
+Dentro de `Run`, use os helpers do `Ctx` (o tipo fica em `internal/core`) em vez de `os/exec` direto, para a
 saída ir para a TUI/logs e o `--dry-run` funcionar:
 
 - `c.Run(...)`/`c.RunEnv(...)` — comando que altera o sistema (falha = erro)
 - `c.Try(...)` — comando que altera o sistema, silencioso, devolve `bool`
 - `c.Probe(...)`/`c.Output(...)` — consultas somente-leitura (rodam mesmo no dry-run)
 - `c.AsUser(script)` — shell como o usuário alvo (`su -s /bin/bash - usuario -c`: sempre no bash, mesmo que o shell de login dele seja outro, como o fish)
-- `c.limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
+- `c.Limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
   cancelamento (com prazo de um minuto): para desfazer uma alteração deixada
   pela metade, como voltar o plasmashell
-- `c.install(...)`, `c.garantir(comando, pacote)`, `c.flatpakInstall(...)`
-- `c.install(...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
+- `install(c, ...)`, `garantir(c, comando, pacote)`, `flatpakInstall(c, ...)`
+- `install(c, ...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
   Silverblue) e o `pacman` no CachyOS (os nomes de pacote são os da
   distribuição); no host do Silverblue, só confere se os pacotes vieram das
   camadas;
-  `c.pacoteInstalado(pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
-- `c.instalarAUR(...)` — pacotes do AUR, na ordem dada (as dependências do
+  `pacoteInstalado(c, pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
+- `instalarAUR(c, ...)` — pacotes do AUR, na ordem dada (as dependências do
   AUR antes): o PKGBUILD no commit de `pinsAUR` (`pins.go`), compilado pelo
   `makepkg` como o usuário alvo e instalado com o `pacman -U` (CachyOS)
 - `instalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
