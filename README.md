@@ -527,6 +527,30 @@ houver algo com o mesmo nome, entra o sufixo `-2`, `-3`...), e o dono muda
 pelo arquivo já aberto. Um `--log-dir` que seja um link simbólico só é
 aceito se o link for do root.
 
+## Backups
+
+Antes de substituir ou apagar um arquivo do sistema (as listas de
+repositórios do APT e do DNF, por exemplo), o programa guarda uma cópia do
+conteúdo anterior em `/var/backups/post-install/<data-hora>/`, no mesmo
+caminho a partir da raiz (ex.:
+`/var/backups/post-install/2026-12-15_211040/etc/apt/sources.list.d/ubuntu.sources`).
+O log mostra cada cópia. Os arquivos são gravados de forma atômica (um
+temporário na mesma pasta, renomeado por cima), para uma queda de energia
+ou um disco cheio não deixarem um arquivo pela metade. Sem mudança no
+conteúdo, nada é gravado nem copiado; gravado duas vezes na mesma execução,
+fica a cópia do original.
+
+O que muda na configuração do usuário vai para
+`~/.local/share/post-install/backups/<data-hora>/`:
+
+- o `dconf dump` dos caminhos alterados (ex.: `org_gnome_shell.dconf` para
+  `/org/gnome/shell/`), antes dos favoritos, das pastas do menu, das
+  extensões e dos atalhos. Para voltar:
+  `dconf reset -f /org/gnome/shell/ && dconf load /org/gnome/shell/ < org_gnome_shell.dconf`;
+- os arquivos dos painéis do Plasma (`plasma-org.kde.plasma.desktop-appletsrc`
+  e `plasmashellrc`), antes de trocá-los. Para voltar, copie-os de volta
+  para `~/.config/` com o Plasma fechado.
+
 ## Estrutura do projeto
 
 ```
@@ -651,6 +675,11 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   chave conferida em `/etc/pki/rpm-gpg` (com `rpm --import`) e `.repo` em
   `/etc/yum.repos.d` com `gpgcheck=1`
 - `c.Download(url, destino)`, `c.Temp(nome)`, `c.WriteFile(...)`, `c.AppendFile(...)`
+- `c.WriteFile(...)` grava de forma atômica, com backup do conteúdo anterior;
+  `c.Remove(arquivo)` apaga com backup (veja [Backups](#backups))
+- `backupDconf(caminho)` e `backupArquivoUsuario(arquivo)` — trechos para o
+  script do `c.AsUser` que guardam a configuração do usuário antes de
+  alterá-la
 - `c.Log.Infof/Successf/Warnf(...)` — avisos marcam o módulo como "concluído com avisos"
 - `c.Exists(...)`, `c.LookPath(...)`, `c.ReadFile(...)`, `c.Stat(...)`, `c.FileExists(...)`,
   `c.Glob(...)` — consultas à máquina (no lugar de `os.*`/`exec.LookPath`)
