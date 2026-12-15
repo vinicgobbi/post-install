@@ -27,6 +27,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -626,6 +627,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 			Host:    c.host,
 		},
 		Sys:             &sys,
+		Pacotes:         pacotes.DaFamilia(sys.Familia),
 		OVPNDir:         dirPacote + "/OVPN",
 		ClaudeDir:       dirPacote + "/Claude",
 		GNOMEDir:        dirPacote + "/GNOME",

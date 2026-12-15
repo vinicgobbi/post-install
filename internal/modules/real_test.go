@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -48,8 +49,9 @@ func ctxReal(t *testing.T, f sysinfo.Familia) *Ctx {
 		}
 	}
 	return &Ctx{
-		Runner: &runner.Runner{Ctx: context.Background(), Log: log, User: usuario, WorkDir: work},
-		Sys:    &sysinfo.Info{Familia: f},
+		Runner:  &runner.Runner{Ctx: context.Background(), Log: log, User: usuario, WorkDir: work},
+		Sys:     &sysinfo.Info{Familia: f},
+		Pacotes: pacotes.DaFamilia(f),
 	}
 }
 

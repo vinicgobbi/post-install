@@ -107,8 +107,23 @@ type Ctx struct {
 	// deles).
 	Selecionados []Module
 
+	// Pacotes é o gerenciador de pacotes da distribuição (no Silverblue, o
+	// do host, que só confere; na box, o dnf dela).
+	Pacotes Pacotes
+
 	// host é o Ctx do host, num Ctx que trabalha dentro da box (NaBox).
 	host *Ctx
+}
+
+// Pacotes é o gerenciador de pacotes de uma distribuição. Recebe o Ctx em
+// cada chamada porque o mesmo gerenciador serve ao Ctx do host e a cópias
+// dele (a da limpeza, a de dentro da box).
+type Pacotes interface {
+	// Instalar instala os pacotes pelos nomes da distribuição (ou o caminho
+	// de um .deb/.rpm baixado), com as variáveis de ambiente extras env.
+	Instalar(c *Ctx, env []string, pkgs ...string) error
+	// Instalado diz se o pacote está instalado.
+	Instalado(c *Ctx, pkg string) bool
 }
 
 // prazoLimpeza limita os comandos de c.Limpeza(), que não param com o
@@ -129,14 +144,15 @@ func (c *Ctx) Limpeza() (*Ctx, context.CancelFunc) {
 }
 
 // NaBox devolve uma cópia de c que trabalha dentro da distrobox nome, vista
-// como um sistema da família dada (a da imagem da box). Num Ctx que já está
-// na box, devolve o próprio.
-func (c *Ctx) NaBox(nome string, familia sysinfo.Familia) *Ctx {
+// como um sistema da família dada (a da imagem da box), com o gerenciador de
+// pacotes dela. Num Ctx que já está na box, devolve o próprio.
+func (c *Ctx) NaBox(nome string, familia sysinfo.Familia, pacotes Pacotes) *Ctx {
 	if c.host != nil {
 		return c
 	}
 	cc := *c
 	cc.Runner = c.Runner.NaBox(nome)
+	cc.Pacotes = pacotes
 	if c.Sys != nil {
 		sys := *c.Sys
 		sys.Familia = familia

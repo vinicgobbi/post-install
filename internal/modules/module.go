@@ -229,28 +229,11 @@ func install(c *Ctx, pkgs ...string) error {
 }
 
 func installEnv(c *Ctx, env []string, pkgs ...string) error {
-	if ehAtomico(c) {
-		return conferirCamadas(c, pkgs...)
-	}
-	if ehArch(c) {
-		return c.RunEnv(env, "pacman", append([]string{"-S", "--needed", "--noconfirm"}, pkgs...)...)
-	}
-	if ehFedora(c) {
-		return c.RunEnv(env, "dnf", append([]string{"install", "-y"}, pkgs...)...)
-	}
-	return c.RunEnv(env, "apt", append([]string{"install", "-y"}, pkgs...)...)
+	return c.Pacotes.Instalar(c, env, pkgs...)
 }
 
 // pacoteInstalado consulta o gerenciador de pacotes (dpkg, rpm ou pacman).
-func pacoteInstalado(c *Ctx, pkg string) bool {
-	if ehArch(c) {
-		return c.Probe("pacman", "-Q", pkg)
-	}
-	if ehFedora(c) {
-		return c.Probe("rpm", "-q", pkg)
-	}
-	return c.Probe("dpkg", "-s", pkg)
-}
+func pacoteInstalado(c *Ctx, pkg string) bool { return c.Pacotes.Instalado(c, pkg) }
 
 // sudoersAUR é o sudoers que as versões anteriores criavam durante a
 // instalação do AUR (o pacman sem senha para o usuário, para o paru). Não é

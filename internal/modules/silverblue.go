@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -75,28 +76,6 @@ func aplicarCamadas(c *Ctx) error {
 		return err
 	}
 	c.Log.Successf("Pacotes instalados no host: já valem agora e continuam no próximo boot.")
-	return nil
-}
-
-// conferirCamadas é o install no host do Silverblue: os pacotes já devem ter
-// vindo da imagem ou do módulo camadas, então só confere.
-func conferirCamadas(c *Ctx, pkgs ...string) error {
-	if c.DryRun {
-		c.Log.Infof("[dry-run] conferir no host (da imagem ou das camadas): %s", strings.Join(pkgs, " "))
-		return nil
-	}
-	var faltam []string
-	for _, p := range pkgs {
-		if strings.Contains(p, "/") {
-			return errorf("no Silverblue não dá para instalar %s direto no host", p)
-		}
-		if !pacoteInstalado(c, p) {
-			faltam = append(faltam, p)
-		}
-	}
-	if len(faltam) > 0 {
-		return errorf("faltam no host os pacotes %s: no Silverblue eles entram pelo módulo 'camadas' (rpm-ostree)", strings.Join(faltam, ", "))
-	}
 	return nil
 }
 
@@ -185,7 +164,7 @@ func criarBoxDev(c *Ctx) error {
 
 // naBox devolve o Ctx que trabalha dentro da box de desenvolvimento, como um
 // Fedora (para as variantes do Fedora valerem lá dentro).
-func naBox(c *Ctx) *Ctx { return c.NaBox(nomeBox, sysinfo.Fedora) }
+func naBox(c *Ctx) *Ctx { return c.NaBox(nomeBox, sysinfo.Fedora, pacotes.Dnf{}) }
 
 // temBox diz se a box de desenvolvimento existe ou vai ser criada nesta
 // execução (módulos que configuram o host e, se houver, também a box).

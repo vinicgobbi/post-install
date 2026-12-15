@@ -27,6 +27,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"golang.org/x/term"
 
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/plain"
@@ -307,6 +308,7 @@ func run() int {
 		c := &modules.Ctx{
 			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir},
 			Sys:             sys,
+			Pacotes:         pacotes.DaFamilia(sys.Familia),
 			OVPNDir:         o.ovpnDir,
 			ClaudeDir:       o.claudeDir,
 			Wallpaper:       esc.Wallpaper,
