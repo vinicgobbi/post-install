@@ -4,6 +4,13 @@
 [INFO] [dry-run] baixar https://pkgs.tailscale.com/stable/fedora/repo.gpg -> /tmp/post-install-teste/tailscale.gpg
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/tailscale.gpg /etc/pki/rpm-gpg/tailscale.gpg
 [INFO] [dry-run] escrever /etc/yum.repos.d/tailscale.repo (175 bytes)
+  | [tailscale]
+  | name=Tailscale stable
+  | baseurl=https://pkgs.tailscale.com/stable/fedora/$basearch
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/tailscale.gpg
+  | repo_gpgcheck=1
 [INFO] Instalando no host, numa transação só do rpm-ostree: distrobox, zsh, fuse-libs, tailscale, firewall-config, qemu-kvm, libvirt-daemon-kvm, libvirt-daemon-config-network, yaru-icon-theme, adw-gtk3-theme, make, nautilus-python, xclip...
 [INFO] [dry-run] rpm-ostree install --idempotent --apply-live distrobox zsh fuse-libs tailscale firewall-config qemu-kvm libvirt-daemon-kvm libvirt-daemon-config-network yaru-icon-theme adw-gtk3-theme make nautilus-python xclip
 [OK] Pacotes instalados no host: já valem agora e continuam no próximo boot.
@@ -26,6 +33,12 @@
 [INFO] [dry-run] baixar https://cli.github.com/packages/githubcli-archive-keyring.asc -> /tmp/post-install-teste/githubcli-archive-keyring.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/githubcli-archive-keyring.asc /etc/pki/rpm-gpg/githubcli-archive-keyring.asc
 [INFO] [dry-run] [box dev] escrever /etc/yum.repos.d/gh-cli.repo (168 bytes)
+  | [gh-cli]
+  | name=packages for the GitHub CLI
+  | baseurl=https://cli.github.com/packages/rpm
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/githubcli-archive-keyring.asc
 [INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, btop, FUSE 2)...
 [INFO] [dry-run] [box dev] dnf install -y gh nmap pipx ffmpeg-free btop fuse-libs
 [INFO] Instalando o Gitea CLI (gt)...
@@ -98,6 +111,7 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; mkdir -p "$HOME/.config/autostart"; for desktop in /usr/share/applications/solaar.desktop \; /var/lib/flatpak/exports/share/applications/io.github.pwr_solaar.solaar.desktop; do; if [ -f "$desktop" ]; then; destino="$HOME/.config/autostart/$(basename "$desktop")"; cp "$desktop" "$destino"; sed -i -E '/^Exec=/{/ -w hide$/! s/$/ -w hide/}' "$destino"; break; fi; done'
 [INFO] Configurando regras UDEV para o Solaar (regra do Solaar <solaarTag>)...
 [INFO] [dry-run] escrever /etc/udev/rules.d/42-logitech-unify-permissions.rules (<regraSolaar> bytes)
+  | <regraSolaar>
 [INFO] [dry-run] udevadm control --reload-rules
 [INFO] [dry-run] udevadm trigger --subsystem-match=usb
 [INFO] [dry-run] udevadm trigger --subsystem-match=hidraw
@@ -118,6 +132,8 @@
 [INFO] Configurando o Podman do host...
 [INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
 [INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
+  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
+  | unqualified-search-registries = ["docker.io"]
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; podman system migrate'
 [INFO] Instalando o podman-compose na box dev, usando o Podman do host...
 [INFO] [dry-run] [box dev] dnf install -y podman-compose
@@ -129,6 +145,12 @@
 [INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft.asc -> /tmp/post-install-teste/microsoft.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/microsoft.asc /etc/pki/rpm-gpg/microsoft.asc
 [INFO] [dry-run] [box dev] escrever /etc/yum.repos.d/vscode.repo (154 bytes)
+  | [vscode]
+  | name=Visual Studio Code
+  | baseurl=https://packages.microsoft.com/yumrepos/vscode
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/microsoft.asc
 [INFO] [dry-run] [box dev] dnf install -y code
 [OK] VSCode instalado.
 [INFO] Exportando o VSCode da box dev para o host...
@@ -145,6 +167,12 @@
 [INFO] [dry-run] baixar https://mise.jdx.dev/gpg-key.pub -> /tmp/post-install-teste/mise.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/mise.asc /etc/pki/rpm-gpg/mise.asc
 [INFO] [dry-run] [box dev] escrever /etc/yum.repos.d/mise.repo (111 bytes)
+  | [mise]
+  | name=mise
+  | baseurl=https://mise.jdx.dev/rpm
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/mise.asc
 [INFO] [dry-run] [box dev] dnf install -y mise
 [INFO] [dry-run] [box dev] como ana: 'for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sh=$(basename "$rc" rc | tr -d .); grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Ruby, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"; done'
 [OK] mise instalado e ativado no shell de ana.
@@ -160,13 +188,23 @@
 [INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft-2025.asc -> /tmp/post-install-teste/microsoft-2025.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/microsoft-2025.asc /etc/pki/rpm-gpg/microsoft-2025.asc
 [INFO] [dry-run] [box dev] escrever /etc/yum.repos.d/mssql-release.repo (192 bytes)
+  | [mssql-release]
+  | name=Microsoft Production (RHEL 10)
+  | baseurl=https://packages.microsoft.com/rhel/10/prod/
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/microsoft-2025.asc
+  | repo_gpgcheck=1
 [INFO] [dry-run] [box dev] dnf install -y php php-cli php-devel php-pear php-xml composer
 [INFO] [dry-run] [box dev] ACCEPT_EULA=Y dnf install -y msodbcsql18 mssql-tools18 unixODBC-devel
 [INFO] [dry-run] [box dev] escrever /etc/profile.d/mssql-tools.sh (43 bytes)
+  | export PATH="$PATH:/opt/mssql-tools18/bin"
 [INFO] Compilando e habilitando as extensões sqlsrv/pdo_sqlsrv...
 [INFO] [dry-run] [box dev] pecl install sqlsrv pdo_sqlsrv
 [INFO] [dry-run] [box dev] escrever /etc/php.d/20-sqlsrv.ini (20 bytes)
+  | extension=sqlsrv.so
 [INFO] [dry-run] [box dev] escrever /etc/php.d/30-pdo_sqlsrv.ini (24 bytes)
+  | extension=pdo_sqlsrv.so
 [OK] PHP, Composer, ferramentas e extensões do SQL Server instalados.
 
 == rust (Rust, eza, topgrade e cargo-update)

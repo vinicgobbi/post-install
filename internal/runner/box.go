@@ -101,6 +101,7 @@ func (r *Runner) scriptBox(script string) string {
 func (r *Runner) escreverNaBox(path, content string, perm os.FileMode) error {
 	if r.DryRun {
 		r.Log.Infof("[dry-run] %s", r.descBox(fmt.Sprintf("escrever %s (%d bytes)", path, len(content))))
+		r.registrarGravacao(path, content)
 		return nil
 	}
 	f, err := os.CreateTemp(r.WorkDir, "box-*")

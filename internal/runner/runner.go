@@ -239,6 +239,7 @@ func (r *Runner) WriteFile(path, content string, perm os.FileMode) error {
 	}
 	if r.DryRun {
 		r.Log.Infof("[dry-run] escrever %s (%d bytes)", path, len(content))
+		r.registrarGravacao(path, content)
 		return nil
 	}
 	if err := os.WriteFile(path, []byte(content), perm); err != nil {
