@@ -9,6 +9,7 @@
 package modules
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -16,6 +17,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -216,6 +218,23 @@ type Ctx struct {
 
 	// host é o Ctx do host, num Ctx que trabalha dentro da box (naBox).
 	host *Ctx
+}
+
+// prazoLimpeza limita os comandos de c.limpeza(), que não param com o
+// cancelamento.
+const prazoLimpeza = time.Minute
+
+// limpeza devolve uma cópia de c cujos comandos não são interrompidos pelo
+// cancelamento da execução (Ctrl+C ou sinal), mas têm prazo de prazoLimpeza.
+// É para os passos que desfazem uma alteração deixada pela metade, como
+// voltar o plasmashell. Chame cancel ao terminar.
+func (c *Ctx) limpeza() (*Ctx, context.CancelFunc) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Runner.Ctx), prazoLimpeza)
+	r := *c.Runner
+	r.Ctx = ctx
+	cl := *c
+	cl.Runner = &r
+	return &cl, cancel
 }
 
 // Escolhas é o que o usuário decide antes da execução (na TUI ou no modo

@@ -80,7 +80,7 @@ func aplicarPainelKDE(c *Ctx) error {
 	if err := c.AsUser(scriptPararPlasma); err != nil {
 		// A parada pode ter derrubado o plasmashell no meio do caminho: sem
 		// isto, o usuário fica sem painéis até o próximo login.
-		_ = c.AsUser(scriptIniciarPlasma)
+		_ = iniciarPlasma(c)
 		return err
 	}
 	// Lidos depois de parar o plasmashell, já com o que ele gravou ao sair.
@@ -100,7 +100,7 @@ func aplicarPainelKDE(c *Ctx) error {
 		"cat > " + shQuote(filepath.Join(cfg, arquivoPlasmashell)) + " <<'POST_INSTALL_PAINEL'\n" + views + "POST_INSTALL_PAINEL\n"
 	// Volta o plasmashell mesmo se a gravação falhar.
 	errGravar := c.AsUser(script)
-	if err := c.AsUser(scriptIniciarPlasma); err != nil && errGravar == nil {
+	if err := iniciarPlasma(c); err != nil && errGravar == nil {
 		return err
 	}
 	if errGravar != nil {
@@ -108,6 +108,15 @@ func aplicarPainelKDE(c *Ctx) error {
 	}
 	c.Log.Successf("Painéis do Plasma aplicados (se a sessão não estiver aberta, aparecem no próximo login).")
 	return nil
+}
+
+// iniciarPlasma volta o plasmashell mesmo que a execução tenha sido
+// cancelada: com o contexto cancelado, o comando nem rodaria e o usuário
+// ficaria sem painéis até o próximo login.
+func iniciarPlasma(c *Ctx) error {
+	cl, cancel := c.limpeza()
+	defer cancel()
+	return cl.AsUser(scriptIniciarPlasma)
 }
 
 func lerSeAchar(c *Ctx, path string) (string, error) {

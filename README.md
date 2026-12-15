@@ -634,6 +634,9 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
 - `c.Try(...)` — comando que altera o sistema, silencioso, devolve `bool`
 - `c.Probe(...)`/`c.Output(...)` — consultas somente-leitura (rodam mesmo no dry-run)
 - `c.AsUser(script)` — shell como o usuário alvo (`su -s /bin/bash - usuario -c`: sempre no bash, mesmo que o shell de login dele seja outro, como o fish)
+- `c.limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
+  cancelamento (com prazo de um minuto): para desfazer uma alteração deixada
+  pela metade, como voltar o plasmashell
 - `c.install(...)`, `c.garantir(comando, pacote)`, `c.flatpakInstall(...)`
 - `c.install(...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
   Silverblue) e o `pacman` no CachyOS (os nomes de pacote são os da
