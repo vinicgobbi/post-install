@@ -17,7 +17,29 @@ const (
 	// Applets da Cinnamon Spices (lock keys e KDE Connect), só as pastas deles.
 	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
 	spicesAppletsCommit = "099ad17cffe2891d2c9b81e92055e17311f880a1"
+
+	// PKGBUILDs do AUR (CachyOS), compilados pelo makepkg (veja instalarAUR).
+	aurGoogleChromeRepo          = "https://aur.archlinux.org/google-chrome.git"
+	aurGoogleChromeCommit        = "43e5959787a0282ed0cf9eaba5f4338aca029902"
+	aurVisualStudioCodeBinRepo   = "https://aur.archlinux.org/visual-studio-code-bin.git"
+	aurVisualStudioCodeBinCommit = "8f755ff99b550d48d96b923fa0ab1b67cf5c5796"
+	aurMsodbcsqlRepo             = "https://aur.archlinux.org/msodbcsql.git"
+	aurMsodbcsqlCommit           = "c3dcdb6b8447f922932b9f86d9f4396f95875562"
+	aurMssqlToolsRepo            = "https://aur.archlinux.org/mssql-tools.git"
+	aurMssqlToolsCommit          = "588e1f77a09cbec278bc3be4e9a40a7488fd34a2"
+	aurPhpSqlsrvRepo             = "https://aur.archlinux.org/php-sqlsrv.git"
+	aurPhpSqlsrvCommit           = "9bcc15394f8334a2ccefe0510dc1e40bc6e028e0"
 )
+
+// pinsAUR liga cada pacote do AUR usado ao repositório e ao commit fixado do
+// PKGBUILD dele.
+var pinsAUR = map[string]struct{ repo, commit string }{
+	"google-chrome":          {aurGoogleChromeRepo, aurGoogleChromeCommit},
+	"visual-studio-code-bin": {aurVisualStudioCodeBinRepo, aurVisualStudioCodeBinCommit},
+	"msodbcsql":              {aurMsodbcsqlRepo, aurMsodbcsqlCommit},
+	"mssql-tools":            {aurMssqlToolsRepo, aurMssqlToolsCommit},
+	"php-sqlsrv":             {aurPhpSqlsrvRepo, aurPhpSqlsrvCommit},
+}
 
 // clonarFixado devolve as linhas de shell que clonam repo em dir (expressão
 // de shell, ex.: "$dir/x") e posicionam no commit ref.

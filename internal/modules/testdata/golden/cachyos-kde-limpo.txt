@@ -31,12 +31,13 @@
 
 == chrome (Google Chrome)
 [INFO] Instalando o Google Chrome pelo AUR...
-[INFO] [dry-run] escrever /tmp/post-install-teste/sudoers-aur (41 bytes)
-  | ana ALL=(root) NOPASSWD: /usr/bin/pacman
-[INFO] [dry-run] visudo -cf /tmp/post-install-teste/sudoers-aur
-[INFO] [dry-run] install -m 0440 -o root -g root /tmp/post-install-teste/sudoers-aur /etc/sudoers.d/90-post-install-aur
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; paru -S --needed --noconfirm --skipreview 'google-chrome''
-[INFO] [dry-run] rm -rf /etc/sudoers.d/90-post-install-aur
+[INFO] [dry-run] pacman -S --needed --noconfirm base-devel git
+[INFO] Instalando google-chrome do AUR (PKGBUILD no commit <commit AUR google-chrome>, compilado como ana)...
+[INFO] [dry-run] install -d -m 0700 -o ana /tmp/post-install-teste/aur-google-chrome
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; git clone --quiet 'https://aur.archlinux.org/google-chrome.git' '/tmp/post-install-teste/aur-google-chrome/src'; git -C '/tmp/post-install-teste/aur-google-chrome/src' -c advice.detachedHead=false checkout --quiet '<commit AUR google-chrome>''
+[INFO] [dry-run] instalar as dependências de /tmp/post-install-teste/aur-google-chrome/src/.SRCINFO que faltarem (pacman -S --needed --asdeps)
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; cd '/tmp/post-install-teste/aur-google-chrome/src'; makepkg --noconfirm --nocheck; makepkg --packagelist > '/tmp/post-install-teste/aur-google-chrome/pacotes''
+[INFO] [dry-run] pacman -U --noconfirm <pacotes de /tmp/post-install-teste/aur-google-chrome/pacotes, copiados para /tmp/post-install-teste>
 [OK] Google Chrome instalado.
 
 == bitwarden (Bitwarden)
@@ -105,12 +106,13 @@
 
 == vscode (Visual Studio Code)
 [INFO] Instalando o VSCode pelo AUR...
-[INFO] [dry-run] escrever /tmp/post-install-teste/sudoers-aur (41 bytes)
-  | ana ALL=(root) NOPASSWD: /usr/bin/pacman
-[INFO] [dry-run] visudo -cf /tmp/post-install-teste/sudoers-aur
-[INFO] [dry-run] install -m 0440 -o root -g root /tmp/post-install-teste/sudoers-aur /etc/sudoers.d/90-post-install-aur
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; paru -S --needed --noconfirm --skipreview 'visual-studio-code-bin''
-[INFO] [dry-run] rm -rf /etc/sudoers.d/90-post-install-aur
+[INFO] [dry-run] pacman -S --needed --noconfirm base-devel git
+[INFO] Instalando visual-studio-code-bin do AUR (PKGBUILD no commit <commit AUR visual-studio-code-bin>, compilado como ana)...
+[INFO] [dry-run] install -d -m 0700 -o ana /tmp/post-install-teste/aur-visual-studio-code-bin
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; git clone --quiet 'https://aur.archlinux.org/visual-studio-code-bin.git' '/tmp/post-install-teste/aur-visual-studio-code-bin/src'; git -C '/tmp/post-install-teste/aur-visual-studio-code-bin/src' -c advice.detachedHead=false checkout --quiet '<commit AUR visual-studio-code-bin>''
+[INFO] [dry-run] instalar as dependências de /tmp/post-install-teste/aur-visual-studio-code-bin/src/.SRCINFO que faltarem (pacman -S --needed --asdeps)
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; cd '/tmp/post-install-teste/aur-visual-studio-code-bin/src'; makepkg --noconfirm --nocheck; makepkg --packagelist > '/tmp/post-install-teste/aur-visual-studio-code-bin/pacotes''
+[INFO] [dry-run] pacman -U --noconfirm <pacotes de /tmp/post-install-teste/aur-visual-studio-code-bin/pacotes, copiados para /tmp/post-install-teste>
 [OK] VSCode instalado.
 
 == go (Go)
@@ -132,12 +134,25 @@
 == php_sqlserver (PHP e SQL Server)
 [INFO] Instalando PHP, Composer e as ferramentas do SQL Server...
 [INFO] [dry-run] pacman -S --needed --noconfirm php composer unixodbc
-[INFO] [dry-run] escrever /tmp/post-install-teste/sudoers-aur (41 bytes)
-  | ana ALL=(root) NOPASSWD: /usr/bin/pacman
-[INFO] [dry-run] visudo -cf /tmp/post-install-teste/sudoers-aur
-[INFO] [dry-run] install -m 0440 -o root -g root /tmp/post-install-teste/sudoers-aur /etc/sudoers.d/90-post-install-aur
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; paru -S --needed --noconfirm --skipreview 'msodbcsql' 'mssql-tools' 'php-sqlsrv''
-[INFO] [dry-run] rm -rf /etc/sudoers.d/90-post-install-aur
+[INFO] [dry-run] pacman -S --needed --noconfirm base-devel git
+[INFO] Instalando msodbcsql do AUR (PKGBUILD no commit <commit AUR msodbcsql>, compilado como ana)...
+[INFO] [dry-run] install -d -m 0700 -o ana /tmp/post-install-teste/aur-msodbcsql
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; git clone --quiet 'https://aur.archlinux.org/msodbcsql.git' '/tmp/post-install-teste/aur-msodbcsql/src'; git -C '/tmp/post-install-teste/aur-msodbcsql/src' -c advice.detachedHead=false checkout --quiet '<commit AUR msodbcsql>''
+[INFO] [dry-run] instalar as dependências de /tmp/post-install-teste/aur-msodbcsql/src/.SRCINFO que faltarem (pacman -S --needed --asdeps)
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; cd '/tmp/post-install-teste/aur-msodbcsql/src'; makepkg --noconfirm --nocheck; makepkg --packagelist > '/tmp/post-install-teste/aur-msodbcsql/pacotes''
+[INFO] [dry-run] pacman -U --noconfirm <pacotes de /tmp/post-install-teste/aur-msodbcsql/pacotes, copiados para /tmp/post-install-teste>
+[INFO] Instalando mssql-tools do AUR (PKGBUILD no commit <commit AUR mssql-tools>, compilado como ana)...
+[INFO] [dry-run] install -d -m 0700 -o ana /tmp/post-install-teste/aur-mssql-tools
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; git clone --quiet 'https://aur.archlinux.org/mssql-tools.git' '/tmp/post-install-teste/aur-mssql-tools/src'; git -C '/tmp/post-install-teste/aur-mssql-tools/src' -c advice.detachedHead=false checkout --quiet '<commit AUR mssql-tools>''
+[INFO] [dry-run] instalar as dependências de /tmp/post-install-teste/aur-mssql-tools/src/.SRCINFO que faltarem (pacman -S --needed --asdeps)
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; cd '/tmp/post-install-teste/aur-mssql-tools/src'; makepkg --noconfirm --nocheck; makepkg --packagelist > '/tmp/post-install-teste/aur-mssql-tools/pacotes''
+[INFO] [dry-run] pacman -U --noconfirm <pacotes de /tmp/post-install-teste/aur-mssql-tools/pacotes, copiados para /tmp/post-install-teste>
+[INFO] Instalando php-sqlsrv do AUR (PKGBUILD no commit <commit AUR php-sqlsrv>, compilado como ana)...
+[INFO] [dry-run] install -d -m 0700 -o ana /tmp/post-install-teste/aur-php-sqlsrv
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; git clone --quiet 'https://aur.archlinux.org/php-sqlsrv.git' '/tmp/post-install-teste/aur-php-sqlsrv/src'; git -C '/tmp/post-install-teste/aur-php-sqlsrv/src' -c advice.detachedHead=false checkout --quiet '<commit AUR php-sqlsrv>''
+[INFO] [dry-run] instalar as dependências de /tmp/post-install-teste/aur-php-sqlsrv/src/.SRCINFO que faltarem (pacman -S --needed --asdeps)
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; cd '/tmp/post-install-teste/aur-php-sqlsrv/src'; makepkg --noconfirm --nocheck; makepkg --packagelist > '/tmp/post-install-teste/aur-php-sqlsrv/pacotes''
+[INFO] [dry-run] pacman -U --noconfirm <pacotes de /tmp/post-install-teste/aur-php-sqlsrv/pacotes, copiados para /tmp/post-install-teste>
 [INFO] [dry-run] escrever /etc/profile.d/mssql-tools.sh (109 bytes)
   | for d in /opt/mssql-tools18/bin /opt/mssql-tools/bin; do
   |     [ -d "$d" ] && PATH="$PATH:$d"

@@ -556,6 +556,12 @@ func cenarios(t *testing.T) []cenario {
 // (commits e versões fixados, atualizados pelo workflow pins.yml) por nomes
 // fixos, para esses PRs não exigirem regravar os golden.
 func normalizar(s string) string {
+	var aur []string
+	for pkg, pin := range pinsAUR {
+		// O commit inteiro (no git checkout) antes do curto (na mensagem).
+		aur = append(aur, pin.commit, "<commit AUR "+pkg+">", pin.commit[:7], "<commit AUR "+pkg+">")
+	}
+	s = strings.NewReplacer(aur...).Replace(s)
 	return strings.NewReplacer(
 		dotfilesCommit, "<dotfilesCommit>",
 		vscodeNautilusCommit, "<vscodeNautilusCommit>",

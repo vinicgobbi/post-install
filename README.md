@@ -227,19 +227,27 @@ Cinnamon, com os mesmos IDs:
 
 O CachyOS é da família Arch: os módulos usam o `pacman` (`-S --needed
 --noconfirm`) e os repositórios oficiais (do Arch e do CachyOS). O que só
-existe no **AUR** é instalado com o `paru`, que o CachyOS traz, **como o
-usuário alvo** (o `makepkg` não roda como root): Google Chrome
-(`google-chrome`), o VSCode da Microsoft (`visual-studio-code-bin`) e, no
-`php_sqlserver`, o `msodbcsql`, o `mssql-tools` e o `php-sqlsrv`. O `paru`
-chama o `sudo pacman` no fim, então, só durante cada instalação do AUR, um
-arquivo em `/etc/sudoers.d/90-post-install-aur` libera **só o
-`/usr/bin/pacman`** sem senha para esse usuário: a regra é validada com
-`visudo -cf` antes de entrar no lugar e removida no fim, mesmo se a
-instalação falhar. Se a execução morrer no meio (terminal fechado, SIGKILL,
-queda de energia), o arquivo é removido no início da execução seguinte, em
-qualquer distribuição. O `--skipreview` pula a revisão interativa dos
-PKGBUILDs — os pacotes do AUR não têm a mesma revisão dos repositórios
-oficiais.
+existe no **AUR** — o Google Chrome (`google-chrome`), o VSCode da Microsoft
+(`visual-studio-code-bin`) e, no `php_sqlserver`, o `msodbcsql`, o
+`mssql-tools` e o `php-sqlsrv` — é compilado pelo `makepkg`, sem dar ao
+usuário nenhum poder de root:
+
+1. o PKGBUILD é clonado **como o usuário alvo**, no commit fixado em
+   [`pins.go`](internal/modules/pins.go). Quando o PKGBUILD muda, o workflow
+   `pins.yml` abre um PR com o link do diff no AUR: esse PR é a revisão do
+   PKGBUILD, que roda nas instalações;
+2. as dependências do `.SRCINFO` que faltarem entram como root, dos
+   repositórios oficiais (`pacman -S --needed --asdeps`);
+3. o `makepkg` compila como o usuário (ele não roda como root), numa pasta
+   que só ele acessa;
+4. o pacote gerado é copiado para o diretório de trabalho do root (sem
+   seguir links) e instalado de lá com o `pacman -U`.
+
+Se o pacote já estiver instalado na versão do commit fixado, nada é
+compilado. As versões anteriores liberavam o `pacman` sem senha num
+`/etc/sudoers.d/90-post-install-aur` durante o `paru`; se uma execução
+delas morreu no meio, o arquivo é removido no início da execução seguinte,
+em qualquer distribuição.
 
 O padrão do CachyOS é o fish; o módulo `shell` troca para o Zsh como nas
 outras distribuições, e os scripts como o usuário rodam sempre no bash (veja
@@ -629,8 +637,9 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   distribuição); no host do Silverblue, só confere se os pacotes vieram das
   camadas;
   `c.pacoteInstalado(pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
-- `c.instalarAUR(...)` — pacotes do AUR pelo `paru`, como o usuário alvo,
-  com o `pacman` liberado no sudoers só durante a instalação (CachyOS)
+- `c.instalarAUR(...)` — pacotes do AUR, na ordem dada (as dependências do
+  AUR antes): o PKGBUILD no commit de `pinsAUR` (`pins.go`), compilado pelo
+  `makepkg` como o usuário alvo e instalado com o `pacman -U` (CachyOS)
 - `instalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
 - `instalarChaveRPM(c, url, nome, fingerprints...)` e `repoRPM(c, nome, título, baseurl, chave)` —
   chave conferida em `/etc/pki/rpm-gpg` (com `rpm --import`) e `.repo` em
@@ -984,7 +993,7 @@ Tudo o que é fixado tem quem avise quando sai versão nova — com um PR na
 - **Actions e módulos Go** — o Dependabot (`.github/dependabot.yml`), toda
   semana. As actions ficam fixadas pelo SHA do commit, com a tag num
   comentário.
-- **Commits dos repositórios pessoais, Now Pill e regra UDEV do Solaar** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
+- **Commits dos repositórios pessoais, PKGBUILDs do AUR, Now Pill e regra UDEV do Solaar** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
   em Actions → Pins → Run workflow). Ele roda `scripts/atualizar-pins.sh`,
   que confere o último commit/tag de cada um, atualiza o pin e abre o PR `fix: atualiza versões fixadas` com links de
   comparação para revisar o que mudou. Se a regra do Solaar mudar, o PR
@@ -1004,7 +1013,8 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   GitHub CLI, Mozilla, Google e Tailscale são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
 - **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
-  vscode_nautilus e nautilus-copypath, e o dos applets da Cinnamon Spices)
+  vscode_nautilus e nautilus-copypath, o dos applets da Cinnamon Spices e
+  os PKGBUILDs do AUR)
   ficam fixados num commit (constantes em `internal/modules/pins.go`); a regra UDEV do Solaar vem embutida no
   binário (`internal/modules/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub

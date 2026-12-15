@@ -57,30 +57,90 @@ func TestPacotesPorFamilia(t *testing.T) {
 	}
 }
 
-// O AUR passa pelo paru como o usuário, com o pacman liberado no sudoers só
-// durante a instalação: a regra é validada antes de entrar no lugar e
-// removida no fim.
+// O AUR não dá poder de root ao usuário: o PKGBUILD é clonado no commit
+// fixado e compilado como ele, e só o pacman (dependências e o pacote
+// gerado) roda como root. Nenhum sudoers é criado.
 func TestInstalarAUR(t *testing.T) {
-	h := &hostFalso{binarios: map[string]bool{"paru": true}, semResposta: map[string]bool{}}
-	c, linhas := ctxDryRun(t, sysinfo.Arch, h)
+	c, linhas := ctxDryRun(t, sysinfo.Arch, nil)
 	if err := c.instalarAUR("google-chrome", "visual-studio-code-bin"); err != nil {
 		t.Fatal(err)
 	}
 	esperado := []string{
-		"escrever /tmp/teste/sudoers-aur",
-		"visudo -cf /tmp/teste/sudoers-aur",
-		"install -m 0440 -o root -g root /tmp/teste/sudoers-aur " + sudoersAUR,
-		"paru -S --needed --noconfirm --skipreview 'google-chrome' 'visual-studio-code-bin'",
-		"rm -rf " + sudoersAUR,
+		"pacman -S --needed --noconfirm base-devel git",
+		"install -d -m 0700 -o ana /tmp/teste/aur-google-chrome",
+		"git clone --quiet 'https://aur.archlinux.org/google-chrome.git' '/tmp/teste/aur-google-chrome/src'; git -C '/tmp/teste/aur-google-chrome/src' -c advice.detachedHead=false checkout --quiet '" + aurGoogleChromeCommit + "'",
+		"dependências de /tmp/teste/aur-google-chrome/src/.SRCINFO",
+		"makepkg --noconfirm --nocheck",
+		"pacman -U --noconfirm",
+		"git clone --quiet 'https://aur.archlinux.org/visual-studio-code-bin.git'",
+		"pacman -U --noconfirm",
 	}
 	i := 0
 	for _, l := range *linhas {
 		if i < len(esperado) && strings.Contains(l, esperado[i]) {
 			i++
 		}
+		if strings.Contains(l, "sudoers") || strings.Contains(l, "paru") || strings.Contains(l, "sudo ") {
+			t.Errorf("o AUR não deveria mexer no sudoers nem usar o paru/sudo: %s", l)
+		}
 	}
 	if i != len(esperado) {
 		t.Errorf("faltou %q (na ordem) em:\n%s", esperado[i], strings.Join(*linhas, "\n"))
+	}
+
+	// Pacote sem commit fixado em pins.go: recusa em vez de pegar a branch.
+	if err := c.instalarAUR("pacote-sem-pin"); err == nil {
+		t.Error("instalou um pacote do AUR sem commit fixado")
+	}
+}
+
+func TestDepsSRCINFO(t *testing.T) {
+	srcinfo := `pkgbase = php-sqlsrv
+	pkgver = 5.13.0
+	arch = x86_64
+	makedepends = php>=8.1
+	depends = php
+	depends = msodbcsql
+	depends_x86_64 = libfoo.so=1-64
+	depends_aarch64 = so-no-arm
+	checkdepends = phpunit
+
+pkgname = php-sqlsrv
+	depends = unixodbc
+`
+	got, err := depsSRCINFO(srcinfo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"php", "msodbcsql", "libfoo.so", "unixodbc"}
+	if !slices.Equal(got, want) {
+		t.Errorf("depsSRCINFO = %v, quer %v", got, want)
+	}
+	// Um nome que viraria opção do pacman é recusado.
+	if _, err := depsSRCINFO("\tdepends = --overwrite=*\n"); err == nil {
+		t.Error("aceitou uma dependência que começa com -")
+	}
+}
+
+func TestVersaoSRCINFO(t *testing.T) {
+	for srcinfo, want := range map[string]string{
+		"pkgbase = x\n\tpkgver = 1.2\n\tpkgrel = 3\n":              "1.2-3",
+		"pkgbase = x\n\tpkgver = 1.2\n\tpkgrel = 3\n\tepoch = 2\n": "2:1.2-3",
+		"pkgbase = x\n\tpkgver = 1.2\n\tpkgrel = 3\n\tepoch = 0\n": "1.2-3",
+	} {
+		if got := versaoSRCINFO(srcinfo); got != want {
+			t.Errorf("versaoSRCINFO(%q) = %q, quer %q", srcinfo, got, want)
+		}
+	}
+}
+
+// Todo pacote do AUR que os módulos instalam tem commit fixado.
+func TestPinsAUR(t *testing.T) {
+	for _, pkg := range []string{"google-chrome", "visual-studio-code-bin", "msodbcsql", "mssql-tools", "php-sqlsrv"} {
+		pin, ok := pinsAUR[pkg]
+		if !ok || len(pin.commit) != 40 || pin.repo != "https://aur.archlinux.org/"+pkg+".git" {
+			t.Errorf("%s: pin %+v", pkg, pin)
+		}
 	}
 }
 
