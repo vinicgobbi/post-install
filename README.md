@@ -727,7 +727,13 @@ golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
   tirada de `versoes.go` pelo codinome); vazio no Fedora
 - `MSRepoVersion` — a versão nas URLs do repositório da Microsoft
   (msodbcsql/mssql-tools), tirada de `versoes.go`: no Ubuntu, a da própria LTS
-  (ou a da última da lista, nas mais novas); no Fedora, a do RHEL
+  (ou a da última da lista, nas mais novas); no Fedora, a do RHEL. No
+  Ubuntu, o repositório é configurado como o `packages-microsoft-prod.deb`
+  faz (`/etc/apt/sources.list.d/microsoft-prod.list`), mas sem instalar o
+  `.deb`: a chave é baixada e conferida pelo fingerprint (a de 2025 a partir
+  do 26.04)
+- `MSRepoCodename` — o codinome de `MSRepoVersion`, a suíte do repositório
+  da Microsoft; vazio no Fedora
 - `NaoTestada` — versão mais nova que todas as de `versoes.go` (pede
   confirmação)
 - `Arch` — `dpkg --print-architecture`

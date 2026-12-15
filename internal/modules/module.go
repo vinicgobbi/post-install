@@ -607,9 +607,10 @@ const (
 	fprTailscale    = "2596A99EAAB33821893C0A79458CA832957F5868"
 	// Google Linux Packages Signing Authority (Chrome).
 	fprGoogle = "EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796"
-	// Chave de 2025 da Microsoft, que assina os repositórios do RHEL 10
-	// (packages.microsoft.com/keys/microsoft-2025.asc; o fingerprint também
-	// está em learn.microsoft.com/linux/packages).
+	// Chave de 2025 da Microsoft, que assina os repositórios do RHEL 10 e do
+	// Ubuntu 26.04 (packages.microsoft.com/keys/microsoft-2025.asc; o
+	// fingerprint também está em learn.microsoft.com/linux/packages e é o da
+	// chave no packages-microsoft-prod.deb do 26.04).
 	fprMicrosoft2025 = "AA86F75E427A19DD33346403EE4D7792F748182B"
 	// mise releases <release@mise.jdx.dev> (mise.jdx.dev/gpg-key.pub, o
 	// mesmo fingerprint publicado no keys.openpgp.org).

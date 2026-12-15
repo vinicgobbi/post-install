@@ -380,12 +380,8 @@ var phpSQLServer = Module{
 	Desc:  "PHP, Composer, as ferramentas do SQL Server (msodbcsql18 e mssql-tools18, pelo repositório da Microsoft) e as extensões sqlsrv/pdo_sqlsrv via PECL",
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando PHP, Composer e as ferramentas do SQL Server...")
-		deb := c.Temp("packages-microsoft-prod.deb")
 		err := step(
-			func() error {
-				return c.Download("https://packages.microsoft.com/config/ubuntu/"+c.Sys.MSRepoVersion+"/packages-microsoft-prod.deb", deb)
-			},
-			func() error { return c.Run("dpkg", "-i", deb) },
+			func() error { return repoMicrosoftUbuntu(c) },
 			func() error { return c.Run("apt", "update") },
 			func() error { return c.install("php", "composer", "php-dev", "php-xml", "php-pear") },
 			func() error {
@@ -432,6 +428,41 @@ var phpSQLServer = Module{
 		Run:  instalarPHPSQLServerFedora,
 	},
 	Silverblue: &Variante{Box: true},
+}
+
+// Repositório "prod" da Microsoft no Ubuntu, como o packages-microsoft-prod.deb
+// o configura (mesmo arquivo e mesma linha), mas com a chave conferida.
+const (
+	microsoftProdList  = "/etc/apt/sources.list.d/microsoft-prod.list"
+	microsoftProdChave = "/etc/apt/keyrings/microsoft-prod.asc"
+)
+
+// repoMicrosoftUbuntu configura o repositório "prod" da Microsoft. Antes, o
+// packages-microsoft-prod.deb era baixado e instalado com dpkg -i sem
+// nenhuma verificação: quem adulterasse o download ganhava root e um
+// repositório confiável. Agora a chave é conferida pelo fingerprint, como
+// nos outros repositórios. A chave é a mesma do .deb de cada versão: a de
+// 2025 a partir do Ubuntu 26.04 (as versões são "AA.MM", a comparação como
+// texto basta). Se o packages-microsoft-prod já estiver instalado (de uma
+// execução anterior ou feito à mão), fica como está: removê-lo levaria
+// junto, no 22.04, a chave em /etc/apt/trusted.gpg.d de que outros
+// repositórios da Microsoft configurados à mão podem depender.
+func repoMicrosoftUbuntu(c *Ctx) error {
+	if c.pacoteInstalado("packages-microsoft-prod") {
+		c.Log.Infof("Repositório da Microsoft já configurado pelo packages-microsoft-prod: mantendo.")
+		return nil
+	}
+	url, fpr := "https://packages.microsoft.com/keys/microsoft.asc", fprMicrosoft
+	if c.Sys.MSRepoVersion >= "26.04" {
+		url, fpr = "https://packages.microsoft.com/keys/microsoft-2025.asc", fprMicrosoft2025
+	}
+	return step(
+		func() error { return instalarChaveAPT(c, url, microsoftProdChave, fpr) },
+		func() error {
+			return c.WriteFile(microsoftProdList, "deb [arch=amd64,arm64,armhf signed-by="+microsoftProdChave+"] https://packages.microsoft.com/ubuntu/"+
+				c.Sys.MSRepoVersion+"/prod "+c.Sys.MSRepoCodename+" main\n", 0o644)
+		},
+	)
 }
 
 // instalarPHPSQLServerFedora: a Microsoft não publica o msodbcsql18 e o

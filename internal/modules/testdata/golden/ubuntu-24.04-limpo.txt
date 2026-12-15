@@ -166,8 +166,10 @@
 
 == php_sqlserver (PHP e SQL Server)
 [INFO] Instalando PHP, Composer e as ferramentas do SQL Server...
-[INFO] [dry-run] baixar https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb -> /tmp/post-install-teste/packages-microsoft-prod.deb
-[INFO] [dry-run] dpkg -i /tmp/post-install-teste/packages-microsoft-prod.deb
+[INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft.asc -> /tmp/post-install-teste/microsoft-prod.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/microsoft-prod.asc /etc/apt/keyrings/microsoft-prod.asc
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/microsoft-prod.list (136 bytes)
+  | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/microsoft-prod.asc] https://packages.microsoft.com/ubuntu/24.04/prod noble main
 [INFO] [dry-run] apt update
 [INFO] [dry-run] apt install -y php composer php-dev php-xml php-pear
 [INFO] [dry-run] ACCEPT_EULA=Y apt install -y msodbcsql18 mssql-tools18 unixodbc-dev
@@ -339,6 +341,7 @@
 GET http://mirror.exemplo.ca/ubuntu/dists/noble/Release
 GET https://mirror.exemplo.br/ubuntu/dists/noble/Release
 comando: dpkg -s network-manager-openvpn
+comando: dpkg -s packages-microsoft-prod
 comando: getent group libvirt
 comando: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;
 comando: test -e /usr/local/bin/tea

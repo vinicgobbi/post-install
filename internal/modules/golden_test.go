@@ -131,9 +131,9 @@ const (
 )
 
 var ubuntus = map[string]sysinfo.Info{
-	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", Arch: "amd64"},
-	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", Arch: "amd64"},
-	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", Arch: "amd64"},
+	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64"},
+	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64"},
+	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64"},
 }
 
 var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
@@ -335,7 +335,7 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 // repositórios do Mint e da base Ubuntu num arquivo só, de uma linha.
 func mintLimpo(t *testing.T) cenario {
 	c := mintBase(t, "24.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, PrettyName: "Linux Mint 22.2", VersionID: "22.2",
-		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", Arch: "amd64", Desktop: sysinfo.Cinnamon})
+		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64", Desktop: sysinfo.Cinnamon})
 	c.nome = "mint-22-limpo"
 	h := c.host
 	h.arquivos["etc/apt/sources.list.d/official-package-repositories.list"] = arq(
@@ -354,7 +354,7 @@ func mintLimpo(t *testing.T) cenario {
 // os repositórios oficiais estão no formato deb822 do mintsources.
 func mint27Limpo(t *testing.T) cenario {
 	c := mintBase(t, "26.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, PrettyName: "Linux Mint 27", VersionID: "27",
-		Codename: "resolute", UbuntuVersion: "26.04", MSRepoVersion: "26.04", Arch: "amd64", Desktop: sysinfo.Cinnamon})
+		Codename: "resolute", UbuntuVersion: "26.04", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64", Desktop: sysinfo.Cinnamon})
 	c.nome = "mint-27-limpo"
 	h := c.host
 	delete(h.arquivos, "usr/share/applications/org.gnome.Ptyxis.desktop")
@@ -413,7 +413,7 @@ func zorinLimpo(t *testing.T) cenario {
 	c := ubuntuLimpo(t, "24.04")
 	c.nome = "zorin-18-limpo"
 	c.sys = sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDZorin, PrettyName: "Zorin OS 18", VersionID: "18",
-		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", Arch: "amd64", Desktop: sysinfo.GNOME}
+		Codename: "noble", UbuntuVersion: "24.04", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64", Desktop: sysinfo.GNOME}
 	h := c.host
 	delete(h.arquivos, "usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com/metadata.json")
 	h.arquivos["usr/share/gnome-shell/extensions/zorin-taskbar@zorinos.com/metadata.json"] = arq("{}")
