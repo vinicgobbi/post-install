@@ -499,7 +499,12 @@ Ao iniciar, o post-install consulta a última release no GitHub (com prazo de
 - **`--dry-run`, `--yes` ou sem terminal** — só avisa, sem atualizar.
 
 Atualizar baixa o `.tar.gz` da release, confere o SHA-256 (pelo `.sha256`
-publicado e pelo digest que o GitHub calcula) e substitui o binário. Quando
+publicado e pelo digest que o GitHub calcula) e a assinatura ed25519 do
+`.sig` (feita pelo workflow de release, conferida pela chave pública
+embutida no binário, cobrindo a tag e o SHA-256) e substitui o binário. O
+SHA-256 sozinho vem da mesma origem que o pacote; a assinatura é o que
+impede quem conseguir trocar os arquivos da release de fazer a atualização
+aceitar outro pacote. Quando
 ele roda de dentro do pacote da release (com `GNOME/` ao lado), atualiza
 também `GNOME/`, `Wallpapers/`, `README.md`, `OVPN/README.md` e
 `Claude/README.md` — os seus `.ovpn`, a sua configuração do Claude e os
@@ -509,6 +514,23 @@ final, o programa mostra o comando para executar de novo (com as mesmas
 opções) e sai.
 
 Builds locais (`go build`, versão `dev`) não verificam atualização.
+
+### Chave de assinatura
+
+A chave é gerada uma vez, fora do repositório:
+
+```sh
+go run ./cmd/assinar -gerar ~/post-install-chave   # grava a privada (0600) e mostra a pública
+gh secret set POST_INSTALL_CHAVE_ASSINATURA < ~/post-install-chave
+rm ~/post-install-chave
+```
+
+A pública vai em `chavePublica` (`internal/update/assinatura.go`). A
+privada fica só no secret: o passo *Assinar o pacote* do `release.yml`
+falha sem ele, para nenhuma release sair sem assinatura. Para trocar a
+chave, gere outra, atualize o secret e a `chavePublica` no mesmo PR: as
+versões antigas, com a chave antiga, deixam de aceitar a atualização
+automática e precisam baixar a release à mão uma vez.
 
 ## Log em arquivo
 
@@ -555,6 +577,7 @@ O que muda na configuração do usuário vai para
 
 ```
 cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
+cmd/assinar/main.go         # assina o pacote da release (workflow) e gera a chave
 internal/
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
