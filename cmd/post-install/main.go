@@ -27,9 +27,13 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"golang.org/x/term"
 
+	"github.com/vinicgobbi/post-install/internal/comum/papelparede"
+	"github.com/vinicgobbi/post-install/internal/comum/sistema"
+	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
-	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/plain"
+	"github.com/vinicgobbi/post-install/internal/plataforma"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -204,9 +208,11 @@ func run() int {
 	if o.list {
 		// Os módulos da distribuição atual; fora de um sistema suportado,
 		// todos (os do Ubuntu).
-		all := modules.All()
+		all := plataforma.Todos()
 		if sys, err := sysinfo.Detect(); err == nil {
-			all = modules.Disponiveis(sys)
+			if ms, err := plataforma.Modulos(sys); err == nil {
+				all = ms
+			}
 		}
 		for i, m := range all {
 			if i == 0 || m.Grupo != all[i-1].Grupo {
@@ -239,7 +245,11 @@ func run() int {
 		return fail("%v", err)
 	}
 
-	all := modules.Disponiveis(sys)
+	distro, err := plataforma.Para(sys)
+	if err != nil {
+		return fail("%v", err)
+	}
+	all := distro.Modulos(sys.Desktop)
 	sel, avisos, err := initialSelection(all, o.modules, o.skip)
 	if err != nil {
 		return fail("%v", err)
@@ -268,7 +278,7 @@ func run() int {
 	// Legível por todos: o apt instala os .deb baixados aqui como o usuário _apt.
 	os.Chmod(workDir, 0o755)
 
-	p := preparo{walls: modules.ListWallpapers(o.wallDir)}
+	p := preparo{walls: papelparede.Listar(o.wallDir)}
 	if !o.noUpdate {
 		p.upd = verificarAtualizacao(out)
 	}
@@ -286,10 +296,10 @@ func run() int {
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
 	if !p.extChosen && isSelected(all, sel, "extensoes_gnome") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
-		p.shell, p.incompat = modules.VerificarExtensoes(o.gnomeDir)
+		p.shell, p.incompat = gnome.VerificarExtensoes(o.gnomeDir)
 	}
 
-	start := func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) []engine.Result {
+	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
 		log.SetSink(func(e runlog.Entry) { emit(e) })
 		log.Infof("Sistema detectado: %s", sys.Summary())
 		if sys.NaoTestada {
@@ -304,9 +314,11 @@ func run() int {
 				}
 			}
 		}
-		c := &modules.Ctx{
+		c := &core.Ctx{
 			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir},
 			Sys:             sys,
+			Pacotes:         distro.Pacotes,
+			PrepararGrupo:   distro.PrepararGrupo,
 			OVPNDir:         o.ovpnDir,
 			ClaudeDir:       o.claudeDir,
 			Wallpaper:       esc.Wallpaper,
@@ -314,7 +326,7 @@ func run() int {
 			ForcarExtensoes: esc.ForcarExtensoes,
 			Selecionados:    mods,
 		}
-		if err := modules.LimparSobras(c); err != nil {
+		if err := sistema.LimparSobras(c); err != nil {
 			log.Warnf("%v", err)
 		}
 		return engine.Run(ctx, mods, c, engine.Options{FailFast: o.failFast}, emit)
@@ -330,18 +342,18 @@ func run() int {
 // preparo reúne o que é levantado antes da interface e as escolhas que já
 // vieram por flag.
 type preparo struct {
-	esc        modules.Escolhas
+	esc        core.Escolhas
 	walls      []string
 	wallChosen bool
 	shell      string
-	incompat   []modules.ExtInfo
+	incompat   []gnome.ExtInfo
 	extChosen  bool
 	upd        *update.Release // versão nova disponível (nil = nenhuma)
 }
 
-type startFunc func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) []engine.Result
+type startFunc func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result
 
-func runTUI(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p preparo, log *runlog.Logger, start startFunc) int {
+func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p preparo, log *runlog.Logger, start startFunc) int {
 	cfg := tui.Config{
 		Sys:              sys,
 		Version:          version,
@@ -376,7 +388,7 @@ func runTUI(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p pr
 	var g guarda
 	var resultados []engine.Result
 	var fim engine.FinishedEvent
-	cfg.Start = func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) {
+	cfg.Start = func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) {
 		g.rodar(func() {
 			resultados = start(ctx, esc, mods, func(ev any) {
 				if f, ok := ev.(engine.FinishedEvent); ok {
@@ -473,7 +485,7 @@ func (g *guarda) encerrar(cancelar func()) bool {
 	return true
 }
 
-func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p preparo, out *plain.Printer, start startFunc) int {
+func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p preparo, out *plain.Printer, start startFunc) int {
 	stdinTTY := term.IsTerminal(int(os.Stdin.Fd()))
 	out.Info("Sistema detectado: %s", sys.Summary())
 	for _, w := range sys.Warnings {
@@ -526,7 +538,7 @@ func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p 
 		out.Warn("%s", msg)
 	}
 
-	var mods []modules.Module
+	var mods []core.Module
 	for i, m := range all {
 		if sel[i] {
 			mods = append(mods, m)
@@ -627,13 +639,13 @@ func exitCode(results []engine.Result) int {
 // initialSelection marca todos os módulos disponíveis (ou só os de
 // --modules) e desmarca os de --skip. Um ID que existe, mas não nesta
 // distribuição, só gera aviso; um que não existe em lugar nenhum é erro.
-func initialSelection(all []modules.Module, only, skip string) (sel []bool, avisos []string, err error) {
+func initialSelection(all []core.Module, only, skip string) (sel []bool, avisos []string, err error) {
 	ids := make([]string, len(all))
 	for i, m := range all {
 		ids[i] = m.ID
 	}
 	var conhecidos []string
-	for _, m := range modules.All() {
+	for _, m := range plataforma.Todos() {
 		conhecidos = append(conhecidos, m.ID)
 	}
 	parse := func(s string) ([]string, error) {
@@ -749,7 +761,7 @@ func splitList(s string) []string {
 	return out
 }
 
-func isSelected(all []modules.Module, sel []bool, id string) bool {
+func isSelected(all []core.Module, sel []bool, id string) bool {
 	for i, m := range all {
 		if m.ID == id {
 			return sel[i]

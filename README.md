@@ -233,7 +233,7 @@ existe no **AUR** — o Google Chrome (`google-chrome`), o VSCode da Microsoft
 usuário nenhum poder de root:
 
 1. o PKGBUILD é clonado **como o usuário alvo**, no commit fixado em
-   [`pins.go`](internal/modules/pins.go). Quando o PKGBUILD muda, o workflow
+   [`pins.go`](internal/pins/pins.go). Quando o PKGBUILD muda, o workflow
    `pins.yml` abre um PR com o link do diff no AUR: esse PR é a revisão do
    PKGBUILD, que roda nas instalações;
 2. as dependências do `.SRCINFO` que faltarem entram como root, dos
@@ -325,7 +325,7 @@ desmarcado sozinho.
 |-------|----|-----------|
 | Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede, preferindo os que atendem por HTTPS; o `security.ubuntu.com` fica (as atualizações de segurança saem dele primeiro) e, sem nenhum mirror respondendo, os repositórios ficam como estão |
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
-| | `atualizacao` | `apt update` + `apt upgrade` |
+| | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
 | | `shell` | Zsh como shell padrão e os dotfiles (Oh My Zsh, plugins, tema, fontes) |
@@ -358,12 +358,19 @@ desmarcado sozinho.
 | | `atalhos_gnome` | atalhos de `GNOME/atalhos.dconf` |
 | | `nautilus` | "Abrir com o VSCode", "Copiar caminho" e a pasta Projetos |
 | | `apps_gnome` | favoritos e pastas do menu de apps |
-| Finalização | `limpeza` | `apt autoremove` + `apt clean` |
+| Finalização | `limpeza` | `apt-get autoremove` + `apt-get clean` |
 
 O `shell` roda antes do `mise` porque o instalador do Oh My Zsh troca o
 `~/.zshrc`, e o `mise` acrescenta a ativação nele. Desmarcado o `shell`, ele
 escreve só nos arquivos que existirem (`.zshrc`/`.bashrc`). `node`, `rust` e
 `ruby` dependem do `mise` e o marcam junto.
+
+No Ubuntu e derivados, todo `apt-get` espera até 10 minutos pelo lock do
+dpkg, em vez de falhar logo depois da instalação do sistema, quando a
+atualização automática costuma estar rodando. O `apt-get update` faz o
+mesmo com o lock das listas: tenta de novo enquanto outro programa o
+segura. Numa atualização, o arquivo de configuração que você alterou é
+mantido sem pergunta (`--force-confold`).
 
 ## mise (Node, pnpm, Rust, Ruby)
 
@@ -579,29 +586,40 @@ O que muda na configuração do usuário vai para
 cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
 cmd/assinar/main.go         # assina o pacote da release (workflow) e gera a chave
 internal/
+  core/                     # tipos compartilhados: Module, Ctx, Distro, Escolhas e os grupos
+  comum/                    # peças sem distribuição: quem chama escolhe qual usar
+    pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
+    repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
+    usuario/                #   home do usuário alvo, grupos e backups da configuração dele
+    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e dotfiles, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
+    release/                #   assets das releases do GitHub, com o SHA-256 conferido
+    solaar/                 #   início do Solaar com a sessão e a regra UDEV embutida (42-logitech-unify-permissions.rules)
+    appimage/               #   AppImages das releases do GitHub
+    gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
+    flatpak/                #   Flathub e instalação de apps
+    menu/                   #   apps instalados (.desktop), favoritos e pastas do menu
+    papelparede/            #   imagens oferecidas e cópia da escolhida para a home
+    projetos/               #   pasta de projetos (Nautilus, Nemo e Dolphin)
+  desktop/                  # o que é de um desktop só, sem saber a distribuição
+    gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
+    kde/                    #   painéis do Plasma (modelo de GNOME/painel-kde.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
+    cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
+  distro/                   # cada distribuição: como reconhecê-la, a lista de módulos (modulos.go) e o código deles
+    silverblue/             #   camadas do rpm-ostree, distrobox de desenvolvimento e o que roda no host
+    ubuntu/                 #   os módulos no Ubuntu: pacotes e repositórios (Mozilla, Microsoft, mise...), mirrors, temas Yaru (yaru-flatpak-sync.sh)
+    fedora/                 #   os módulos no Fedora: pacotes e .repo, dnf, firewalld, ícones Yaru e adw-gtk3
+    cachyos/                #   os módulos no CachyOS: pacman, AUR e rate-mirrors
+    mint/ zorin/            #   o Linux Mint e o Zorin OS: a lista do Ubuntu com o que muda neles
+  pins/                     # commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
   runlog/                   # logs .log/.raw.log e repasse das mensagens à interface
   engine/                   # dependências entre módulos e execução em ordem
-  modules/                  # os módulos (um arquivo por grupo)
-    module.go               #   tipo Module, grupos, ordem de execução (All) e helpers
-    pins.go                 #   commits fixados dos repositórios executados (pessoais e da Cinnamon Spices)
-    sistema.go              #   Sistema e Finalização: atualização, limpeza
-    mirrors.go              #   mirrors (teste de velocidade dos mirrors do Ubuntu)
-    terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles
-    apps.go                 #   Aplicativos: Chrome, Bitwarden, LibreOffice, Flatpaks, Solaar
-    mozilla.go              #   Firefox e Thunderbird (repositório da Mozilla, remoção dos snaps)
-    dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev
-    rede.go                 #   Rede e virtualização: Tailscale, firewall, OpenVPN, virt-manager
-    aparencia.go            #   temas Yaru (+ sincronização com o Flatpak) e Nautilus
-    wallpaper.go            #   papel de parede (cópia para ~/.local/share/backgrounds + gsettings)
-    gnome_extensoes.go      #   extensões do GNOME (extensions.gnome.org ou git + gsettings + dconf)
-    gnome_atalhos.go        #   atalhos do GNOME (dconf)
-    gnome_apps.go           #   favoritos e pastas do menu de apps (por categoria)
-    kde_painel.go           #   painéis do Plasma (modelo de GNOME/painel-kde.*)
-    silverblue.go           #   Silverblue: camadas do rpm-ostree, distrobox de desenvolvimento
+  plataforma/               # escolhe a distribuição do sistema e junta os módulos de todas
+    todas.go                #   as distribuições suportadas
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
+  arquitetura_test.go       # confere pelos imports que distribuições e desktops não se importam
   config/flatpaks.go        # listas de Flatpaks (apps e jogos)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
   tui/                      # interface Bubble Tea
@@ -612,110 +630,193 @@ internal/
 
 ## Adicionando ou editando um módulo
 
-1. Declare o módulo no arquivo do grupo dele, em `internal/modules/`:
+Cada distribuição tem a **própria lista** de módulos, em
+`internal/distro/<nome>/modulos.go`, na ordem de execução. Não existe uma
+lista única com variantes por distribuição: um módulo existe numa
+distribuição se está na lista dela.
+
+1. Escreva o construtor do módulo no lugar certo:
+   - no pacote da distribuição (`internal/distro/<nome>/`), se o código é
+     dela (um repositório, um nome de pacote);
+   - em `internal/comum/<assunto>/`, se mais de uma distribuição roda o mesmo
+     código. Lá, o que muda entre elas entra como parâmetro (ex.:
+     `rede.Ufw(plasma)`, `flatpak.Jogos(flathub)`), e o pacote não importa
+     nenhuma distribuição nem desktop;
+   - em `internal/desktop/<nome>/`, se mexe no desktop (veja
+     [Adicionando um desktop](#adicionando-um-desktop)).
+
    ```go
-   var meuModulo = Module{
-       ID:    "meu_modulo",
-       Grupo: GrupoDesenvolvimento,
-       Title: "Título no menu",
-       Desc:  "Descrição de uma linha",
-       Deps:  []string{"mise"}, // opcional
-       Run: func(c *Ctx) error {
-           c.Log.Infof("Fazendo algo...")
-           if err := c.install("pacote"); err != nil {
-               return err
-           }
-           c.Log.Successf("Pronto.")
-           return nil
-       },
+   // Go é o Go pelo pacote da distribuição.
+   func Go() core.Module {
+       return core.Module{
+           ID:    "go",
+           Grupo: core.GrupoDesenvolvimento,
+           Title: "Go",
+           Desc:  "Go pelo pacote golang do Ubuntu",
+           Run: func(c *core.Ctx) error {
+               c.Log.Infof("Instalando o Go...")
+               if err := c.Pacotes.Instalar(c, nil, "golang"); err != nil {
+                   return err
+               }
+               c.Log.Successf("Go instalado.")
+               return nil
+           },
+       }
    }
    ```
-2. Inclua-o em `All()` (`internal/modules/module.go`) entre os módulos do
-   mesmo grupo — um teste garante que cada grupo fica junto e na ordem.
-3. O `Run` é o caminho do Ubuntu. Para o módulo existir também no Fedora,
-   preencha `Fedora` com uma `Variante` (sem ela, o módulo fica indisponível
-   lá: some da TUI e do `--list`, e `--modules` só avisa). `Title`/`Desc`
-   vazios e `Deps` nil herdam os do módulo:
-   ```go
-   Fedora: &Variante{
-       Desc: "Descrição no Fedora", // opcional
-       Run: func(c *Ctx) error {
-           return c.install("pacote-no-fedora") // dnf no Fedora
-       },
-   },
-   ```
-   `Disponiveis(sys)` devolve a lista já adaptada à distribuição detectada;
-   no Ubuntu, é a própria `All()`.
-4. O Zorin OS usa o `Run` do Ubuntu. No Linux Mint também, a menos que o
-   campo `Mint` tenha uma `Variante` — necessária nos módulos que mexem no
-   desktop (o Mint usa o Cinnamon). `Mint: &Variante{Indisponivel: true}`
-   tira o módulo do Mint. O campo `Zorin` funciona do mesmo jeito no Zorin
-   OS. Um teste garante que todo módulo do grupo "GNOME e aparência" tem a
-   variante do Mint.
-5. No CachyOS, o módulo precisa do campo `Arch` (como o `Fedora`: sem ele,
-   fica indisponível; um teste garante que todos têm). No KDE Plasma
-   (Kubuntu, CachyOS e Fedora KDE), o campo `KDE` fica por cima da variante
-   da família — necessário nos módulos do grupo "GNOME e aparência" (um
-   teste confere). Como vale nas três famílias, o que muda de pacote entre
-   elas fica num `c.fedora()`/`c.arch()` dentro dele, e o que muda no KDE
-   fora do desktop fica na variante da família (com `c.kde()`).
-6. No Silverblue, o módulo precisa do campo `Silverblue` (sem ele, fica
-   indisponível). A variante é aplicada **por cima da do Fedora**, então o
-   que ela não define vem de lá. Ela tem três campos próprios:
-   - `Box: true` roda o módulo na distrobox `dev`, com o código do Fedora, e
-     o faz depender do `box_dev`;
-   - `Camadas` lista os pacotes de que ele precisa no host;
+
+   `Deps`, opcional, lista os IDs dos módulos que precisam rodar antes (ex.:
+   `[]string{"mise"}` no `node`): a seleção os inclui junto.
+
+   Prefira duplicar algumas linhas em duas distribuições a criar uma
+   abstração que as junte de novo.
+2. Inclua o módulo no `Modulos()` de cada distribuição em que ele existe,
+   entre os módulos do mesmo grupo. O **ID** é o que o `--modules` e o
+   `--skip` aceitam: use o mesmo ID em todas as distribuições e não o troque
+   depois: quem usa `--modules` e `--skip` em scripts depende dele. Se
+   precisar renomear, o ID antigo tem que continuar aceito como alias (no
+   tratamento das flags, em `cmd/post-install/main.go`).
+3. O Linux Mint e o Zorin OS partem da lista do Ubuntu
+   (`ubuntu.Modulos(false)`): o que entra nela chega a eles. Para usar outro
+   módulo com o mesmo ID, troque-o com `core.Trocar(lista, novo)`; para
+   tirá-lo, `core.Sem(lista, "id")`. As duas entram em pânico se o ID não
+   estiver na lista, para nada sumir sem aviso.
+4. No Silverblue (`internal/distro/silverblue/modulos.go`), escolha onde o
+   módulo roda:
+   - `naBox(m, desc)` roda o módulo do Fedora na distrobox `dev` e o faz
+     depender do `box_dev`;
+   - `nasCamadas(m, pacotes...)` lista os pacotes de que ele precisa no host,
+     e `comCamadas(m)` o faz depender do `camadas` quando há algo nelas;
    - `PrepararCamadas` grava o que esses pacotes precisam antes (ex.: um
      `.repo`).
 
-   Com `Camadas` ou `PrepararCamadas`, o módulo depende do `camadas`. Um
-   módulo sem `Run` (o caminho do Ubuntu), com só a variante do Silverblue,
-   existe só no Silverblue (`camadas` e `box_dev`). Dentro de um módulo do
-   host, `c.naBox()` dá o `Ctx` da box e `c.temBox()` diz se ela existe ou
-   vai ser criada.
+   Dentro de um módulo do host, `silverblue.NaBox(c)` dá o `Ctx` da box e
+   `silverblue.TemBox(c)` diz se ela existe ou vai ser criada.
+5. Rode os testes. Os de `internal/plataforma` conferem, em todas as
+   combinações de distribuição e desktop:
+   - IDs únicos, grupos juntos e na ordem, e dependências presentes na lista
+     (`listas_test.go`);
+   - que todo módulo do Ubuntu existe no Fedora, no CachyOS, no Mint e no
+     Zorin (salvo as exceções documentadas nos testes);
+   - que o grupo "GNOME e aparência" do Mint e do KDE não roda o código do
+     GNOME;
+   - no Silverblue, quais módulos rodam na box e quais dependem das camadas
+     (`silverblue_test.go`).
 
-Dentro de `Run`, use os helpers do `Ctx` em vez de `os/exec` direto, para a
+   Depois, regrave os [golden](#testes-golden) e revise a diferença.
+
+Dentro de `Run`, use os helpers do `Ctx` (o tipo fica em `internal/core`) em vez de `os/exec` direto, para a
 saída ir para a TUI/logs e o `--dry-run` funcionar:
 
 - `c.Run(...)`/`c.RunEnv(...)` — comando que altera o sistema (falha = erro)
 - `c.Try(...)` — comando que altera o sistema, silencioso, devolve `bool`
 - `c.Probe(...)`/`c.Output(...)` — consultas somente-leitura (rodam mesmo no dry-run)
 - `c.AsUser(script)` — shell como o usuário alvo (`su -s /bin/bash - usuario -c`: sempre no bash, mesmo que o shell de login dele seja outro, como o fish)
-- `c.limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
+- `c.Limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
   cancelamento (com prazo de um minuto): para desfazer uma alteração deixada
   pela metade, como voltar o plasmashell
-- `c.install(...)`, `c.garantir(comando, pacote)`, `c.flatpakInstall(...)`
-- `c.install(...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
-  Silverblue) e o `pacman` no CachyOS (os nomes de pacote são os da
-  distribuição); no host do Silverblue, só confere se os pacotes vieram das
-  camadas;
-  `c.pacoteInstalado(pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
-- `c.instalarAUR(...)` — pacotes do AUR, na ordem dada (as dependências do
-  AUR antes): o PKGBUILD no commit de `pinsAUR` (`pins.go`), compilado pelo
-  `makepkg` como o usuário alvo e instalado com o `pacman -U` (CachyOS)
-- `instalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
-- `instalarChaveRPM(c, url, nome, fingerprints...)` e `repoRPM(c, nome, título, baseurl, chave)` —
-  chave conferida em `/etc/pki/rpm-gpg` (com `rpm --import`) e `.repo` em
-  `/etc/yum.repos.d` com `gpgcheck=1`
+- `c.Pacotes.Instalar(c, env, pacotes...)` — o gerenciador de pacotes da
+  distribuição (`internal/comum/pacotes`): o `apt` no Ubuntu, o `dnf` no
+  Fedora (e na box do Silverblue) e o `pacman` no CachyOS; no host do
+  Silverblue, só confere se os pacotes vieram das camadas.
+  `c.Pacotes.Instalado(c, pacote)` consulta o `dpkg`, o `rpm` ou o `pacman`
+- `pacotes.Garantir(c, comando, pacote)` — instala o pacote se o comando
+  não existir; `flatpak.Instalar(c, apps...)` e `flatpak.Garantir(...)`
+  para os Flatpaks
+- `repo.InstalarAUR(c, pins.AUR, pacotes...)` — pacotes do AUR, na ordem
+  dada (as dependências do AUR antes): o PKGBUILD no commit de `pins.AUR`
+  (`internal/pins/pins.go`), compilado pelo `makepkg` como o usuário alvo e
+  instalado com o `pacman -U` (CachyOS)
+- `repo.InstalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
+- `repo.InstalarChaveRPM(c, url, nome, fingerprints...)` e `repo.RepoRPM(c, nome, título, baseurl, chave)` —
+  chave conferida em `/etc/pki/rpm-gpg` (o dnf a importa pelo `gpgkey` do
+  `.repo`) e `.repo` em `/etc/yum.repos.d` com `gpgcheck=1`; as
+  fingerprints ficam em `internal/comum/repo/fingerprints.go`
+- `repo.ClonarFixado(repo, commit, dir)` — linhas de shell que clonam um
+  repositório já no commit fixado em `pins.go`
+- `release.UltimoAsset(...)`, `release.Baixar(...)` e
+  `release.ConferirSHA256(...)` — assets de releases do GitHub, conferidos
 - `c.Download(url, destino)`, `c.Temp(nome)`, `c.WriteFile(...)`, `c.AppendFile(...)`
 - `c.CopiarArquivo(origem, destino, perm)` — copia como root um arquivo de
   uma pasta do usuário (um pacote, uma imagem), lendo-o com as permissões
   do usuário, para um destino novo (`O_EXCL`, sem seguir links)
 - `c.WriteFile(...)` grava de forma atômica, com backup do conteúdo anterior;
   `c.Remove(arquivo)` apaga com backup (veja [Backups](#backups))
-- `backupDconf(caminho)` e `backupArquivoUsuario(arquivo)` — trechos para o
-  script do `c.AsUser` que guardam a configuração do usuário antes de
-  alterá-la
+- `usuario.BackupDconf(caminho)` e `usuario.BackupArquivo(arquivo)` — trechos
+  para o script do `c.AsUser` que guardam a configuração do usuário antes de
+  alterá-la; `usuario.Home(c)` é a home do usuário alvo e
+  `usuario.AdicionarAoGrupo(c, grupo)` o põe num grupo
 - `c.Log.Infof/Successf/Warnf(...)` — avisos marcam o módulo como "concluído com avisos"
 - `c.Exists(...)`, `c.LookPath(...)`, `c.ReadFile(...)`, `c.Stat(...)`, `c.FileExists(...)`,
   `c.Glob(...)` — consultas à máquina (no lugar de `os.*`/`exec.LookPath`)
 
+## Adicionando uma distribuição
+
+Uma distribuição nova é um pacote novo; as existentes não mudam.
+
+1. Crie `internal/distro/<nome>/`, com os construtores dos módulos que só
+   ela usa, a lista em `modulos.go` e um `distro.go`:
+   ```go
+   // Distro é o <nome>.
+   func Distro() core.Distro {
+       return core.Distro{
+           Nome:      "<Nome>",
+           Reconhece: func(sys *sysinfo.Info) bool { return sys.ID == "<id>" },
+           Desktops:  []sysinfo.Desktop{sysinfo.GNOME},
+           Modulos:   func(sysinfo.Desktop) []core.Module { return Modulos() },
+           Pacotes:   pacotes.Apt{},
+       }
+   }
+   ```
+   - `Reconhece` diz, pelo sistema detectado, se ele é esta distribuição.
+     Só uma pode reconhecer cada sistema: o `plataforma.Para` recusa um
+     sistema que nenhuma ou mais de uma reconheça.
+   - `Desktops` são os desktops suportados nela, e `Modulos(desktop)` a lista
+     com cada um.
+   - `Pacotes` é o gerenciador de pacotes (`internal/comum/pacotes`); um
+     gerenciador novo implementa `core.Pacotes` (`Instalar` e `Instalado`).
+   - `PrepararGrupo`, opcional, roda antes de pôr o usuário num grupo (o
+     Silverblue copia o grupo de `/usr/lib/group` para `/etc/group`).
+2. Inclua o `Distro()` dela em `internal/plataforma/todas.go`.
+3. Ensine o `internal/sysinfo` a aceitar o sistema (veja
+   [Detecção de sistema](#detecção-de-sistema-internalsysinfo)): o ID, a
+   família, as versões suportadas e o desktop.
+4. Se ela é derivada de outra, como o Mint e o Zorin do Ubuntu, a lista
+   pode partir da lista da base, com `core.Trocar` e `core.Sem`. Nesse caso,
+   registre o import em `excecoes`, em `internal/arquitetura_test.go`: o
+   teste recusa qualquer outro import entre distribuições, e também uma
+   exceção que ninguém usa mais.
+5. Acrescente os cenários dela em `internal/plataforma/golden_test.go`, grave
+   os golden e inclua-a nos testes de `listas_test.go` que conferem a lista
+   contra a do Ubuntu.
+
+## Adicionando um desktop
+
+1. Crie `internal/desktop/<nome>/`, com os módulos do grupo "GNOME e
+   aparência" para ele. O pacote não importa nenhuma distribuição nem outro
+   desktop (o `arquitetura_test.go` confere): o que muda entre as
+   distribuições (nomes de pacote, o nome do desktop no
+   `XDG_CURRENT_DESKTOP`) entra como parâmetro do construtor, como em
+   `gnome.Menu([]string{"ubuntu", "GNOME"})` e `kde.Atalhos("kde-spectacle")`.
+2. Use os **mesmos IDs** dos módulos do GNOME quando eles fazem a mesma
+   coisa (`papel_parede`, `atalhos_gnome`, `apps_gnome`...), para o
+   `--modules` e o `--skip` valerem em todos os desktops. O que não tem equivalente fica de
+   fora da lista, como as extensões do GNOME no KDE.
+3. Acrescente o desktop ao `sysinfo.Desktop` e à detecção dele.
+4. Em cada distribuição que o suporta, inclua-o no `Desktops` do
+   `distro.go` e monte a lista dele no `modulos.go` (no Ubuntu, no Fedora e
+   no CachyOS, a função `desktop(...)`).
+5. Acrescente um cenário golden e um teste como o `TestModulosNoKDE`, que
+   confere que os módulos do grupo não são os do GNOME.
+
+## Testes golden
+
 Toda consulta à máquina ou à rede passa pelo `Ctx` porque os **testes
-golden** trocam a máquina por uma falsa. `golden_test.go` descreve cenários
+golden** trocam a máquina por uma falsa. `internal/plataforma/golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
 Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
-roda todos os módulos em dry-run contra cada um e compara o resultado com
-`internal/modules/testdata/golden/<cenário>.txt`. Cada arquivo gravado
+escolhe a distribuição de cada um pela `plataforma`, roda todos os módulos dela em dry-run e compara o resultado com
+`internal/plataforma/testdata/golden/<cenário>.txt`. Cada arquivo gravado
 aparece com o conteúdo, linha a linha (`  | `), logo abaixo da linha
 `escrever`. Uma mudança em qualquer módulo, inclusive na lista de Flatpaks
 ou no conteúdo de um arquivo de configuração, aparece como diferença nesses
@@ -723,14 +824,14 @@ arquivos. Se a mudança for intencional, regrave e revise o diff antes de
 commitar:
 
 ```bash
-go test ./internal/modules -run TestGolden -update
-git diff internal/modules/testdata/golden/
+go test ./internal/plataforma -run TestGolden -update
+git diff internal/plataforma/testdata/golden/
 ```
 
 Os commits e versões fixados pelo `pins.yml` aparecem normalizados (ex.:
 `<dotfilesCommit>`), então os PRs de atualização dos pins não mexem nos
 golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
-`internal/modules/testdata/gnome/`.
+`internal/plataforma/testdata/gnome/`.
 
 ## Detecção de sistema (`internal/sysinfo`)
 
@@ -1090,8 +1191,8 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 - **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
   vscode_nautilus e nautilus-copypath, o dos applets da Cinnamon Spices e
   os PKGBUILDs do AUR)
-  ficam fixados num commit (constantes em `internal/modules/pins.go`); a regra UDEV do Solaar vem embutida no
-  binário (`internal/modules/42-logitech-unify-permissions.rules`). Assets de release do GitHub
+  ficam fixados num commit (constantes em `internal/pins/pins.go`); a regra UDEV do Solaar vem embutida no
+  binário (`internal/comum/solaar/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub
   publica.
 - **Scripts de instalação remotos.** O Claude Code ainda é instalado pelo

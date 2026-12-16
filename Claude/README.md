@@ -4,7 +4,7 @@ Coloque aqui dentro a sua configuração do Claude Code: o `CLAUDE.md` com as
 instruções gerais e, se quiser, o resto do que vai em `~/.claude`
 (`settings.json`, `agents/`, `commands/`, `skills/`...).
 
-O módulo `claude_code` (`internal/modules/dev.go`) instala o Claude Code e
+O módulo `claude_code` (`internal/comum/dev/claude.go`) instala o Claude Code e
 copia todo o conteúdo desta pasta, mantendo as subpastas, para o
 `~/.claude` do usuário configurado (no Fedora Silverblue, o da distrobox de
 desenvolvimento). Só este README não é copiado. Se um arquivo de lá já
