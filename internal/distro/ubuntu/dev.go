@@ -122,6 +122,7 @@ func VSCode() core.Module {
 			asc := c.Temp("microsoft.asc")
 			err := step(
 				func() error { return c.Download("https://packages.microsoft.com/keys/microsoft.asc", asc) },
+				func() error { return pacotes.Garantir(c, "gpg", "gpg") },
 				func() error { return c.VerifyKey(asc, repo.FprMicrosoft) },
 				func() error { return c.MkdirAll("/etc/apt/keyrings", 0o755) },
 				func() error {

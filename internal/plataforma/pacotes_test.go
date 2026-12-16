@@ -178,3 +178,22 @@ func distroDaFamilia(t *testing.T, f sysinfo.Familia) core.Distro {
 	}
 	return d
 }
+
+// O gpg confere a chave: numa instalação sem ele, InstalarChaveAPT o instala
+// antes; com ele, não mexe nos pacotes.
+func TestInstalarChaveAPTSemGPG(t *testing.T) {
+	for _, temGPG := range []bool{false, true} {
+		h := &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{"gpg": temGPG}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
+		c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
+		if err := repo.InstalarChaveAPT(c, "https://exemplo.test/chave.asc", "/etc/apt/keyrings/exemplo.asc", "ABCD"); err != nil {
+			t.Fatal(err)
+		}
+		log := strings.Join(*linhas, "\n")
+		if instalou := strings.Contains(log, "install -y gpg"); instalou == temGPG {
+			t.Errorf("com o gpg = %v, instalou o gpg = %v:\n%s", temGPG, instalou, log)
+		}
+		if !strings.HasSuffix(log, "install -D -m 0644 /tmp/teste/exemplo.asc /etc/apt/keyrings/exemplo.asc") {
+			t.Errorf("a chave não foi instalada por último:\n%s", log)
+		}
+	}
+}
