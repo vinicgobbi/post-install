@@ -19,11 +19,11 @@ import (
 // Cinnamon (org.cinnamon favorite-apps) ficam com os apps de programação, em
 // ordem alfabética, e a barra de tarefas do painel, com os apps de
 // GNOME/favoritos.txt. O menu do Cinnamon já separa os apps pelas
-// categorias e não tem pastas configuráveis. É o apps_gnome do Cinnamon.
+// categorias e não tem pastas configuráveis. É o menu_apps do Cinnamon.
 func Favoritos() core.Module {
 	return core.Module{
-		ID:    "apps_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "menu_apps",
+		Grupo: core.GrupoDesktop,
 		Title: "Favoritos do menu e da barra de tarefas",
 		Desc:  "Põe os apps de programação (pasta Development de GNOME/pastas.txt), em ordem alfabética, nos favoritos do menu do Cinnamon e fixa os de GNOME/favoritos.txt na barra de tarefas do painel",
 		Run:   aplicarFavoritos,

@@ -38,8 +38,8 @@ func garantirGradia(c *core.Ctx, flathub func(*core.Ctx) error) error {
 // flathub cadastra o Flathub, de onde vem o Gradia (veja flatpak.Garantir).
 func Atalhos(flathub func(*core.Ctx) error) core.Module {
 	return core.Module{
-		ID:    "atalhos_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "atalhos",
+		Grupo: core.GrupoDesktop,
 		Title: "Atalhos do GNOME",
 		Desc:  "Aplica GNOME/atalhos.dconf: Print e Shift+Super+S abrem o Gradia, gravação de tela em Shift+Super+R e volume de 2 em 2%",
 		Run: func(c *core.Ctx) error {

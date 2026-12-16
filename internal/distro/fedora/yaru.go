@@ -43,7 +43,7 @@ func aplicarYaruAdwGtk3(c *core.Ctx) error {
 func TemasYaru() core.Module {
 	return core.Module{
 		ID:    "temas_yaru",
-		Grupo: core.GrupoGNOME,
+		Grupo: core.GrupoDesktop,
 		Title: "Ícones Yaru, tema adw-gtk3 e botões das janelas",
 		Desc:  "Ícones Yaru (Yaru-dark) e o tema adw-gtk3-dark (o visual do libadwaita nos apps GTK 3), também nos apps Flatpak, e os botões de minimizar e maximizar nas janelas",
 		Run:   aplicarYaruAdwGtk3,

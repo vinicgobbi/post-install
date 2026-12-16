@@ -72,7 +72,7 @@ func TestIDsUnicos(t *testing.T) {
 }
 
 func TestGruposContiguos(t *testing.T) {
-	ordem := []string{GrupoSistema, GrupoTerminal, GrupoAplicativos, GrupoDesenvolvimento, GrupoRede, GrupoGNOME, GrupoFinalizacao}
+	ordem := []string{GrupoSistema, GrupoTerminal, GrupoAplicativos, GrupoDesenvolvimento, GrupoRede, GrupoDesktop, GrupoFinalizacao}
 	for _, l := range listas() {
 		pos := -1
 		for _, m := range l.modulos {
@@ -120,8 +120,8 @@ func TestModulosNoMint(t *testing.T) {
 			t.Errorf("%s indisponível no Mint", m.ID)
 			continue
 		}
-		if m.Grupo == GrupoGNOME && mesmoRun(got, m) {
-			t.Errorf("%s (grupo %s) é o do GNOME: rodaria os comandos do GNOME no Cinnamon", m.ID, GrupoGNOME)
+		if m.Grupo == GrupoDesktop && mesmoRun(got, m) {
+			t.Errorf("%s (grupo %s) é o do GNOME: rodaria os comandos do GNOME no Cinnamon", m.ID, GrupoDesktop)
 		}
 	}
 }
@@ -163,14 +163,14 @@ func TestModulosNoKDE(t *testing.T) {
 		{Familia: sysinfo.Ubuntu, ID: "ubuntu", Desktop: sysinfo.KDE},
 	} {
 		disp := mapaDe(modulosDe(t, sys))
-		fora := []string{"extensoes_gnome", "temas_yaru"}
+		fora := []string{"extensoes", "temas_yaru"}
 		for _, m := range ubuntuGNOME(t) {
 			got, ok := disp[m.ID]
 			if want := !slices.Contains(fora, m.ID); ok != want {
 				t.Errorf("%s: %s disponível no KDE = %v, esperado %v", sys.Familia, m.ID, ok, want)
 			}
-			if ok && m.Grupo == GrupoGNOME && mesmoRun(got, gnome[m.ID]) {
-				t.Errorf("%s: %s (grupo %s) é o do GNOME: rodaria os comandos do GNOME no Plasma", sys.Familia, m.ID, GrupoGNOME)
+			if ok && m.Grupo == GrupoDesktop && mesmoRun(got, gnome[m.ID]) {
+				t.Errorf("%s: %s (grupo %s) é o do GNOME: rodaria os comandos do GNOME no Plasma", sys.Familia, m.ID, GrupoDesktop)
 			}
 		}
 	}

@@ -360,7 +360,7 @@ func run() int {
 	}
 	// Consulta antes da interface quais extensões do GNOME não têm versão
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
-	if !p.extChosen && isSelected(all, sel, "extensoes_gnome") {
+	if !p.extChosen && isSelected(all, sel, "extensoes") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
 		p.shell, p.incompat = gnome.VerificarExtensoes(o.gnomeDir)
 	}
@@ -724,6 +724,10 @@ func initialSelection(all []core.Module, only, skip string) (sel []bool, avisos 
 		var out []string
 		for _, id := range strings.Split(s, ",") {
 			id = strings.TrimSpace(id)
+			if novo := core.IDAtual(id); novo != id {
+				avisos = append(avisos, fmt.Sprintf("O módulo %q agora se chama %q; o nome antigo continua valendo.", id, novo))
+				id = novo
+			}
 			switch {
 			case id == "":
 				continue

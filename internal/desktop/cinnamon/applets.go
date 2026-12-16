@@ -14,11 +14,11 @@ import (
 // equivalentes das que o GNOME usa para lock keys (lockkeys@vaina.lt) e KDE
 // Connect (GSConnect) são applets da Cinnamon Spices, mais o próprio KDE
 // Connect. spices é o repositório da Cinnamon Spices no commit fixado. É o
-// extensoes_gnome do Cinnamon.
+// extensoes do Cinnamon.
 func Applets(spices repo.Pin) core.Module {
 	return core.Module{
-		ID:    "extensoes_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "extensoes",
+		Grupo: core.GrupoDesktop,
 		Title: "Applets do Cinnamon: lock keys e KDE Connect",
 		Desc:  "Instala o KDE Connect e os applets da Cinnamon Spices de lock keys (betterlock) e do KDE Connect, coloca os dois no painel, adiciona 'Enviar pelo KDE Connect' ao Nemo e libera as portas do KDE Connect no ufw, se ele estiver ativo",
 		Run:   func(c *core.Ctx) error { return instalarApplets(c, spices) },

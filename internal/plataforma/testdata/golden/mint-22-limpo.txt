@@ -240,7 +240,7 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; install -D -m 0644 '/opt/post-install/Wallpapers/paisagem.jpg' '/home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.cinnamon.desktop.background picture-uri 'file:///home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.cinnamon.desktop.background picture-options 'zoom''
 [OK] Papel de parede aplicado: /home/ana/.local/share/backgrounds/paisagem.jpg
 
-== extensoes_gnome (Applets do Cinnamon: lock keys e KDE Connect)
+== extensoes (Applets do Cinnamon: lock keys e KDE Connect)
 [INFO] Instalando o KDE Connect e os applets do Cinnamon...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y kdeconnect
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git
@@ -250,7 +250,7 @@
 [INFO] Applets colocados no painel.
 [OK] KDE Connect e applets do Cinnamon instalados (o indicador de lock keys só funciona na sessão X11).
 
-== atalhos_gnome (Atalhos do Cinnamon)
+== atalhos (Atalhos do Cinnamon)
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y flameshot
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf ] || dconf dump '/org/cinnamon/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf; dconf load /org/cinnamon/ < '/opt/post-install/GNOME/atalhos-cinnamon.dconf''
 [OK] Atalhos do Cinnamon aplicados.
@@ -262,7 +262,7 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if [[ "$LANG" == pt_* ]]; then DIR_NAME="Projetos"; else DIR_NAME="Projects"; fi; PROJECTS_DIR="$HOME/$DIR_NAME"; mkdir -p "$PROJECTS_DIR"; xdg-user-dirs-update --set PROJECTS "$PROJECTS_DIR"; BOOKMARKS_FILE="$HOME/.config/gtk-3.0/bookmarks"; mkdir -p "$(dirname "$BOOKMARKS_FILE")"; touch "$BOOKMARKS_FILE"; grep -q "file://$PROJECTS_DIR" "$BOOKMARKS_FILE" || echo "file://$PROJECTS_DIR" >> "$BOOKMARKS_FILE"'
 [OK] Ações do Nemo instaladas e pasta de projetos criada.
 
-== apps_gnome (Favoritos do menu e da barra de tarefas)
+== menu_apps (Favoritos do menu e da barra de tarefas)
 [INFO] 7 apps visíveis no menu.
 [INFO] Favoritos do menu: io.dbeaver.DBeaverCommunity.desktop, code.desktop
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gsettings set org.cinnamon favorite-apps '['\''io.dbeaver.DBeaverCommunity.desktop:flatpak'\'', '\''code.desktop'\'']''

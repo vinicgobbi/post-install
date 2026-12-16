@@ -14,8 +14,8 @@ import (
 // os atalhos caem na captura padrão do Cinnamon.
 func Atalhos() core.Module {
 	return core.Module{
-		ID:    "atalhos_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "atalhos",
+		Grupo: core.GrupoDesktop,
 		Title: "Atalhos do Cinnamon",
 		Desc:  "Aplica GNOME/atalhos-cinnamon.dconf: Print e Shift+Super+S abrem o Flameshot no X11 (no Wayland, a captura padrão do Cinnamon) e Super+L bloqueia a tela",
 		Run:   aplicarAtalhos,

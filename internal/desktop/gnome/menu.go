@@ -81,8 +81,8 @@ func dconfPastas(pastas []menu.Pasta, org []menu.Organizacao, existe func(string
 // "ubuntu", como em XDG_CURRENT_DESKTOP=ubuntu:GNOME).
 func Menu(desktops []string) core.Module {
 	return core.Module{
-		ID:    "apps_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "menu_apps",
+		Grupo: core.GrupoDesktop,
 		Title: "Favoritos e pastas do menu de apps",
 		Desc:  "Fixa os apps de GNOME/favoritos.txt na barra de favoritos e recria as pastas do menu de apps por categoria (GNOME/pastas.txt), conforme os apps instalados na máquina",
 		Run: func(c *core.Ctx) error {

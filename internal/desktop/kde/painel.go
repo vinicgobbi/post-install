@@ -19,11 +19,11 @@ import (
 // de monitores que não estejam conectados agora (aparecem quando o monitor
 // for ligado). O scripting do plasmashell não cria painel em monitor
 // ausente, então os arquivos são gravados direto, com o plasmashell parado.
-// É o apps_gnome do KDE.
+// É o menu_apps do KDE.
 func Paineis() core.Module {
 	return core.Module{
-		ID:    "apps_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "menu_apps",
+		Grupo: core.GrupoDesktop,
 		Title: "Painéis do Plasma",
 		Desc:  "Substitui os painéis do Plasma pelos de GNOME/painel-kde.appletsrc (um por monitor, com os mesmos widgets, apps fixados, bandeja e configurações), reiniciando o plasmashell",
 		Run:   aplicarPainel,

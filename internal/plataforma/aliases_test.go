@@ -14,6 +14,6 @@ const (
 	GrupoAplicativos     = core.GrupoAplicativos
 	GrupoDesenvolvimento = core.GrupoDesenvolvimento
 	GrupoRede            = core.GrupoRede
-	GrupoGNOME           = core.GrupoGNOME
+	GrupoDesktop         = core.GrupoDesktop
 	GrupoFinalizacao     = core.GrupoFinalizacao
 )

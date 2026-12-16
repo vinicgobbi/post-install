@@ -326,8 +326,8 @@ func mesclar(base, incluir, remover []string) []string {
 // Extensoes instala, ativa e configura as extensões de GNOME/extensoes.txt.
 func Extensoes() core.Module {
 	return core.Module{
-		ID:    "extensoes_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "extensoes",
+		Grupo: core.GrupoDesktop,
 		Title: "Extensões do GNOME",
 		Desc:  "Instala (extensions.gnome.org ou repositório git), ativa e configura as extensões de GNOME/extensoes.txt e GNOME/extensoes.dconf",
 		Run: func(c *core.Ctx) error {

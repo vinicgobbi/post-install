@@ -1,5 +1,5 @@
 # Fixture dos testes golden (não é a lista real: essa fica em GNOME/).
-# Cobre cada caminho do módulo extensoes_gnome.
+# Cobre cada caminho do módulo extensoes.
 
 # extensions.gnome.org: com versão compatível e sem versão compatível
 compativel@exemplo.test

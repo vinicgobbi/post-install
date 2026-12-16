@@ -92,3 +92,29 @@ func TestUsarCor(t *testing.T) {
 		}
 	}
 }
+
+// Os IDs renomeados continuam valendo em --modules e --skip, com um aviso.
+func TestIDsAntigos(t *testing.T) {
+	all := plataforma.Todos()
+	idx := map[string]int{}
+	for i, m := range all {
+		idx[m.ID] = i
+	}
+	for antigo, novo := range core.IDsAntigos {
+		if _, ok := idx[novo]; !ok {
+			t.Errorf("o ID novo %q (de %q) não existe", novo, antigo)
+			continue
+		}
+		if _, ok := idx[antigo]; ok {
+			t.Errorf("o ID antigo %q ainda é de um módulo", antigo)
+		}
+		sel, avisos, err := initialSelection(all, antigo, "")
+		if err != nil || !sel[idx[novo]] || len(avisos) != 1 {
+			t.Errorf("--modules %s: err = %v, %s marcado = %v, avisos = %q", antigo, err, novo, sel[idx[novo]], avisos)
+		}
+		sel, _, err = initialSelection(all, "", antigo)
+		if err != nil || sel[idx[novo]] {
+			t.Errorf("--skip %s: err = %v, %s marcado = %v", antigo, err, novo, sel[idx[novo]])
+		}
+	}
+}

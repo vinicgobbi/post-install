@@ -203,7 +203,7 @@ func (m *Model) proxima(atual state) state {
 		switch {
 		case s == stateWallpaper && !m.cfg.WallChosen && len(m.cfg.Wallpapers) > 0 && m.marcado("papel_parede"):
 			return s
-		case s == stateExtensoes && !m.cfg.ExtChosen && len(m.cfg.ExtIncompativeis) > 0 && m.marcado("extensoes_gnome"):
+		case s == stateExtensoes && !m.cfg.ExtChosen && len(m.cfg.ExtIncompativeis) > 0 && m.marcado("extensoes"):
 			return s
 		}
 	}
@@ -652,7 +652,7 @@ func (m Model) viewConfirm() string {
 			b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
 		}
 	}
-	if m.marcado("extensoes_gnome") && len(m.cfg.ForcarExtensoes) > 0 {
+	if m.marcado("extensoes") && len(m.cfg.ForcarExtensoes) > 0 {
 		b.WriteString(warnStyle.Render("Instalar mesmo sem versão compatível (podem não funcionar): "+strings.Join(m.cfg.ForcarExtensoes, ", ")) + "\n\n")
 	}
 	if m.cfg.DryRun {

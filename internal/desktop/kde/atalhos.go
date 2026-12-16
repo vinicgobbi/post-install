@@ -33,8 +33,8 @@ dbus-send --session --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/nu
 // do Spectacle na distribuição.
 func Atalhos(spectacle string) core.Module {
 	return core.Module{
-		ID:    "atalhos_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "atalhos",
+		Grupo: core.GrupoDesktop,
 		Title: "Atalhos do KDE",
 		Desc:  "Meta+Shift+S captura uma região e Meta+Shift+R grava uma região com o Spectacle (o Print continua com o Spectacle), Meta+. abre o seletor de emojis, volume de 2 em 2% e bordas da tela desativadas",
 		Run:   func(c *core.Ctx) error { return aplicarAtalhos(c, spectacle) },
