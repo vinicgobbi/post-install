@@ -509,7 +509,12 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Sem terminal interativo: informe o usuário com --user NOME."})
 			return 1
 		}
-		esc.User = promptUser(out, detectUser())
+		u, ok := promptUser(out, detectUser())
+		if !ok {
+			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Entrada encerrada sem um usuário: nada foi alterado."})
+			return 1
+		}
+		esc.User = u
 	}
 
 	if !p.wallChosen && len(p.walls) > 0 && isSelected(all, sel, "papel_parede") {
@@ -728,15 +733,19 @@ func detectUser() string {
 	return ""
 }
 
-func promptUser(out *plain.Printer, detected string) string {
+// promptUser pergunta o usuário alvo; ok é falso se a entrada acabar (Ctrl+D)
+// antes de um nome válido. Quem chama sai pelo return, para os defer (o
+// WorkDir e os logs) rodarem.
+func promptUser(out *plain.Printer, detected string) (user string, ok bool) {
 	if detected != "" && confirmDefaultYes(fmt.Sprintf("Configurar o ambiente para o usuário '%s' (quem executou o sudo)?", detected)) {
-		return detected
+		return detected, true
 	}
 	for {
 		fmt.Fprint(out.W, "[?] Para qual usuário do sistema devo configurar o ambiente? ")
 		line, err := stdin.ReadString('\n')
 		if err != nil {
-			os.Exit(1)
+			fmt.Fprintln(out.W)
+			return "", false
 		}
 		name := strings.TrimSpace(line)
 		if name == "" {
@@ -747,7 +756,7 @@ func promptUser(out *plain.Printer, detected string) string {
 			out.Warn("%v. Tente novamente.", err)
 			continue
 		}
-		return name
+		return name, true
 	}
 }
 

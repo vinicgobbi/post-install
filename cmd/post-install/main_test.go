@@ -1,10 +1,14 @@
 package main
 
 import (
+	"bufio"
+	"bytes"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/plain"
 	"github.com/vinicgobbi/post-install/internal/plataforma"
 )
 
@@ -36,5 +40,18 @@ func TestInitialSelection(t *testing.T) {
 
 	if _, _, err := initialSelection(parcial, "", "nao_existe"); err == nil {
 		t.Error("um ID que não existe em nenhuma distribuição deveria ser erro")
+	}
+}
+
+// Com a entrada encerrada (Ctrl+D) na pergunta do usuário, promptUser
+// devolve em vez de sair com os.Exit, que pularia os defer (o WorkDir e os
+// logs).
+func TestPromptUserEntradaEncerrada(t *testing.T) {
+	antigo := stdin
+	defer func() { stdin = antigo }()
+	stdin = bufio.NewReader(strings.NewReader(""))
+	var buf bytes.Buffer
+	if u, ok := promptUser(&plain.Printer{W: &buf}, ""); ok || u != "" {
+		t.Errorf("promptUser = %q, %v; esperado vazio e falso", u, ok)
 	}
 }
