@@ -231,6 +231,13 @@ func montarRepetir(exe string, args []string, user string, ids []string) string 
 	return strings.Join(append(partes, "--modules", shellQuote(strings.Join(ids, ","))), " ")
 }
 
+// usarCor diz se o modo texto usa cores: só num terminal e sem o NO_COLOR
+// (https://no-color.org: qualquer valor não vazio desliga). A TUI e o resumo
+// já o respeitam pelo lipgloss.
+func usarCor(terminal bool, noColor string) bool {
+	return terminal && noColor == ""
+}
+
 // shellQuote só põe aspas quando o argumento tem algo que o shell
 // interpretaria.
 func shellQuote(s string) string {
@@ -276,7 +283,7 @@ func run() int {
 		return 0
 	}
 
-	out := &plain.Printer{W: os.Stdout, Color: term.IsTerminal(int(os.Stdout.Fd()))}
+	out := &plain.Printer{W: os.Stdout, Color: usarCor(term.IsTerminal(int(os.Stdout.Fd())), os.Getenv("NO_COLOR"))}
 	fail := func(format string, a ...any) int {
 		out.Handle(runlog.Entry{Level: runlog.Error, Text: fmt.Sprintf(format, a...)})
 		return 1

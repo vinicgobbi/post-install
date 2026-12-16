@@ -79,3 +79,16 @@ func TestMontarRepetir(t *testing.T) {
 		t.Errorf("sem módulos a repetir: %q", got)
 	}
 }
+
+// O modo texto só usa cores num terminal e sem o NO_COLOR.
+func TestUsarCor(t *testing.T) {
+	for _, cc := range []struct {
+		terminal bool
+		noColor  string
+		want     bool
+	}{{true, "", true}, {true, "1", false}, {true, "0", false}, {false, "", false}} {
+		if got := usarCor(cc.terminal, cc.noColor); got != cc.want {
+			t.Errorf("usarCor(%v, %q) = %v", cc.terminal, cc.noColor, got)
+		}
+	}
+}
