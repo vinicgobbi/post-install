@@ -15,6 +15,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
+	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -202,7 +203,7 @@ func pacoteInstalado(c *Ctx, pkg string) bool { return c.Pacotes.Instalado(c, pk
 
 // instalarAUR instala pacotes do AUR, na ordem dada, com os PKGBUILDs nos
 // commits fixados em pins.go (veja repo.InstalarAUR).
-func instalarAUR(c *Ctx, pkgs ...string) error { return repo.InstalarAUR(c, pinsAUR, pkgs...) }
+func instalarAUR(c *Ctx, pkgs ...string) error { return repo.InstalarAUR(c, pins.AUR, pkgs...) }
 
 // sudoersAUR é o sudoers que as versões anteriores criavam durante a
 // instalação do AUR (o pacman sem senha para o usuário, para o paru). Não é

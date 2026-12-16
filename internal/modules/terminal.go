@@ -6,6 +6,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/distro/fedora"
 	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
+	"github.com/vinicgobbi/post-install/internal/pins"
 )
 
 var ferramentas = comVariantes(ubuntu.Ferramentas(), Module{
@@ -17,10 +18,10 @@ var ferramentas = comVariantes(ubuntu.Ferramentas(), Module{
 	},
 })
 
-var shell = comVariantes(terminal.Shell(pinDotfiles, "zsh", "git", "curl"), Module{
+var shell = comVariantes(terminal.Shell(pins.Dotfiles, "zsh", "git", "curl"), Module{
 	// O padrão do CachyOS é o fish; o módulo troca para o zsh como nas outras.
-	Arch: comoVariante(terminal.Shell(pinDotfiles, "zsh", "git", "curl")),
+	Arch: comoVariante(terminal.Shell(pins.Dotfiles, "zsh", "git", "curl")),
 	// O chsh fica no util-linux, que já vem no Workstation.
-	Fedora:     comoVariante(terminal.Shell(pinDotfiles, "zsh", "git", "curl", "util-linux")),
-	Silverblue: comoVarianteSilverblue(silverblue.Shell(pinDotfiles)),
+	Fedora:     comoVariante(terminal.Shell(pins.Dotfiles, "zsh", "git", "curl", "util-linux")),
+	Silverblue: comoVarianteSilverblue(silverblue.Shell(pins.Dotfiles)),
 })

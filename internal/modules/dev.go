@@ -6,6 +6,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/distro/fedora"
 	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
+	"github.com/vinicgobbi/post-install/internal/pins"
 )
 
 var rust = comVariantes(ubuntu.Rust(), Module{
@@ -30,7 +31,7 @@ var podman = comVariantes(ubuntu.Podman(), Module{
 })
 
 var vscode = comVariantes(ubuntu.VSCode(), Module{
-	Arch:   comoVariante(cachyos.VSCode(pinsAUR)),
+	Arch:   comoVariante(cachyos.VSCode(pins.AUR)),
 	Fedora: comoVariante(fedora.VSCode()),
 	// Na box, exportado para o menu de apps e como o comando "code" do host.
 	Silverblue: &Variante{
@@ -55,7 +56,7 @@ var node = comVariantes(dev.Node(), Module{
 })
 
 var phpSQLServer = comVariantes(ubuntu.PHPSQLServer(), Module{
-	Arch:       comoVariante(cachyos.PHPSQLServer(pinsAUR)),
+	Arch:       comoVariante(cachyos.PHPSQLServer(pins.AUR)),
 	Fedora:     comoVariante(fedora.PHPSQLServer()),
 	Silverblue: &Variante{Box: true},
 })

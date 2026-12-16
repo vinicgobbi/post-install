@@ -1,4 +1,6 @@
-package modules
+// Package pins fixa o código de terceiros e dos repositórios pessoais que o
+// programa executa.
+package pins
 
 import "github.com/vinicgobbi/post-install/internal/comum/repo"
 
@@ -33,9 +35,9 @@ const (
 	aurPhpSqlsrvCommit           = "9bcc15394f8334a2ccefe0510dc1e40bc6e028e0"
 )
 
-// pinsAUR liga cada pacote do AUR usado ao repositório e ao commit fixado do
+// AUR liga cada pacote do AUR usado ao repositório e ao commit fixado do
 // PKGBUILD dele.
-var pinsAUR = map[string]repo.Pin{
+var AUR = map[string]repo.Pin{
 	"google-chrome":          {Repo: aurGoogleChromeRepo, Commit: aurGoogleChromeCommit},
 	"visual-studio-code-bin": {Repo: aurVisualStudioCodeBinRepo, Commit: aurVisualStudioCodeBinCommit},
 	"msodbcsql":              {Repo: aurMsodbcsqlRepo, Commit: aurMsodbcsqlCommit},
@@ -43,5 +45,13 @@ var pinsAUR = map[string]repo.Pin{
 	"php-sqlsrv":             {Repo: aurPhpSqlsrvRepo, Commit: aurPhpSqlsrvCommit},
 }
 
-// pinDotfiles são os dotfiles no commit fixado.
-var pinDotfiles = repo.Pin{Repo: dotfilesRepo, Commit: dotfilesCommit}
+// Dotfiles são os dotfiles no commit fixado.
+var Dotfiles = repo.Pin{Repo: dotfilesRepo, Commit: dotfilesCommit}
+
+// VSCodeNautilus e CopiarCaminho são as extensões do Nautilus; SpicesApplets,
+// os applets da Cinnamon Spices.
+var (
+	VSCodeNautilus = repo.Pin{Repo: vscodeNautilusRepo, Commit: vscodeNautilusCommit}
+	CopiarCaminho  = repo.Pin{Repo: copypathRepo, Commit: copypathCommit}
+	SpicesApplets  = repo.Pin{Repo: spicesAppletsRepo, Commit: spicesAppletsCommit}
+)

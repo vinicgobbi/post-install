@@ -9,6 +9,7 @@ import (
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -72,7 +73,7 @@ func TestInstalarAUR(t *testing.T) {
 	esperado := []string{
 		"pacman -S --needed --noconfirm base-devel git",
 		"install -d -m 0700 -o ana /tmp/teste/aur-google-chrome",
-		"git clone --quiet 'https://aur.archlinux.org/google-chrome.git' '/tmp/teste/aur-google-chrome/src'; git -C '/tmp/teste/aur-google-chrome/src' -c advice.detachedHead=false checkout --quiet '" + aurGoogleChromeCommit + "'",
+		"git clone --quiet 'https://aur.archlinux.org/google-chrome.git' '/tmp/teste/aur-google-chrome/src'; git -C '/tmp/teste/aur-google-chrome/src' -c advice.detachedHead=false checkout --quiet '" + pins.AUR["google-chrome"].Commit + "'",
 		"dependências de /tmp/teste/aur-google-chrome/src/.SRCINFO",
 		"makepkg --noconfirm --nocheck",
 		"pacman -U --noconfirm",
@@ -101,7 +102,7 @@ func TestInstalarAUR(t *testing.T) {
 // Todo pacote do AUR que os módulos instalam tem commit fixado.
 func TestPinsAUR(t *testing.T) {
 	for _, pkg := range []string{"google-chrome", "visual-studio-code-bin", "msodbcsql", "mssql-tools", "php-sqlsrv"} {
-		pin, ok := pinsAUR[pkg]
+		pin, ok := pins.AUR[pkg]
 		if !ok || len(pin.Commit) != 40 || pin.Repo != "https://aur.archlinux.org/"+pkg+".git" {
 			t.Errorf("%s: pin %+v", pkg, pin)
 		}

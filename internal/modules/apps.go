@@ -8,6 +8,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/distro/mint"
 	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
+	"github.com/vinicgobbi/post-install/internal/pins"
 )
 
 var moduloSolaar = comVariantes(ubuntu.Solaar(), Module{
@@ -51,7 +52,7 @@ var bitwarden = comVariantes(ubuntu.Bitwarden(), Module{
 })
 
 var chrome = comVariantes(ubuntu.Chrome(), Module{
-	Arch:       comoVariante(cachyos.Chrome(pinsAUR)),
+	Arch:       comoVariante(cachyos.Chrome(pins.AUR)),
 	Fedora:     comoVariante(fedora.Chrome()),
 	Silverblue: comoVariante(silverblue.Chrome()),
 })

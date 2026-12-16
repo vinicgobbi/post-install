@@ -3,13 +3,13 @@ package modules
 import (
 	_ "embed"
 
-	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/desktop/cinnamon"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/desktop/kde"
 	"github.com/vinicgobbi/post-install/internal/distro/cachyos"
 	"github.com/vinicgobbi/post-install/internal/distro/fedora"
 	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
+	"github.com/vinicgobbi/post-install/internal/pins"
 )
 
 var temasYaru = comVariantes(ubuntu.TemasYaru(), Module{
@@ -30,8 +30,8 @@ var pacotesNautilusFedora = []string{"nautilus-python", "python3-gobject", "wl-c
 func opcoesNautilus(pacotes ...string) gnome.OpcoesNautilus {
 	return gnome.OpcoesNautilus{
 		Pacotes:       pacotes,
-		VSCode:        repo.Pin{Repo: vscodeNautilusRepo, Commit: vscodeNautilusCommit},
-		CopiarCaminho: repo.Pin{Repo: copypathRepo, Commit: copypathCommit},
+		VSCode:        pins.VSCodeNautilus,
+		CopiarCaminho: pins.CopiarCaminho,
 	}
 }
 

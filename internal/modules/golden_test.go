@@ -31,6 +31,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -561,16 +562,16 @@ func cenarios(t *testing.T) []cenario {
 // fixos, para esses PRs não exigirem regravar os golden.
 func normalizar(s string) string {
 	var aur []string
-	for pkg, pin := range pinsAUR {
+	for pkg, pin := range pins.AUR {
 		// O commit inteiro (no git checkout) antes do curto (na mensagem).
 		aur = append(aur, pin.Commit, "<commit AUR "+pkg+">", pin.Commit[:7], "<commit AUR "+pkg+">")
 	}
 	s = strings.NewReplacer(aur...).Replace(s)
 	return strings.NewReplacer(
 		runner.Marca, "<data-hora>",
-		dotfilesCommit, "<dotfilesCommit>",
-		vscodeNautilusCommit, "<vscodeNautilusCommit>",
-		copypathCommit, "<copypathCommit>",
+		pins.Dotfiles.Commit, "<dotfilesCommit>",
+		pins.VSCodeNautilus.Commit, "<vscodeNautilusCommit>",
+		pins.CopiarCaminho.Commit, "<copypathCommit>",
 		"Solaar "+solaar.Tag, "Solaar <solaarTag>",
 		solaar.RegraDestino+" ("+strconv.Itoa(len(solaar.Regra))+" bytes)", solaar.RegraDestino+" (<regraSolaar> bytes)",
 	).Replace(s)
