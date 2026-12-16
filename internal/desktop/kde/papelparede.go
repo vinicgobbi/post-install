@@ -16,7 +16,7 @@ import (
 func PapelParede() core.Module {
 	return core.Module{
 		ID:    "papel_parede",
-		Grupo: core.GrupoGNOME,
+		Grupo: core.GrupoDesktop,
 		Title: "Papel de parede",
 		Desc:  "Copia o papel de parede escolhido para ~/.local/share/backgrounds e aplica no KDE Plasma, na tela de bloqueio e na tela de login (Plasma Login ou SDDM)",
 		Run: func(c *core.Ctx) error {

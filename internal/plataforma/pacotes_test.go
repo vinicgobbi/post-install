@@ -11,6 +11,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/sistema"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/distro/fedora"
+	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
@@ -177,4 +178,82 @@ func distroDaFamilia(t *testing.T, f sysinfo.Familia) core.Distro {
 		t.Fatal(err)
 	}
 	return d
+}
+
+// O gpg confere a chave: numa instalação sem ele, InstalarChaveAPT o instala
+// antes; com ele, não mexe nos pacotes.
+func TestInstalarChaveAPTSemGPG(t *testing.T) {
+	for _, temGPG := range []bool{false, true} {
+		h := &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{"gpg": temGPG}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
+		c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
+		if err := repo.InstalarChaveAPT(c, "https://exemplo.test/chave.asc", "/etc/apt/keyrings/exemplo.asc", "ABCD"); err != nil {
+			t.Fatal(err)
+		}
+		log := strings.Join(*linhas, "\n")
+		if instalou := strings.Contains(log, "install -y gpg"); instalou == temGPG {
+			t.Errorf("com o gpg = %v, instalou o gpg = %v:\n%s", temGPG, instalou, log)
+		}
+		if !strings.HasSuffix(log, "install -D -m 0644 /tmp/teste/exemplo.asc /etc/apt/keyrings/exemplo.asc") {
+			t.Errorf("a chave não foi instalada por último:\n%s", log)
+		}
+	}
+}
+
+// Numa reexecução no Ubuntu 22.04/24.04, o repositório do mise já está no
+// extrepo: o módulo não roda o "extrepo enable" de novo (que mudaria o
+// arquivo), a menos que ele esteja desabilitado.
+func TestMiseExtrepoReexecucao(t *testing.T) {
+	const arquivo = "etc/apt/sources.list.d/extrepo_mise.sources"
+	for _, cc := range []struct {
+		nome     string
+		conteudo string // vazio: o arquivo não existe
+		habilita bool
+	}{
+		{"primeira execução", "", true},
+		{"já habilitado", "Types: deb\nUris: https://mise.jdx.dev/deb\n", false},
+		{"desabilitado", "Types: deb\nUris: https://mise.jdx.dev/deb\nEnabled: no\n", true},
+	} {
+		h := &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
+		if cc.conteudo != "" {
+			h.arquivos[arquivo] = arq(cc.conteudo)
+		}
+		c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
+		c.Sys = &sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "24.04", VersionID: "24.04", Arch: "amd64"}
+		if err := ubuntu.Mise().Run(c); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(strings.Join(*linhas, "\n"), "extrepo enable mise"); got != cc.habilita {
+			t.Errorf("%s: extrepo enable = %v, esperado %v", cc.nome, got, cc.habilita)
+		}
+	}
+}
+
+// TestMisePPAReexecucao: o add-apt-repository reescreve o arquivo da PPA a
+// cada chamada, então numa reexecução ele não roda de novo.
+func TestMisePPAReexecucao(t *testing.T) {
+	const fonte = "Types: deb\nURIs: https://ppa.launchpadcontent.net/jdxcode/mise/ubuntu/\nSuites: resolute\n"
+	for _, cc := range []struct {
+		nome     string
+		arquivos map[string]string
+		adiciona bool
+	}{
+		{"primeira execução", nil, true},
+		{"já configurada", map[string]string{"etc/apt/sources.list.d/jdxcode-ubuntu-mise-resolute.sources": fonte}, false},
+		{"no formato .list", map[string]string{"etc/apt/sources.list.d/jdxcode-mise-resolute.list": "deb https://ppa.launchpadcontent.net/jdxcode/mise/ubuntu resolute main\n"}, false},
+		{"desabilitada", map[string]string{"etc/apt/sources.list.d/jdxcode-ubuntu-mise-resolute.sources": fonte + "Enabled: no\n"}, true},
+		{"outra PPA", map[string]string{"etc/apt/sources.list.d/outra.sources": "URIs: https://ppa.launchpadcontent.net/jdxcode/outra/ubuntu/\n"}, true},
+	} {
+		h := &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
+		for nome, conteudo := range cc.arquivos {
+			h.arquivos[nome] = arq(conteudo)
+		}
+		c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
+		c.Sys = &sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "26.04", VersionID: "26.04", Codename: "resolute", Arch: "amd64"}
+		if err := ubuntu.Mise().Run(c); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(strings.Join(*linhas, "\n"), "add-apt-repository -y ppa:jdxcode/mise"); got != cc.adiciona {
+			t.Errorf("%s: add-apt-repository = %v, esperado %v", cc.nome, got, cc.adiciona)
+		}
+	}
 }

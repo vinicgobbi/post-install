@@ -164,7 +164,7 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 			"var/lib/snapd/desktop/applications/firefox_firefox.desktop":            arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n"),
 			"usr/share/desktop-directories/Game.directory":                          arq("[Desktop Entry]\nName=Games\n"),
 		},
-		binarios: map[string]bool{"gnome-shell": true, "gnome-extensions": true, "snap": true, "add-apt-repository": true},
+		binarios: map[string]bool{"gnome-shell": true, "gnome-extensions": true, "snap": true, "add-apt-repository": true, "gpg": true},
 		comandos: map[string]string{
 			"getent -s files passwd ana":              "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
 			"getent passwd ana":                       "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
@@ -381,7 +381,7 @@ func mintBase(t *testing.T, versao string, sys sysinfo.Info) cenario {
 	c := ubuntuLimpo(t, versao)
 	c.sys = sys
 	h := c.host
-	h.binarios = map[string]bool{"cinnamon": true, "flatpak": true, "add-apt-repository": true}
+	h.binarios = map[string]bool{"cinnamon": true, "flatpak": true, "add-apt-repository": true, "gpg": true}
 	for _, k := range []string{"snap list firefox", "snap list thunderbird", "gnome-shell --version",
 		"[ana] gsettings get org.gnome.shell enabled-extensions", "[ana] gsettings get org.gnome.shell disabled-extensions"} {
 		delete(h.comandos, k)

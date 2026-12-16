@@ -11,7 +11,7 @@ import (
 func Nemo() core.Module {
 	return core.Module{
 		ID:    "nautilus",
-		Grupo: core.GrupoGNOME,
+		Grupo: core.GrupoDesktop,
 		Title: "Nemo: VSCode, copiar caminho e Projetos",
 		Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Nemo (ações do Nemo) e cria a pasta Projetos (diretório XDG e favorito na barra lateral)",
 		Run:   instalarAcoesNemo,

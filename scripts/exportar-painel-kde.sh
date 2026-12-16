@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exporta os painéis do Plasma desta máquina para GNOME/painel-kde.appletsrc
-# e GNOME/painel-kde.plasmashellrc, o modelo que o módulo apps_gnome aplica
+# e GNOME/painel-kde.plasmashellrc, o modelo que o módulo menu_apps aplica
 # no KDE ("Painel do Plasma"). Copia, sem mudar nada, todas as seções de
 # cada painel (os widgets, a bandeja e as configurações deles) e das views
 # dos painéis (espessura, flutuante...), inclusive os painéis de monitores
@@ -44,7 +44,7 @@ extrair() {
 
 cabecalho() {
 	cat <<'EOF'
-# Painéis do Plasma aplicados pelo módulo "apps_gnome" do post-install no
+# Painéis do Plasma aplicados pelo módulo "menu_apps" do post-install no
 # KDE. Gerado por scripts/exportar-painel-kde.sh (não edite à mão: configure
 # o painel no Plasma e exporte de novo). Os IDs são renumerados na
 # aplicação se colidirem com os da máquina.

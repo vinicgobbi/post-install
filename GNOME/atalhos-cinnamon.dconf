@@ -1,4 +1,4 @@
-# Atalhos do Cinnamon (Linux Mint), carregados pelo módulo "atalhos_gnome" com:
+# Atalhos do Cinnamon (Linux Mint), carregados pelo módulo "atalhos" com:
 #   dconf load /org/cinnamon/ < atalhos-cinnamon.dconf
 # Print e Shift+Super+S abrem a captura do Flameshot (seleção de área com
 # anotação) na sessão X11. Na sessão Wayland, onde o Flameshot não é

@@ -161,3 +161,27 @@ func TestCopiarGrupoDoSistema(t *testing.T) {
 		t.Errorf("log =\n%s\nesperado\n%s", strings.Join(*linhas, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// O "code" de /usr/local/bin (no secure_path do sudo) é um script do root.
+// O link para o ~/.local/bin do usuário, que versões anteriores criavam, é
+// apagado antes da gravação: o WriteFile seguiria o link e gravaria, como
+// root, no arquivo do usuário.
+func TestExportarVSCode(t *testing.T) {
+	for _, link := range []bool{false, true} {
+		h := &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{}, http: map[string]string{}, semResposta: map[string]bool{},
+			comandos: map[string]string{"getent passwd ana": "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n"}}
+		if link {
+			h.comandos["test -L /usr/local/bin/code"] = ""
+		}
+		c, linhas := ctxDryRun(t, sysinfo.FedoraAtomico, h)
+		if err := silverblue.ExportarVSCode(c); err != nil {
+			t.Fatal(err)
+		}
+		log := strings.Join(*linhas, "\n")
+		apagou := strings.Index(log, "rm -f /usr/local/bin/code")
+		gravou := strings.Index(log, "escrever /usr/local/bin/code")
+		if (apagou >= 0) != link || gravou < 0 || apagou > gravou || strings.Contains(log, "ln -s") {
+			t.Errorf("com o link antigo = %v:\n%s", link, log)
+		}
+	}
+}

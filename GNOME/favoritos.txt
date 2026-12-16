@@ -1,7 +1,7 @@
 # Apps fixados na barra de favoritos (dash/dock; no Mint, a barra de tarefas
 # do painel, já que os favoritos do menu do Cinnamon ficam com os apps de
 # programação), aplicados pelo módulo
-# "apps_gnome" do post-install, na ordem abaixo.
+# "menu_apps" do post-install, na ordem abaixo.
 #
 # Um app por linha (ID do .desktop). Alternativas separadas por "|": entra o
 # primeiro que estiver instalado (o terminal e a loja mudam de uma distro para

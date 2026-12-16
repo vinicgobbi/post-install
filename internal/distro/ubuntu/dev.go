@@ -1,6 +1,7 @@
 package ubuntu
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -60,6 +61,34 @@ func misePelaPPA(versao string) bool {
 		return true
 	}
 	return ma > 26 || (ma == 26 && mi >= 4)
+}
+
+// extrepoHabilitado diz se o repositório nome do extrepo já está habilitado.
+// Um "extrepo enable" de novo acrescentaria "Enabled: yes" ao arquivo, que
+// mudaria a cada reexecução; desabilitado (Enabled: no), ele é reabilitado.
+func extrepoHabilitado(c *core.Ctx, nome string) bool {
+	data, err := c.ReadFile("/etc/apt/sources.list.d/extrepo_" + nome + ".sources")
+	return err == nil && !reFonteDesabilitada.Match(data)
+}
+
+var reFonteDesabilitada = regexp.MustCompile(`(?mi)^Enabled:\s*no\s*$`)
+
+// ppaHabilitado diz se alguma fonte do APT já aponta para a PPA (no formato
+// "dono/nome") sem estar desabilitada. O add-apt-repository reescreve o
+// arquivo a cada chamada (muda a formatação da chave embutida), então ele só
+// roda quando a PPA ainda não está lá.
+func ppaHabilitado(c *core.Ctx, ppa string) bool {
+	endereco := "ppa.launchpadcontent.net/" + ppa + "/"
+	for _, padrao := range []string{"/etc/apt/sources.list.d/*.sources", "/etc/apt/sources.list.d/*.list"} {
+		arquivos, _ := c.Glob(padrao)
+		for _, arquivo := range arquivos {
+			data, err := c.ReadFile(arquivo)
+			if err == nil && strings.Contains(string(data), endereco) && !reFonteDesabilitada.Match(data) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func gcmDeb(name string) bool {
@@ -122,6 +151,7 @@ func VSCode() core.Module {
 			asc := c.Temp("microsoft.asc")
 			err := step(
 				func() error { return c.Download("https://packages.microsoft.com/keys/microsoft.asc", asc) },
+				func() error { return pacotes.Garantir(c, "gpg", "gpg") },
 				func() error { return c.VerifyKey(asc, repo.FprMicrosoft) },
 				func() error { return c.MkdirAll("/etc/apt/keyrings", 0o755) },
 				func() error {
@@ -155,7 +185,11 @@ func PHPSQLServer() core.Module {
 			err := step(
 				func() error { return repoMicrosoft(c) },
 				func() error { return pacotes.AtualizarListas(c) },
-				func() error { return c.Pacotes.Instalar(c, nil, "php", "composer", "php-dev", "php-xml", "php-pear") },
+				// O g++ e o make compilam as extensões do PECL: no Ubuntu 26.04, o
+				// php-dev deixou de trazê-los.
+				func() error {
+					return c.Pacotes.Instalar(c, nil, "php", "composer", "php-dev", "php-xml", "php-pear", "g++", "make")
+				},
 				func() error {
 					return c.Pacotes.Instalar(c, []string{"ACCEPT_EULA=Y"}, "msodbcsql18", "mssql-tools18", "unixodbc-dev")
 				},
@@ -222,8 +256,16 @@ func Mise() core.Module {
 			case misePelaPPA(c.Sys.UbuntuVersion):
 				c.Log.Infof("Instalando o mise pela PPA jdxcode/mise...")
 				passos = []func() error{
-					func() error { return pacotes.Garantir(c, "add-apt-repository", "software-properties-common") },
-					func() error { return c.Run("add-apt-repository", "-y", "ppa:jdxcode/mise") },
+					func() error {
+						if ppaHabilitado(c, "jdxcode/mise") {
+							c.Log.Infof("A PPA jdxcode/mise já está configurada.")
+							return nil
+						}
+						if err := pacotes.Garantir(c, "add-apt-repository", "software-properties-common"); err != nil {
+							return err
+						}
+						return c.Run("add-apt-repository", "-y", "ppa:jdxcode/mise")
+					},
 				}
 			case c.Sys.Derivado():
 				c.Log.Infof("Instalando o mise pelo repositório APT oficial...")
@@ -240,7 +282,13 @@ func Mise() core.Module {
 				c.Log.Infof("Instalando o mise pelo extrepo...")
 				passos = []func() error{
 					func() error { return c.Pacotes.Instalar(c, nil, "extrepo") },
-					func() error { return c.Run("extrepo", "enable", "mise") },
+					func() error {
+						if extrepoHabilitado(c, "mise") {
+							c.Log.Infof("O repositório do mise já está habilitado no extrepo.")
+							return nil
+						}
+						return c.Run("extrepo", "enable", "mise")
+					},
 				}
 			}
 			err := step(append(passos,

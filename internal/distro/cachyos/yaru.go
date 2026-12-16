@@ -13,7 +13,7 @@ import (
 func TemasYaru() core.Module {
 	return core.Module{
 		ID:    "temas_yaru",
-		Grupo: core.GrupoGNOME,
+		Grupo: core.GrupoDesktop,
 		Title: "Botões das janelas",
 		Desc:  "Ativa os botões de minimizar e maximizar nas janelas do GNOME, se ainda não estiverem (o tema do CachyOS não muda)",
 		Run:   gnome.AtivarBotoesJanela,

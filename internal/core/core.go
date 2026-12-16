@@ -19,7 +19,7 @@ const (
 	GrupoAplicativos     = "Aplicativos"
 	GrupoDesenvolvimento = "Desenvolvimento"
 	GrupoRede            = "Rede e virtualização"
-	GrupoGNOME           = "GNOME e aparência"
+	GrupoDesktop         = "Desktop e aparência"
 	GrupoFinalizacao     = "Finalização"
 )
 

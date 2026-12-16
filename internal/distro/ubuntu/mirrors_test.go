@@ -59,8 +59,13 @@ func TestTrocarMirrorUbuntu(t *testing.T) {
 		"URIs: mirror://mirrors.ubuntu.com/mirrors.txt":                  "URIs: " + m,
 		// Linux Mint: sem a barra final, e o repositório do Mint fica.
 		"deb http://packages.linuxmint.com zara main upstream import backport\ndeb http://archive.ubuntu.com/ubuntu noble main\n": "deb http://packages.linuxmint.com zara main upstream import backport\ndeb " + m + " noble main\n",
-		// Outros endereços não mudam.
-		"deb http://archive.ubuntu.com/ubuntu-ports noble main\n": "deb http://archive.ubuntu.com/ubuntu-ports noble main\n",
+		// Os regionais, que o instalador escolhe pelo país, também.
+		"deb http://br.archive.ubuntu.com/ubuntu/ noble main\n":       "deb " + m + " noble main\n",
+		"URIs: http://br.archive.ubuntu.com/ubuntu/\nSuites: noble\n": "URIs: " + m + "\nSuites: noble\n",
+		// Outros endereços não mudam, nem o mirror de uma execução anterior.
+		"deb " + m + " noble main\n":                                    "deb " + m + " noble main\n",
+		"deb http://br.archive.ubuntu.com.exemplo/ubuntu/ noble main\n": "deb http://br.archive.ubuntu.com.exemplo/ubuntu/ noble main\n",
+		"deb http://archive.ubuntu.com/ubuntu-ports noble main\n":       "deb http://archive.ubuntu.com/ubuntu-ports noble main\n",
 	}
 	for in, want := range casos {
 		if got := trocarMirror(in, m); got != want {

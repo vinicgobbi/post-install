@@ -59,7 +59,9 @@ func garantirSubIDs(c *core.Ctx, arquivo string) error {
 
 // faixaSubID devolve a linha a acrescentar ao /etc/subuid (ou subgid) e se ela
 // falta: o usuário (por nome ou UID) sem faixa recebe a primeira livre depois
-// das existentes, começando em 100000 como o useradd.
+// das existentes, começando em 100000 como o useradd. Num arquivo que não
+// termina com quebra de linha, a linha começa com uma, para não grudar na
+// última (o que tiraria a faixa do outro usuário).
 func faixaSubID(conteudo, user, uid string) (string, bool) {
 	inicio := 100000
 	for _, l := range strings.Split(conteudo, "\n") {
@@ -76,7 +78,11 @@ func faixaSubID(conteudo, user, uid string) (string, bool) {
 			inicio = ini + n
 		}
 	}
-	return fmt.Sprintf("%s:%d:%d\n", user, inicio, tamanhoSubID), true
+	linha := fmt.Sprintf("%s:%d:%d\n", user, inicio, tamanhoSubID)
+	if conteudo != "" && !strings.HasSuffix(conteudo, "\n") {
+		linha = "\n" + linha
+	}
+	return linha, true
 }
 
 func InstalarPodman(c *core.Ctx, pkgs ...string) error {

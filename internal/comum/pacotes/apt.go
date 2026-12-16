@@ -1,6 +1,8 @@
 package pacotes
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -30,9 +32,16 @@ func AptGet(c *core.Ctx, args ...string) error {
 }
 
 // AptGetEnv é AptGet com variáveis de ambiente extras (ex.: ACCEPT_EULA=Y).
+// O erro mostra o comando sem as opções fixas, que encheriam a linha do
+// resumo (o log mostra o comando inteiro).
 func AptGetEnv(c *core.Ctx, env []string, args ...string) error {
 	cmd := ComandoAptGet(args...)
-	return c.RunEnv(env, cmd[0], cmd[1:]...)
+	err := c.RunEnv(env, cmd[0], cmd[1:]...)
+	causa := errors.Unwrap(err)
+	if err == nil || c.Ctx.Err() != nil || causa == nil {
+		return err
+	}
+	return fmt.Errorf("%s: %w", strings.Join(append([]string{"apt-get"}, args...), " "), causa)
 }
 
 // ComandoAptGet é a linha do apt-get com as opções fixas e os args dados,

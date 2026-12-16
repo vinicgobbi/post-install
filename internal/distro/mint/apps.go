@@ -15,7 +15,7 @@ import (
 // O Mint já traz o Flatpak e o Flathub, e a loja dele (mintinstall) já
 // mostra os Flatpaks. O plugin snap do GNOME Software puxaria o snapd,
 // que o Mint bloqueia (/etc/apt/preferences.d/nosnap.pref).
-// Sem o Gradia: no Cinnamon, a captura é do Flameshot (atalhos_gnome).
+// Sem o Gradia: no Cinnamon, a captura é do Flameshot (atalhos).
 func Flatpaks() core.Module {
 	return core.Module{
 		ID:    "flatpaks",

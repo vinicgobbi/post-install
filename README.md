@@ -110,10 +110,10 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 | `firewall` | a interface do firewalld, que o Fedora já traz ativo: `firewall-config` no GNOME e `plasma-firewall` no KDE (a zona padrão não muda) |
 | `virt_manager` | libvirt com os daemons modulares (`virtqemud`...), o padrão do Fedora |
 | `temas_yaru` | só os **ícones** Yaru-dark; o tema é o **adw-gtk3-dark** (o visual do libadwaita nos apps GTK 3), também nos Flatpaks; e os botões de **minimizar e maximizar** voltam às janelas (`button-layout` `appmenu:minimize,maximize,close`) |
-| `extensoes_gnome` | no lugar da dock, do AppIndicator e do Tiling Assistant do Ubuntu, as equivalentes do extensions.gnome.org (veja [Extensões do GNOME](#extensões-do-gnome)) |
+| `extensoes` | no lugar da dock, do AppIndicator e do Tiling Assistant do Ubuntu, as equivalentes do extensions.gnome.org (veja [Extensões do GNOME](#extensões-do-gnome)) |
 | `nautilus` | `nautilus-python` e `python3-gobject` |
 | `ovpn` | `NetworkManager-openvpn-gnome`; no KDE, `NetworkManager-openvpn` e `plasma-nm-openvpn` (o diálogo do Plasma) |
-| `go`, `node`, `claude_code`, `deploy_dev`, `papel_parede`, `atalhos_gnome`, `apps_gnome` | iguais |
+| `go`, `node`, `claude_code`, `deploy_dev`, `papel_parede`, `atalhos`, `menu_apps` | iguais |
 
 No **Fedora KDE Plasma**, os módulos do desktop seguem a variante do KDE
 (veja [No KDE Plasma](#no-kde-plasma)) e o `temas_yaru` fica indisponível:
@@ -181,10 +181,10 @@ não funciona por cima de um deployment com base nova. No host, o
 | `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
 | `virt_manager` | QEMU/KVM e libvirt nas camadas; o virt-manager pelo Flatpak. Os grupos `libvirt` e `kvm` são copiados de `/usr/lib/group` para o `/etc/group` antes do `usermod` |
-| `extensoes_gnome` | igual, com o `make` nas camadas (extensões instaladas do git) |
+| `extensoes` | igual, com o `make` nas camadas (extensões instaladas do git) |
 | `appimages` | igual, no host, com o FUSE 2 (`fuse-libs`) nas camadas |
 | `mirrors`, `remover_libreoffice` | indisponíveis |
-| `papel_parede`, `atalhos_gnome`, `apps_gnome` | iguais |
+| `papel_parede`, `atalhos`, `menu_apps` | iguais |
 
 O **Kinoite** (KDE) ainda não é suportado. As variantes do KDE já existem,
 então ele deve entrar como a mesma família, com `Desktop=KDE`.
@@ -206,7 +206,7 @@ Nos dois:
 | `mise` | com base anterior à 26.04, pelo repositório APT oficial (`mise.jdx.dev/deb`, chave conferida), já que o `extrepo` não reconhece a distribuição |
 | `temas_yaru` | **indisponível**: o tema e os ícones da distribuição (Mint-Y, temas do Zorin) ficam como estão |
 
-No **Zorin OS** (GNOME), o resto é igual ao Ubuntu; o `extensoes_gnome`
+No **Zorin OS** (GNOME), o resto é igual ao Ubuntu; o `extensoes`
 ativa a barra de tarefas e o AppIndicator que vêm com o Zorin no lugar da
 dock e do AppIndicator do Ubuntu, sem baixar o Dash to Dock por cima da
 barra (veja [Extensões do GNOME](#extensões-do-gnome)).
@@ -218,10 +218,10 @@ Cinnamon, com os mesmos IDs:
 |----|---------|
 | `flatpaks` | só o Flathub e a lista de apps (o Mint já traz o Flatpak, e a loja dele mostra os Flatpaks); sem o GNOME Software com o plugin snap, que puxaria o snapd que o Mint bloqueia; sem o Gradia, já que a captura de tela no Cinnamon é do Flameshot |
 | `papel_parede` | `org.cinnamon.desktop.background` |
-| `atalhos_gnome` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
+| `atalhos` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
 | `nautilus` | **Nemo**: ações do Nemo (`~/.local/share/nemo/actions`) "Abrir com o VSCode" (na seleção ou no fundo da pasta) e "Copiar caminho", e a pasta Projetos |
-| `apps_gnome` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
-| `extensoes_gnome` | **Applets do Cinnamon**, no lugar das extensões de lock keys e do GSConnect: o `kdeconnect` (apt) e os applets da [Cinnamon Spices](https://cinnamon-spices.linuxmint.com/) `betterlock` (Caps Lock e Num Lock no painel; só funciona na sessão X11) e `kdecapplet@joejoetv` (dispositivos do KDE Connect), baixados do repositório oficial no commit fixado em `pins.go` e colocados no painel à esquerda do applet de teclado (sem duplicar). Também adiciona ao Nemo a ação "Enviar pelo KDE Connect" (com o `zenity` ou o `xenity`) e, se o ufw estiver ativo, libera as portas 1714 a 1764 (TCP e UDP) do KDE Connect |
+| `menu_apps` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
+| `extensoes` | **Applets do Cinnamon**, no lugar das extensões de lock keys e do GSConnect: o `kdeconnect` (apt) e os applets da [Cinnamon Spices](https://cinnamon-spices.linuxmint.com/) `betterlock` (Caps Lock e Num Lock no painel; só funciona na sessão X11) e `kdecapplet@joejoetv` (dispositivos do KDE Connect), baixados do repositório oficial no commit fixado em `pins.go` e colocados no painel à esquerda do applet de teclado (sem duplicar). Também adiciona ao Nemo a ação "Enviar pelo KDE Connect" (com o `zenity` ou o `xenity`) e, se o ufw estiver ativo, libera as portas 1714 a 1764 (TCP e UDP) do KDE Connect |
 
 ## No CachyOS
 
@@ -283,10 +283,10 @@ uma variante do KDE, com os mesmos IDs (e o tema da distribuição não muda):
 | ID | No KDE |
 |----|--------|
 | `papel_parede` | `plasma-apply-wallpaperimage` (precisa da sessão do Plasma aberta), e a mesma imagem na tela de bloqueio e na tela de login (Plasma Login ou SDDM; veja [Papel de parede](#papel-de-parede)) |
-| `atalhos_gnome` | **Atalhos do KDE**: o Print continua com o Spectacle; Meta+Shift+S captura uma região (junto do padrão Meta+Shift+Print) e Meta+Shift+R grava uma região, no `kglobalshortcutsrc`, e o volume muda de 2 em 2% (`VolumeStep` no `plasmaparc`, como o `volume-step` do GNOME); Meta+. abre o seletor de emojis (`plasma-emojier`) e as bordas da tela ficam desativadas (o canto superior esquerdo deixa de abrir a Visão geral: `BorderActivate=9` no `kwinrc`); valem a partir do próximo login |
+| `atalhos` | **Atalhos do KDE**: o Print continua com o Spectacle; Meta+Shift+S captura uma região (junto do padrão Meta+Shift+Print) e Meta+Shift+R grava uma região, no `kglobalshortcutsrc`, e o volume muda de 2 em 2% (`VolumeStep` no `plasmaparc`, como o `volume-step` do GNOME); Meta+. abre o seletor de emojis (`plasma-emojier`) e as bordas da tela ficam desativadas (o canto superior esquerdo deixa de abrir a Visão geral: `BorderActivate=9` no `kwinrc`); valem a partir do próximo login |
 | `nautilus` | **Dolphin**: service menus (`~/.local/share/kio/servicemenus`) "Abrir com o VSCode" e "Copiar caminho", e a pasta Projetos (diretório XDG) |
-| `apps_gnome` | **Painéis do Plasma**: troca os painéis da máquina pelos de `GNOME/painel-kde.appletsrc` e `GNOME/painel-kde.plasmashellrc`, exatamente como na máquina de referência (veja abaixo) |
-| `extensoes_gnome` | **indisponível**: as extensões do GNOME não rodam no Plasma |
+| `menu_apps` | **Painéis do Plasma**: troca os painéis da máquina pelos de `GNOME/painel-kde.appletsrc` e `GNOME/painel-kde.plasmashellrc`, exatamente como na máquina de referência (veja abaixo) |
+| `extensoes` | **indisponível**: as extensões do GNOME não rodam no Plasma |
 
 No Kubuntu, o que muda fora do desktop: o `flatpaks` instala o backend de
 Flatpak do Discover (`plasma-discover-backend-flatpak`) no lugar do GNOME
@@ -352,12 +352,12 @@ desmarcado sozinho.
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |
 | | `ovpn` | importa os `.ovpn` de `OVPN/` no NetworkManager |
 | | `virt_manager` | QEMU/KVM, libvirt e virt-manager |
-| GNOME e aparência | `temas_yaru` | temas e ícones Yaru, sincronizados com os apps Flatpak |
+| Desktop e aparência | `temas_yaru` | temas e ícones Yaru, sincronizados com os apps Flatpak |
 | | `papel_parede` | aplica o papel de parede escolhido |
-| | `extensoes_gnome` | extensões de `GNOME/extensoes.txt` e as preferências delas |
-| | `atalhos_gnome` | atalhos de `GNOME/atalhos.dconf` |
+| | `extensoes` | extensões de `GNOME/extensoes.txt` e as preferências delas |
+| | `atalhos` | atalhos de `GNOME/atalhos.dconf` |
 | | `nautilus` | "Abrir com o VSCode", "Copiar caminho" e a pasta Projetos |
-| | `apps_gnome` | favoritos e pastas do menu de apps |
+| | `menu_apps` | favoritos e pastas do menu de apps |
 | Finalização | `limpeza` | `apt-get autoremove` + `apt-get clean` |
 
 O `shell` roda antes do `mise` porque o instalador do Oh My Zsh troca o
@@ -365,12 +365,35 @@ O `shell` roda antes do `mise` porque o instalador do Oh My Zsh troca o
 escreve só nos arquivos que existirem (`.zshrc`/`.bashrc`). `node`, `rust` e
 `ruby` dependem do `mise` e o marcam junto.
 
+Os IDs `atalhos`, `menu_apps` e `extensoes` se chamavam `atalhos_gnome`,
+`apps_gnome` e `extensoes_gnome` (o grupo, "GNOME e aparência"), de quando só
+havia o GNOME. Os nomes antigos continuam valendo em `--modules` e
+`--skip`, com um aviso.
+
 No Ubuntu e derivados, todo `apt-get` espera até 10 minutos pelo lock do
 dpkg, em vez de falhar logo depois da instalação do sistema, quando a
 atualização automática costuma estar rodando. O `apt-get update` faz o
 mesmo com o lock das listas: tenta de novo enquanto outro programa o
 segura. Numa atualização, o arquivo de configuração que você alterou é
 mantido sem pergunta (`--force-confold`).
+
+### Perfis
+
+Sem `--modules`, os módulos marcados são os do perfil (`--perfil`):
+
+| Perfil | Marca |
+|--------|-------|
+| `essencial` (padrão) | Sistema, Terminal, Aplicativos, Desktop e aparência e Finalização |
+| `dev` | o essencial mais o Desenvolvimento |
+| `completo` | tudo, inclusive Rede e virtualização e os módulos com ⚠ |
+
+Os módulos com ⚠ removem algo, trocam uma configuração do usuário ou
+instalam algo pessoal do autor, e só vêm marcados no `completo`:
+`remover_libreoffice`, `flatpaks_jogos`, `shell` (os dotfiles do autor),
+`deploy_dev` e `menu_apps` (substitui os favoritos e as pastas do menu; no
+KDE, os painéis). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
+estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
+pelo `--modules`.
 
 ## mise (Node, pnpm, Rust, Ruby)
 
@@ -453,13 +476,15 @@ Releases anteriores a essa mudança não têm atestado.
    compatível com o GNOME Shell da máquina, lista essas extensões
    (desmarcadas) para instalar mesmo assim, se quiser — veja
    [Extensões do GNOME](#extensões-do-gnome).
-5. Checklist com todos os módulos, já marcados:
+5. Checklist com todos os módulos, com os do perfil (`--perfil`, padrão
+   `essencial`; veja [Perfis](#perfis)) já marcados:
    - `↑`/`↓` (ou `j`/`k`) — mover · `espaço` — marcar/desmarcar · `a` — todos
    - os módulos aparecem agrupados (veja [Módulos](#módulos)); o painel
      abaixo mostra a descrição do módulo e as dependências
    - marcar um módulo marca as dependências dele; desmarcar uma dependência
      desmarca quem depende dela (com aviso na tela)
-6. Confirmação com a lista do que vai rodar (e o papel de parede e as extensões forçadas).
+6. Confirmação com a lista do que vai rodar (e o papel de parede, as extensões forçadas
+   e, com o motivo, os módulos marcados com ⚠).
 7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
@@ -480,6 +505,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--user NOME` | usuário alvo (pula a pergunta) |
 | `--modules a,b` | seleciona só esses módulos (IDs de `--list`) |
 | `--skip a,b` | desmarca esses módulos |
+| `--perfil NOME` | módulos marcados: `essencial` (padrão), `dev` ou `completo` (veja [Perfis](#perfis)); `--modules` o ignora |
 | `--dry-run` | simula: lista comandos/arquivos sem alterar nada (não exige root) |
 | `--no-tui` | saída em texto simples |
 | `--yes` | não pede confirmação (modo texto) |
@@ -493,8 +519,22 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--version` | mostra a versão |
 
 Sem terminal interativo (pipe, CI), o programa usa o modo texto
-automaticamente e roda todos os módulos (menos os de `--skip`); nesse caso
+automaticamente e roda os módulos do perfil (menos os de `--skip`); nesse caso
 `--user` é obrigatório.
+
+Antes de começar, o programa confere o espaço livre em `/`, `/var` e
+`/home` (no Silverblue, `/sysroot` no lugar do `/`) e a rede. Com menos de
+5 GiB livres ou sem resposta do github.com, ele avisa; com menos de 1 GiB,
+não começa, porque um disco cheio no meio do dpkg deixa pacotes pela metade
+(no `--dry-run`, só avisa).
+
+A TUI precisa de um terminal de pelo menos 80×24; num menor, ela mostra só
+um aviso até a janela crescer (uma execução em andamento continua). Com a
+variável `NO_COLOR` definida ([no-color.org](https://no-color.org)), nem a
+TUI nem o modo texto usam cores.
+
+Se algum módulo falhar, o resumo final mostra o comando que roda de novo só
+o que falhou, foi pulado ou cancelado, com as mesmas opções.
 
 ## Atualização
 
@@ -698,7 +738,7 @@ distribuição se está na lista dela.
      (`listas_test.go`);
    - que todo módulo do Ubuntu existe no Fedora, no CachyOS, no Mint e no
      Zorin (salvo as exceções documentadas nos testes);
-   - que o grupo "GNOME e aparência" do Mint e do KDE não roda o código do
+   - que o grupo "Desktop e aparência" do Mint e do KDE não roda o código do
      GNOME;
    - no Silverblue, quais módulos rodam na box e quais dependem das camadas
      (`silverblue_test.go`).
@@ -799,7 +839,7 @@ Uma distribuição nova é um pacote novo; as existentes não mudam.
    `XDG_CURRENT_DESKTOP`) entra como parâmetro do construtor, como em
    `gnome.Menu([]string{"ubuntu", "GNOME"})` e `kde.Atalhos("kde-spectacle")`.
 2. Use os **mesmos IDs** dos módulos do GNOME quando eles fazem a mesma
-   coisa (`papel_parede`, `atalhos_gnome`, `apps_gnome`...), para o
+   coisa (`papel_parede`, `atalhos`, `menu_apps`...), para o
    `--modules` e o `--skip` valerem em todos os desktops. O que não tem equivalente fica de
    fora da lista, como as extensões do GNOME no KDE.
 3. Acrescente o desktop ao `sysinfo.Desktop` e à detecção dele.
@@ -943,11 +983,11 @@ A pasta `GNOME/` define as extensões (editável sem recompilar):
     (ex.: as do snapd, que só existem no Ubuntu);
 - `extensoes.dconf` — as preferências delas, no formato do `dconf dump`;
 - `atalhos.dconf` — os atalhos de teclado, aplicados pelo módulo
-  `atalhos_gnome` (veja [Atalhos do GNOME](#atalhos-do-gnome));
+  `atalhos` (veja [Atalhos do GNOME](#atalhos-do-gnome));
 - `atalhos-cinnamon.dconf` — os atalhos no Linux Mint (Cinnamon), no formato
   do Cinnamon (o `binding` é uma lista).
 
-O módulo `extensoes_gnome`, como o usuário alvo:
+O módulo `extensoes`, como o usuário alvo:
 
 1. para cada extensão que não vem com o sistema (`/usr/share/gnome-shell/extensions`),
    consulta o [extensions.gnome.org](https://extensions.gnome.org) pela versão
@@ -981,7 +1021,7 @@ janela).
 
 ## Atalhos do GNOME
 
-O módulo `atalhos_gnome` aplica `GNOME/atalhos.dconf` com
+O módulo `atalhos` aplica `GNOME/atalhos.dconf` com
 `dconf load /org/gnome/`:
 
 - `Print` e `Shift+Super+S` abrem a captura interativa do Gradia (Flatpak,
@@ -997,7 +1037,7 @@ para ficarem relativos a `/org/gnome/`.
 
 ## Favoritos e pastas do menu de apps
 
-O módulo `apps_gnome` roda perto do fim, depois de tudo instalado, e organiza
+O módulo `menu_apps` roda perto do fim, depois de tudo instalado, e organiza
 o que existir de fato na máquina — por isso funciona mesmo com módulos
 desmarcados ou apps instalados à mão:
 
@@ -1026,7 +1066,7 @@ disposição do menu é zerada, para o GNOME reordenar tudo.
 
 Um app instalado depois que se encaixe em duas pastas aparece nas duas, já
 que as exclusões são calculadas na hora da execução; basta rodar de novo
-`sudo ./post-install --modules apps_gnome` para reorganizar.
+`sudo ./post-install --modules menu_apps` para reorganizar.
 
 ## Temas Yaru nos apps Flatpak
 
@@ -1144,6 +1184,19 @@ go build -o post-install ./cmd/post-install
 sudo ./post-install                            # usa OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ do repositório
 ```
 
+O `go test` cobre o dry-run (os [golden](#testes-golden)). Para rodar os
+módulos de verdade, duas vezes, num contêiner (docker ou podman), e
+conferir que a segunda execução não muda nada:
+
+```bash
+CGO_ENABLED=0 go build -o post-install ./cmd/post-install
+scripts/reexecucao.sh docker.io/library/ubuntu:26.04 go,mise,node ./post-install
+```
+
+O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04 e
+no Fedora 44. Ele não cobre sessão gráfica, systemd, rpm-ostree nem o
+CachyOS.
+
 ## Versionamento e releases
 
 Os commits seguem [Conventional Commits](https://www.conventionalcommits.org/)
@@ -1195,8 +1248,10 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   binário (`internal/comum/solaar/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub
   publica.
-- **Scripts de instalação remotos.** O Claude Code ainda é instalado pelo
-  `curl | sh` oficial, como o usuário alvo (não como root). O mise vem do
+- **Scripts de instalação remotos.** O Claude Code vem dos repositórios
+  apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório
+  oficial, ele ainda é instalado pelo `install.sh`, como o usuário alvo (não
+  como root). O mise vem do
   repositório assinado (extrepo ou PPA), e Node, pnpm, Rust e Ruby vêm dele,
   que confere os downloads de cada ferramenta. O Tailscale vem do repositório
   oficial assinado.
@@ -1205,6 +1260,11 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   sem conferência de assinatura pelo post-install (o Chrome passa a se
   atualizar pelo repositório assinado do Google depois de instalado; no
   Fedora ele já é instalado pelo repositório, com a assinatura conferida).
+- **A pasta do pacote.** O `sudo` roda como root o binário da pasta onde
+  ele está, então quem pode escrever nessa pasta (o dono dela) pode trocar
+  o binário. Instale o pacote numa pasta só sua, ou do root. A atualização
+  automática não segue links nas pastas do pacote (`GNOME/`, `Wallpapers/`):
+  com um link no caminho, ela recusa.
 
 ## Requisitos
 
