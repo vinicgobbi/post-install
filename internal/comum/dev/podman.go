@@ -1,3 +1,5 @@
+// Package dev tem as peças dos módulos de desenvolvimento que mais de uma
+// distribuição usa.
 package dev
 
 import (

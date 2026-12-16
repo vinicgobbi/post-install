@@ -217,16 +217,13 @@ func ConfigurarPodman(c *core.Ctx) error {
 	return nil
 }
 
-// PacotesLibvirt são os daemons do libvirt com o QEMU/KVM no Fedora.
-var PacotesLibvirt = []string{"qemu-kvm", "libvirt-daemon-kvm", "libvirt-daemon-config-network"}
-
 // InstalarVirtManager: o libvirt e o QEMU ficam no host (camadas);
 // a interface, pelo Flatpak, conectada ao libvirt do sistema.
 func InstalarVirtManager(c *core.Ctx) error {
 	c.Log.Infof("Configurando o QEMU/KVM e o libvirt e instalando o virt-manager (Flatpak)...")
 	rede.AvisarSemVirtualizacao(c)
 	err := step(
-		func() error { return c.Pacotes.Instalar(c, nil, PacotesLibvirt...) },
+		func() error { return c.Pacotes.Instalar(c, nil, rede.PacotesLibvirt...) },
 		func() error {
 			return c.Run("systemctl", append([]string{"enable", "--now"}, rede.SocketsLibvirt()...)...)
 		},

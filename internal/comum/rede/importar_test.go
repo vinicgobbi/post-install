@@ -1,4 +1,4 @@
-package modules
+package rede
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
@@ -31,7 +32,7 @@ case "$*" in
 esac
 `
 
-func ctxNmcli(t *testing.T, estado string) (*Ctx, string, string) {
+func ctxNmcli(t *testing.T, estado string) (*core.Ctx, string, string) {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "nmcli"), []byte(nmcliFalso), 0o755); err != nil {
@@ -48,7 +49,7 @@ func ctxNmcli(t *testing.T, estado string) (*Ctx, string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Ctx{Runner: &runner.Runner{Ctx: context.Background(), Log: log}}, arqEstado, arqLog
+	return &core.Ctx{Runner: &runner.Runner{Ctx: context.Background(), Log: log}}, arqEstado, arqLog
 }
 
 func lerTexto(t *testing.T, path string) string {
@@ -70,7 +71,7 @@ func TestImportarOVPNFalhaMantemAntiga(t *testing.T) {
 	if err := os.WriteFile(arq, []byte("remote vpn.exemplo.test\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := importarOVPN(c, []string{arq}); err != nil {
+	if err := ImportarOVPN(c, []string{arq}); err != nil {
 		t.Fatal(err)
 	}
 	if got := lerTexto(t, estado); got != "empresa:velha-1:vpn\n" {
@@ -90,7 +91,7 @@ func TestImportarOVPNSubstitui(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if err := importarOVPN(c, []string{arq}); err != nil {
+		if err := ImportarOVPN(c, []string{arq}); err != nil {
 			t.Fatal(err)
 		}
 	}

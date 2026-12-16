@@ -1,3 +1,5 @@
+// Package terminal tem as peças dos módulos de terminal que mais de uma
+// distribuição usa: as ferramentas, o Zsh e os dotfiles.
 package terminal
 
 import (
