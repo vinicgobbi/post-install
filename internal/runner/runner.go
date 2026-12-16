@@ -575,9 +575,10 @@ func (r *Runner) RemoveAll(path string) error {
 
 // ---- Rede ----
 
-// semDowngrade recusa redirecionamentos de https:// para http://, que
-// tirariam a proteção do TLS no meio do caminho.
-func semDowngrade(req *http.Request, via []*http.Request) error {
+// SemDowngrade recusa redirecionamentos de https:// para http://, que
+// tirariam a proteção do TLS no meio do caminho. Serve de CheckRedirect para
+// todo cliente HTTP do programa.
+func SemDowngrade(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return errors.New("redirecionamentos demais")
 	}
@@ -588,9 +589,9 @@ func semDowngrade(req *http.Request, via []*http.Request) error {
 }
 
 var (
-	httpClient = &http.Client{Timeout: 10 * time.Minute, CheckRedirect: semDowngrade}
+	httpClient = &http.Client{Timeout: 10 * time.Minute, CheckRedirect: SemDowngrade}
 	// getClient não tem timeout próprio: cada Get define o seu pelo contexto.
-	getClient = &http.Client{CheckRedirect: semDowngrade}
+	getClient = &http.Client{CheckRedirect: SemDowngrade}
 )
 
 // maxGet limita o corpo lido por Get (APIs, listas, páginas HTML): nada
@@ -609,7 +610,7 @@ func (r *Runner) Get(url string, timeout time.Duration) ([]byte, error) {
 	req.Header.Set("User-Agent", "post-install")
 	client := getClient
 	if r.Host != nil {
-		client = &http.Client{Transport: r.Host.Transport(), CheckRedirect: semDowngrade}
+		client = &http.Client{Transport: r.Host.Transport(), CheckRedirect: SemDowngrade}
 	}
 	resp, err := client.Do(req)
 	if err != nil {
