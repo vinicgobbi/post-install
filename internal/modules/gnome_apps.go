@@ -13,6 +13,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/menu"
 	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+	"github.com/vinicgobbi/post-install/internal/desktop/kde"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -20,7 +21,7 @@ var appsGnome = comVariantes(naHora(gnome.Menu(nil), func(c *Ctx) Module { retur
 	Arch: &Variante{},
 	// No Plasma, os painéis inteiros (com os apps fixados) vêm de um modelo
 	// exportado da máquina de referência (veja kde_painel.go).
-	KDE:        painelKDE,
+	KDE:        comoVariante(kde.Paineis()),
 	Fedora:     &Variante{},
 	Silverblue: &Variante{},
 	// O menu do Cinnamon já separa os apps pelas categorias e não tem pastas

@@ -591,6 +591,7 @@ internal/
     projetos/               #   pasta de projetos (Nautilus, Nemo e Dolphin)
   desktop/                  # o que é de um desktop só, sem saber a distribuição
     gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
+    kde/                    #   painéis do Plasma (modelo de GNOME/painel-kde.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
@@ -611,7 +612,6 @@ internal/
     gnome_extensoes.go      #   variantes das extensões do GNOME (o módulo está em desktop/gnome)
     gnome_atalhos.go        #   variantes dos atalhos (o do GNOME está em desktop/gnome)
     gnome_apps.go           #   variantes dos favoritos e pastas do menu de apps
-    kde_painel.go           #   painéis do Plasma (modelo de GNOME/painel-kde.*)
     silverblue.go           #   Silverblue: camadas do rpm-ostree, distrobox de desenvolvimento
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
   config/flatpaks.go        # listas de Flatpaks (apps e jogos)

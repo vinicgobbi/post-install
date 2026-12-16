@@ -7,6 +7,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/projetos"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+	"github.com/vinicgobbi/post-install/internal/desktop/kde"
 )
 
 // O Flatpak não expõe o /usr do host, então os apps Flatpak só enxergam os
@@ -137,11 +138,7 @@ var nautilus = comVariantes(gnome.Nautilus(opcoesNautilus("python3-nautilus", "p
 	Arch: comoVariante(gnome.Nautilus(opcoesNautilus("python-nautilus", "python-gobject", "wl-clipboard", "xclip", "git"))),
 	// O gerenciador de arquivos do KDE é o Dolphin: as mesmas opções viram
 	// service menus.
-	KDE: &Variante{
-		Title: "Dolphin: VSCode, copiar caminho e Projetos",
-		Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Dolphin (service menus) e cria a pasta Projetos (diretório XDG)",
-		Run:   instalarServiceMenusDolphin,
-	},
+	KDE:    comoVariante(kde.Dolphin()),
 	Fedora: comoVariante(gnome.Nautilus(opcoesNautilus(pacotesNautilusFedora...))),
 	// O "code" do host é o VSCode exportado da box (módulo vscode).
 	Silverblue: &Variante{Camadas: pacotesNautilusFedora},
@@ -217,62 +214,5 @@ func instalarAcoesNemo(c *Ctx) error {
 		return err
 	}
 	c.Log.Successf("Ações do Nemo instaladas e pasta de projetos criada.")
-	return nil
-}
-
-// scriptServiceMenusDolphin grava os service menus do usuário em
-// ~/.local/share/kio/servicemenus (o Plasma 6 só carrega os executáveis):
-// abrir no VSCode e copiar os caminhos, um por linha, com o wl-copy no
-// Wayland ou o xclip no X11 (por um script auxiliar, como no Nemo).
-const scriptServiceMenusDolphin = `set -e
-menus="$HOME/.local/share/kio/servicemenus"
-aux="$HOME/.local/share/post-install"
-mkdir -p "$menus" "$aux"
-cat > "$aux/copiar-caminho.sh" <<'ACAO'
-#!/bin/sh
-# Copia os caminhos recebidos, um por linha (service menu do post-install).
-if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
-    printf '%s\n' "$@" | head -c -1 | wl-copy
-else
-    printf '%s\n' "$@" | head -c -1 | xclip -selection clipboard
-fi
-ACAO
-chmod 0755 "$aux/copiar-caminho.sh"
-cat > "$menus/post-install-vscode.desktop" <<'ACAO'
-[Desktop Entry]
-Type=Service
-MimeType=all/all;
-Actions=abrirVSCode
-
-[Desktop Action abrirVSCode]
-Name=Abrir com o VSCode
-Icon=visual-studio-code
-Exec=code %F
-ACAO
-cat > "$menus/post-install-copiar-caminho.desktop" <<ACAO
-[Desktop Entry]
-Type=Service
-MimeType=all/all;
-Actions=copiarCaminho
-
-[Desktop Action copiarCaminho]
-Name=Copiar caminho
-Icon=edit-copy
-Exec=$aux/copiar-caminho.sh %F
-ACAO
-chmod 0755 "$menus/post-install-vscode.desktop" "$menus/post-install-copiar-caminho.desktop"
-`
-
-func instalarServiceMenusDolphin(c *Ctx) error {
-	c.Log.Infof("Adicionando as ações do VSCode e de copiar caminho ao Dolphin...")
-	err := step(
-		func() error { return install(c, "wl-clipboard", "xclip") },
-		func() error { return c.AsUser(scriptServiceMenusDolphin) },
-		func() error { return c.AsUser(projetos.Script) },
-	)
-	if err != nil {
-		return err
-	}
-	c.Log.Successf("Service menus do Dolphin instalados e pasta de projetos criada.")
 	return nil
 }

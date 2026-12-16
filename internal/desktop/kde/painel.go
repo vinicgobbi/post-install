@@ -1,4 +1,4 @@
-package modules
+package kde
 
 import (
 	"errors"
@@ -9,19 +9,25 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/usuario"
+	"github.com/vinicgobbi/post-install/internal/core"
 )
 
-// No KDE, o módulo apps_gnome deixa os painéis do Plasma exatamente como os
-// da máquina de referência: aplica o modelo GNOME/painel-kde.appletsrc e
+// Paineis deixa os painéis do Plasma exatamente como os da máquina de
+// referência: aplica o modelo GNOME/painel-kde.appletsrc e
 // GNOME/painel-kde.plasmashellrc (exportados por
 // scripts/exportar-painel-kde.sh), com um painel por monitor, inclusive os
 // de monitores que não estejam conectados agora (aparecem quando o monitor
 // for ligado). O scripting do plasmashell não cria painel em monitor
 // ausente, então os arquivos são gravados direto, com o plasmashell parado.
-var painelKDE = &Variante{
-	Title: "Painéis do Plasma",
-	Desc:  "Substitui os painéis do Plasma pelos de GNOME/painel-kde.appletsrc (um por monitor, com os mesmos widgets, apps fixados, bandeja e configurações), reiniciando o plasmashell",
-	Run:   aplicarPainelKDE,
+// É o apps_gnome do KDE.
+func Paineis() core.Module {
+	return core.Module{
+		ID:    "apps_gnome",
+		Grupo: core.GrupoGNOME,
+		Title: "Painéis do Plasma",
+		Desc:  "Substitui os painéis do Plasma pelos de GNOME/painel-kde.appletsrc (um por monitor, com os mesmos widgets, apps fixados, bandeja e configurações), reiniciando o plasmashell",
+		Run:   aplicarPainel,
+	}
 }
 
 const (
@@ -55,7 +61,7 @@ const scriptIniciarPlasma = `if systemctl --user is-active -q graphical-session.
 fi
 `
 
-func aplicarPainelKDE(c *Ctx) error {
+func aplicarPainel(c *core.Ctx) error {
 	if _, err := c.LookPath("plasmashell"); err != nil {
 		c.Log.Warnf("KDE Plasma não instalado: pulando os painéis.")
 		return nil
@@ -117,21 +123,19 @@ func aplicarPainelKDE(c *Ctx) error {
 // iniciarPlasma volta o plasmashell mesmo que a execução tenha sido
 // cancelada: com o contexto cancelado, o comando nem rodaria e o usuário
 // ficaria sem painéis até o próximo login.
-func iniciarPlasma(c *Ctx) error {
+func iniciarPlasma(c *core.Ctx) error {
 	cl, cancel := c.Limpeza()
 	defer cancel()
 	return cl.AsUser(scriptIniciarPlasma)
 }
 
-func lerSeAchar(c *Ctx, path string) (string, error) {
+func lerSeAchar(c *core.Ctx, path string) (string, error) {
 	b, err := c.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
 	return string(b), err
 }
-
-// ---- Arquivos de configuração do KDE (KConfig) ----
 
 // secaoINI é um grupo do KConfig: "[Containments][2][Applets][5]" tem os
 // grupos Containments, 2, Applets e 5. Sem grupos, são as linhas antes do
