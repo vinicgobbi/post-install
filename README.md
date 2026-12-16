@@ -587,6 +587,10 @@ internal/
     gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
     flatpak/                #   Flathub e instalação de apps
     menu/                   #   apps instalados (.desktop), favoritos e pastas do menu
+    papelparede/            #   imagens oferecidas e cópia da escolhida para a home
+    projetos/               #   pasta de projetos (Nautilus, Nemo e Dolphin)
+  desktop/                  # o que é de um desktop só, sem saber a distribuição
+    gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
@@ -602,11 +606,11 @@ internal/
     mozilla.go              #   Firefox e Thunderbird (repositório da Mozilla, remoção dos snaps)
     dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev
     rede.go                 #   Rede e virtualização: Tailscale, firewall, OpenVPN, virt-manager
-    aparencia.go            #   temas Yaru (+ sincronização com o Flatpak) e Nautilus
-    wallpaper.go            #   papel de parede (cópia para ~/.local/share/backgrounds + gsettings)
-    gnome_extensoes.go      #   extensões do GNOME (extensions.gnome.org ou git + gsettings + dconf)
-    gnome_atalhos.go        #   atalhos do GNOME (dconf)
-    gnome_apps.go           #   favoritos e pastas do menu de apps (por categoria)
+    aparencia.go            #   temas Yaru (+ sincronização com o Flatpak) e as variantes do Nautilus
+    wallpaper.go            #   variantes do papel de parede (o do GNOME está em desktop/gnome)
+    gnome_extensoes.go      #   variantes das extensões do GNOME (o módulo está em desktop/gnome)
+    gnome_atalhos.go        #   variantes dos atalhos (o do GNOME está em desktop/gnome)
+    gnome_apps.go           #   variantes dos favoritos e pastas do menu de apps
     kde_painel.go           #   painéis do Plasma (modelo de GNOME/painel-kde.*)
     silverblue.go           #   Silverblue: camadas do rpm-ostree, distrobox de desenvolvimento
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)

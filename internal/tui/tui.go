@@ -17,6 +17,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/runlog"
@@ -44,7 +45,7 @@ type Config struct {
 	// usuário quer instalar mesmo assim. Com ExtChosen (veio de
 	// --force-extensions), não pergunta.
 	ShellVersion     string
-	ExtIncompativeis []modules.ExtInfo
+	ExtIncompativeis []gnome.ExtInfo
 	ForcarExtensoes  []string
 	ExtChosen        bool
 	// Start roda a execução dos módulos escolhidos, enviando eventos do

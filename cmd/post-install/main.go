@@ -28,6 +28,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/papelparede"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/plain"
@@ -269,7 +271,7 @@ func run() int {
 	// Legível por todos: o apt instala os .deb baixados aqui como o usuário _apt.
 	os.Chmod(workDir, 0o755)
 
-	p := preparo{walls: modules.ListWallpapers(o.wallDir)}
+	p := preparo{walls: papelparede.Listar(o.wallDir)}
 	if !o.noUpdate {
 		p.upd = verificarAtualizacao(out)
 	}
@@ -287,7 +289,7 @@ func run() int {
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
 	if !p.extChosen && isSelected(all, sel, "extensoes_gnome") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
-		p.shell, p.incompat = modules.VerificarExtensoes(o.gnomeDir)
+		p.shell, p.incompat = gnome.VerificarExtensoes(o.gnomeDir)
 	}
 
 	start := func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) []engine.Result {
@@ -336,7 +338,7 @@ type preparo struct {
 	walls      []string
 	wallChosen bool
 	shell      string
-	incompat   []modules.ExtInfo
+	incompat   []gnome.ExtInfo
 	extChosen  bool
 	upd        *update.Release // versão nova disponível (nil = nenhuma)
 }

@@ -1,22 +1,8 @@
 package modules
 
-import (
-	"path/filepath"
+import "github.com/vinicgobbi/post-install/internal/desktop/gnome"
 
-	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
-	"github.com/vinicgobbi/post-install/internal/comum/usuario"
-)
-
-const gradiaFlatpak = "be.alexandervanhee.gradia"
-
-var atalhosGnome = Module{
-	ID:    "atalhos_gnome",
-	Grupo: GrupoGNOME,
-	Title: "Atalhos do GNOME",
-	Desc:  "Aplica GNOME/atalhos.dconf: Print e Shift+Super+S abrem o Gradia, gravação de tela em Shift+Super+R e volume de 2 em 2%",
-	Run: func(c *Ctx) error {
-		return aplicarAtalhos(c, "atalhos.dconf", "/org/gnome/", "GNOME", garantirGradia)
-	},
+var atalhosGnome = comVariantes(gnome.Atalhos(garantirFlathub), Module{
 	Arch: &Variante{},
 	// No KDE, o Print continua com o Spectacle; ele ganha os atalhos que o
 	// GNOME tem aqui: Meta+Shift+S (região) e Meta+Shift+R (gravação). O
@@ -39,34 +25,11 @@ var atalhosGnome = Module{
 		Title: "Atalhos do Cinnamon",
 		Desc:  "Aplica GNOME/atalhos-cinnamon.dconf: Print e Shift+Super+S abrem o Flameshot no X11 (no Wayland, a captura padrão do Cinnamon) e Super+L bloqueia a tela",
 		Run: func(c *Ctx) error {
-			return aplicarAtalhos(c, "atalhos-cinnamon.dconf", "/org/cinnamon/", "Cinnamon",
+			return gnome.AplicarAtalhos(c, "atalhos-cinnamon.dconf", "/org/cinnamon/", "Cinnamon",
 				func(c *Ctx) error { return garantir(c, "flameshot", "flameshot") })
 		},
 	},
-}
-
-// aplicarAtalhos carrega o arquivo de GNOMEDir no caminho do dconf dado,
-// depois de garantir o app de captura que os atalhos chamam.
-func aplicarAtalhos(c *Ctx, arquivo, caminho, desktop string, garantirCaptura func(*Ctx) error) error {
-	conf := filepath.Join(c.GNOMEDir, arquivo)
-	if !c.FileExists(conf) {
-		c.Log.Warnf("%s não encontrado: pulando atalhos.", conf)
-		return nil
-	}
-	if err := garantirCaptura(c); err != nil {
-		return err
-	}
-	if err := c.AsUser("set -e\n" + usuario.BackupDconf(caminho) + "dconf load " + caminho + " < " + shQuote(conf)); err != nil {
-		return err
-	}
-	c.Log.Successf("Atalhos do %s aplicados.", desktop)
-	return nil
-}
-
-// garantirGradia instala o Gradia, que os atalhos do GNOME chamam no Print.
-func garantirGradia(c *Ctx) error {
-	return flatpak.Garantir(c, gradiaFlatpak, "Gradia", garantirFlathub)
-}
+})
 
 // scriptAtalhosKDE grava os atalhos do Spectacle no kglobalshortcutsrc
 // (grupo [services][org.kde.spectacle.desktop] do Plasma 6; vários atalhos

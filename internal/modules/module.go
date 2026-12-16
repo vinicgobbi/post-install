@@ -324,3 +324,24 @@ type arquivos interface {
 // maquinaReal lê a máquina real, para quem roda fora de um módulo (ex.: a
 // verificação de extensões antes da interface).
 var maquinaReal arquivos = &runner.Runner{}
+
+// comVariantes junta o módulo de um desktop (o caminho do Ubuntu) com as
+// variantes das outras distribuições e desktops dadas em v, até cada
+// distribuição montar a própria lista de módulos.
+func comVariantes(m, v Module) Module {
+	m.Camadas, m.PrepararCamadas = v.Camadas, v.PrepararCamadas
+	m.Fedora, m.Mint, m.Zorin, m.Arch, m.KDE, m.Silverblue = v.Fedora, v.Mint, v.Zorin, v.Arch, v.KDE, v.Silverblue
+	return m
+}
+
+// naHora troca o Run de m pelo do módulo que montar devolve com as opções da
+// distribuição em que roda (até cada distribuição montar a sua lista).
+func naHora(m Module, montar func(c *Ctx) Module) Module {
+	m.Run = func(c *Ctx) error { return montar(c).Run(c) }
+	return m
+}
+
+// comoVariante usa o módulo de um desktop como a variante de outro.
+func comoVariante(m Module) *Variante {
+	return &Variante{Title: m.Title, Desc: m.Desc, Deps: m.Deps, Run: m.Run}
+}

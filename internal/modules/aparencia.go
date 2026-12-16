@@ -2,10 +2,11 @@ package modules
 
 import (
 	_ "embed"
-	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/projetos"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 )
 
 // O Flatpak não expõe o /usr do host, então os apps Flatpak só enxergam os
@@ -53,7 +54,7 @@ var temasYaru = Module{
 	Arch: &Variante{
 		Title: "Botões das janelas",
 		Desc:  "Ativa os botões de minimizar e maximizar nas janelas do GNOME, se ainda não estiverem (o tema do CachyOS não muda)",
-		Run:   ativarBotoesJanela,
+		Run:   gnome.AtivarBotoesJanela,
 	},
 	KDE: &Variante{Indisponivel: true},
 	// No Fedora, só os ícones são do Yaru; o tema segue o libadwaita, com o
@@ -99,26 +100,8 @@ func instalarYaru(c *Ctx) error {
 // maximizar ao lado do de fechar (o padrão do Fedora é "appmenu:close").
 const scriptIconesAdwGtk3 = `gsettings set org.gnome.desktop.interface icon-theme "Yaru-dark"
 gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark"
-gsettings set org.gnome.desktop.wm.preferences button-layout "` + layoutBotoes + `"
+gsettings set org.gnome.desktop.wm.preferences button-layout "` + gnome.LayoutBotoes + `"
 `
-
-// layoutBotoes põe os botões de minimizar e maximizar ao lado do de fechar.
-const layoutBotoes = "appmenu:minimize,maximize,close"
-
-// ativarBotoesJanela só mexe no button-layout se ele ainda não tiver os dois
-// botões (o usuário pode ter um layout próprio).
-func ativarBotoesJanela(c *Ctx) error {
-	atual, _ := c.OutputAsUser("gsettings get org.gnome.desktop.wm.preferences button-layout")
-	if strings.Contains(atual, "minimize") && strings.Contains(atual, "maximize") {
-		c.Log.Infof("Os botões de minimizar e maximizar já estão ativos.")
-		return nil
-	}
-	if err := c.AsUser("gsettings set org.gnome.desktop.wm.preferences button-layout " + shQuote(layoutBotoes)); err != nil {
-		return err
-	}
-	c.Log.Successf("Botões de minimizar e maximizar ativados.")
-	return nil
-}
 
 func aplicarYaruAdwGtk3(c *Ctx) error {
 	c.Log.Infof("Instalando os ícones Yaru e o tema adw-gtk3...")
@@ -138,36 +121,20 @@ func aplicarYaruAdwGtk3(c *Ctx) error {
 	return nil
 }
 
-// scriptPastaProjetos cria a pasta de projetos (no idioma do sistema),
-// registra como diretório XDG e fixa na barra lateral do Nautilus.
-const scriptPastaProjetos = `
-if [[ "$LANG" == pt_* ]]; then DIR_NAME="Projetos"; else DIR_NAME="Projects"; fi
-PROJECTS_DIR="$HOME/$DIR_NAME"
-mkdir -p "$PROJECTS_DIR"
-xdg-user-dirs-update --set PROJECTS "$PROJECTS_DIR"
-
-BOOKMARKS_FILE="$HOME/.config/gtk-3.0/bookmarks"
-mkdir -p "$(dirname "$BOOKMARKS_FILE")"
-touch "$BOOKMARKS_FILE"
-grep -q "file://$PROJECTS_DIR" "$BOOKMARKS_FILE" || echo "file://$PROJECTS_DIR" >> "$BOOKMARKS_FILE"
-`
-
 // pacotesNautilusFedora são as dependências das extensões do Nautilus.
 var pacotesNautilusFedora = []string{"nautilus-python", "python3-gobject", "wl-clipboard", "xclip", "git"}
 
-var nautilus = Module{
-	ID:    "nautilus",
-	Grupo: GrupoGNOME,
-	Title: "Nautilus: VSCode, copiar caminho e Projetos",
-	Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Nautilus e cria a pasta Projetos (diretório XDG e favorito na barra lateral)",
-	Run: func(c *Ctx) error {
-		return instalarNautilus(c, "python3-nautilus", "python3-gi", "wl-clipboard", "xclip", "git")
-	},
-	Arch: &Variante{
-		Run: func(c *Ctx) error {
-			return instalarNautilus(c, "python-nautilus", "python-gobject", "wl-clipboard", "xclip", "git")
-		},
-	},
+// opcoesNautilus são as extensões do Nautilus com as dependências dadas.
+func opcoesNautilus(pacotes ...string) gnome.OpcoesNautilus {
+	return gnome.OpcoesNautilus{
+		Pacotes:       pacotes,
+		VSCode:        repo.Pin{Repo: vscodeNautilusRepo, Commit: vscodeNautilusCommit},
+		CopiarCaminho: repo.Pin{Repo: copypathRepo, Commit: copypathCommit},
+	}
+}
+
+var nautilus = comVariantes(gnome.Nautilus(opcoesNautilus("python3-nautilus", "python3-gi", "wl-clipboard", "xclip", "git")), Module{
+	Arch: comoVariante(gnome.Nautilus(opcoesNautilus("python-nautilus", "python-gobject", "wl-clipboard", "xclip", "git"))),
 	// O gerenciador de arquivos do KDE é o Dolphin: as mesmas opções viram
 	// service menus.
 	KDE: &Variante{
@@ -175,11 +142,7 @@ var nautilus = Module{
 		Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Dolphin (service menus) e cria a pasta Projetos (diretório XDG)",
 		Run:   instalarServiceMenusDolphin,
 	},
-	Fedora: &Variante{
-		Run: func(c *Ctx) error {
-			return instalarNautilus(c, pacotesNautilusFedora...)
-		},
-	},
+	Fedora: comoVariante(gnome.Nautilus(opcoesNautilus(pacotesNautilusFedora...))),
 	// O "code" do host é o VSCode exportado da box (módulo vscode).
 	Silverblue: &Variante{Camadas: pacotesNautilusFedora},
 	// O gerenciador de arquivos do Mint é o Nemo, que não carrega as
@@ -190,7 +153,7 @@ var nautilus = Module{
 		Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Nemo (ações do Nemo) e cria a pasta Projetos (diretório XDG e favorito na barra lateral)",
 		Run:   instalarAcoesNemo,
 	},
-}
+})
 
 // scriptAcoesNemo grava as ações do usuário em ~/.local/share/nemo/actions:
 // abrir a seleção (ou, clicando no fundo, a pasta atual) no VSCode e copiar
@@ -248,32 +211,12 @@ func instalarAcoesNemo(c *Ctx) error {
 	err := step(
 		func() error { return install(c, "wl-clipboard", "xclip") },
 		func() error { return c.AsUser(scriptAcoesNemo) },
-		func() error { return c.AsUser(scriptPastaProjetos) },
+		func() error { return c.AsUser(projetos.Script) },
 	)
 	if err != nil {
 		return err
 	}
 	c.Log.Successf("Ações do Nemo instaladas e pasta de projetos criada.")
-	return nil
-}
-
-func instalarNautilus(c *Ctx, deps ...string) error {
-	c.Log.Infof("Instalando extensões do VSCode e de copiar caminho para o Nautilus...")
-	err := step(
-		func() error { return install(c, deps...) },
-		func() error {
-			return c.AsUser("set -e\ndir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n" +
-				repo.ClonarFixado(vscodeNautilusRepo, vscodeNautilusCommit, `"$dir/vscode_nautilus"`) +
-				`bash "$dir/vscode_nautilus/install.sh"` + "\n" +
-				repo.ClonarFixado(copypathRepo, copypathCommit, `"$dir/nautilus-copypath"`) +
-				`bash "$dir/nautilus-copypath/install.sh"` + "\n")
-		},
-		func() error { return c.AsUser(scriptPastaProjetos) },
-	)
-	if err != nil {
-		return err
-	}
-	c.Log.Successf("Extensões do Nautilus instaladas e pasta de projetos criada.")
 	return nil
 }
 
@@ -325,7 +268,7 @@ func instalarServiceMenusDolphin(c *Ctx) error {
 	err := step(
 		func() error { return install(c, "wl-clipboard", "xclip") },
 		func() error { return c.AsUser(scriptServiceMenusDolphin) },
-		func() error { return c.AsUser(scriptPastaProjetos) },
+		func() error { return c.AsUser(projetos.Script) },
 	)
 	if err != nil {
 		return err

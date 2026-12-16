@@ -10,6 +10,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/config"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 )
 
 var solaar = Module{
@@ -287,7 +288,7 @@ var flatpaks = Module{
 	Mint: &Variante{
 		Desc: "Flathub e a lista de aplicativos (Postman, Spotify, Obsidian, etc.), sem o Gradia",
 		Run: func(c *Ctx) error {
-			return instalarListaFlathub(c, slices.DeleteFunc(slices.Clone(config.Flatpaks), func(a string) bool { return a == gradiaFlatpak }))
+			return instalarListaFlathub(c, slices.DeleteFunc(slices.Clone(config.Flatpaks), func(a string) bool { return a == gnome.Gradia }))
 		},
 	},
 }

@@ -28,6 +28,7 @@ import (
 	"testing/fstest"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -241,7 +242,7 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	}
 	h.comandos["getent group libvirt"] = "libvirt:x:130:ana\n"
 	h.comandos["dpkg -s network-manager-openvpn"] = "Status: install ok installed\n"
-	h.comandos["flatpak info "+gradiaFlatpak] = "Gradia\n"
+	h.comandos["flatpak info "+gnome.Gradia] = "Gradia\n"
 	h.comandos[`php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;`] = "8.4"
 	h.comandos["nmcli -g NAME,UUID,TYPE connection show"] = "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\nempresa:0d3f1c9e-0000-4000-8000-000000000002:vpn\nescritorio:0d3f1c9e-0000-4000-8000-000000000003:802-11-wireless\n"
 	h.comandos["[ana] gsettings get org.gnome.shell enabled-extensions"] = "['ubuntu-dock@ubuntu.com', 'compativel@exemplo.test']\n"
