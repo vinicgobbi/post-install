@@ -34,6 +34,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/plain"
 	"github.com/vinicgobbi/post-install/internal/plataforma"
+	"github.com/vinicgobbi/post-install/internal/previa"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -310,6 +311,18 @@ func run() int {
 	for _, a := range avisos {
 		out.Warn("%s", a)
 	}
+
+	// Espaço em disco e rede: os avisos aparecem com os do sistema (no
+	// cabeçalho da TUI e antes da confirmação no modo texto). Sem o espaço
+	// mínimo, a execução não começa; no dry-run, que não grava nada, só avisa.
+	previos, err := previa.Verificar(previa.Real(), previa.Dirs(sys))
+	if err != nil {
+		if !o.dryRun {
+			return fail("Pouco espaço em disco: %v", err)
+		}
+		previos = append(previos, "Pouco espaço em disco: "+err.Error())
+	}
+	sys.Warnings = append(sys.Warnings, previos...)
 
 	if o.user != "" {
 		if err := validateUser(o.user); err != nil {
