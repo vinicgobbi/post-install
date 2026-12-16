@@ -325,7 +325,7 @@ desmarcado sozinho.
 |-------|----|-----------|
 | Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede, preferindo os que atendem por HTTPS; o `security.ubuntu.com` fica (as atualizações de segurança saem dele primeiro) e, sem nenhum mirror respondendo, os repositórios ficam como estão |
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
-| | `atualizacao` | `apt update` + `apt upgrade` |
+| | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
 | | `shell` | Zsh como shell padrão e os dotfiles (Oh My Zsh, plugins, tema, fontes) |
@@ -358,12 +358,19 @@ desmarcado sozinho.
 | | `atalhos_gnome` | atalhos de `GNOME/atalhos.dconf` |
 | | `nautilus` | "Abrir com o VSCode", "Copiar caminho" e a pasta Projetos |
 | | `apps_gnome` | favoritos e pastas do menu de apps |
-| Finalização | `limpeza` | `apt autoremove` + `apt clean` |
+| Finalização | `limpeza` | `apt-get autoremove` + `apt-get clean` |
 
 O `shell` roda antes do `mise` porque o instalador do Oh My Zsh troca o
 `~/.zshrc`, e o `mise` acrescenta a ativação nele. Desmarcado o `shell`, ele
 escreve só nos arquivos que existirem (`.zshrc`/`.bashrc`). `node`, `rust` e
 `ruby` dependem do `mise` e o marcam junto.
+
+No Ubuntu e derivados, todo `apt-get` espera até 10 minutos pelo lock do
+dpkg, em vez de falhar logo depois da instalação do sistema, quando a
+atualização automática costuma estar rodando. O `apt-get update` faz o
+mesmo com o lock das listas: tenta de novo enquanto outro programa o
+segura. Numa atualização, o arquivo de configuração que você alterou é
+mantido sem pergunta (`--force-confold`).
 
 ## mise (Node, pnpm, Rust, Ruby)
 
