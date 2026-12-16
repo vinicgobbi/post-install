@@ -4,6 +4,7 @@ import (
 	_ "embed"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/desktop/cinnamon"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -108,7 +109,7 @@ func aplicarYaruAdwGtk3(c *Ctx) error {
 	c.Log.Infof("Instalando os ícones Yaru e o tema adw-gtk3...")
 	err := step(
 		func() error { return install(c, "yaru-icon-theme", "adw-gtk3-theme") },
-		func() error { return garantir(c, "flatpak", "flatpak") },
+		func() error { return pacotes.Garantir(c, "flatpak", "flatpak") },
 		func() error { return garantirFlathub(c) },
 		func() error {
 			return flatpak.Instalar(c, "org.gtk.Gtk3theme.adw-gtk3", "org.gtk.Gtk3theme.adw-gtk3-dark")

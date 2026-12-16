@@ -179,10 +179,6 @@ func ehFedora(c *Ctx) bool {
 	return c.Sys != nil && (c.Sys.Familia == sysinfo.Fedora || c.Sys.Familia == sysinfo.FedoraAtomico)
 }
 
-// atomico diz se o Ctx trabalha no host do Silverblue (dentro da box, a
-// família é a do Fedora).
-func ehAtomico(c *Ctx) bool { return c.Sys != nil && c.Sys.Familia == sysinfo.FedoraAtomico }
-
 // arch diz se o sistema é da família Arch (CachyOS).
 func ehArch(c *Ctx) bool { return c.Sys != nil && c.Sys.Familia == sysinfo.Arch }
 
@@ -236,15 +232,6 @@ func LimparSobras(c *Ctx) error {
 		}
 	}
 	return nil
-}
-
-// garantir instala pkg se o comando bin ainda não existir (ex.: o curl, que
-// não vem no Ubuntu Desktop e os instaladores oficiais usam).
-func garantir(c *Ctx, bin, pkg string) error {
-	if c.Exists(bin) {
-		return nil
-	}
-	return install(c, pkg)
 }
 
 // Fingerprints das chaves primárias que assinam cada repositório. As chaves

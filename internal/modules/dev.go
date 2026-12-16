@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
@@ -570,7 +571,7 @@ var mise = Module{
 		case misePelaPPA(c.Sys.UbuntuVersion):
 			c.Log.Infof("Instalando o mise pela PPA jdxcode/mise...")
 			passos = []func() error{
-				func() error { return garantir(c, "add-apt-repository", "software-properties-common") },
+				func() error { return pacotes.Garantir(c, "add-apt-repository", "software-properties-common") },
 				func() error { return c.Run("add-apt-repository", "-y", "ppa:jdxcode/mise") },
 			}
 		case c.Sys.Derivado():
@@ -699,7 +700,7 @@ var claudeCode = Module{
 		Run: func(c *Ctx) error {
 			return instalarClaudeCode(c, func() error {
 				c.Log.Warnf("A Anthropic não publica repositório para o Arch: usando o instalador oficial (curl | bash), que não tem assinatura conferida aqui.")
-				if err := garantir(c, "curl", "curl"); err != nil {
+				if err := pacotes.Garantir(c, "curl", "curl"); err != nil {
 					return err
 				}
 				return c.AsUser(`curl -fsSL https://claude.ai/install.sh | bash`)

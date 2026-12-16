@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/config"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -270,7 +271,7 @@ var flatpaks = Module{
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Configurando Flatpak e instalando apps...")
 			if err := step(
-				func() error { return garantir(c, "flatpak", "flatpak") },
+				func() error { return pacotes.Garantir(c, "flatpak", "flatpak") },
 				func() error { return flatpak.FlathubCompleto(c) },
 				func() error { return flatpak.Instalar(c, config.Flatpaks...) },
 			); err != nil {
@@ -301,7 +302,7 @@ func instalarFlatpaksFlathub(c *Ctx) error { return instalarListaFlathub(c, conf
 func instalarListaFlathub(c *Ctx, apps []string) error {
 	c.Log.Infof("Configurando Flatpak e instalando apps...")
 	if err := step(
-		func() error { return garantir(c, "flatpak", "flatpak") },
+		func() error { return pacotes.Garantir(c, "flatpak", "flatpak") },
 		func() error { return flatpak.Flathub(c) },
 		func() error { return flatpak.Instalar(c, apps...) },
 	); err != nil {
@@ -319,7 +320,7 @@ var flatpaksJogos = Module{
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando Flatpaks de jogos...")
 		if err := step(
-			func() error { return garantir(c, "flatpak", "flatpak") },
+			func() error { return pacotes.Garantir(c, "flatpak", "flatpak") },
 			func() error { return flatpak.Flathub(c) },
 			func() error { return flatpak.Instalar(c, config.FlatpaksJogos...) },
 		); err != nil {
@@ -333,7 +334,7 @@ var flatpaksJogos = Module{
 		Run: func(c *Ctx) error {
 			c.Log.Infof("Instalando Flatpaks de jogos...")
 			if err := step(
-				func() error { return garantir(c, "flatpak", "flatpak") },
+				func() error { return pacotes.Garantir(c, "flatpak", "flatpak") },
 				func() error { return flatpak.FlathubCompleto(c) },
 				func() error { return flatpak.Instalar(c, config.FlatpaksJogos...) },
 			); err != nil {
