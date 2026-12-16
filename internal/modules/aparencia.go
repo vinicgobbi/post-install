@@ -1,8 +1,6 @@
 package modules
 
 import (
-	_ "embed"
-
 	"github.com/vinicgobbi/post-install/internal/desktop/cinnamon"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/desktop/kde"
@@ -23,9 +21,6 @@ var temasYaru = comVariantes(ubuntu.TemasYaru(), Module{
 	Zorin: &Variante{Indisponivel: true},
 })
 
-// pacotesNautilusFedora são as dependências das extensões do Nautilus.
-var pacotesNautilusFedora = []string{"nautilus-python", "python3-gobject", "wl-clipboard", "xclip", "git"}
-
 // opcoesNautilus são as extensões do Nautilus com as dependências dadas.
 func opcoesNautilus(pacotes ...string) gnome.OpcoesNautilus {
 	return gnome.OpcoesNautilus{
@@ -40,8 +35,8 @@ var nautilus = comVariantes(gnome.Nautilus(opcoesNautilus("python3-nautilus", "p
 	// O gerenciador de arquivos do KDE é o Dolphin: as mesmas opções viram
 	// service menus.
 	KDE:    comoVariante(kde.Dolphin()),
-	Fedora: comoVariante(gnome.Nautilus(opcoesNautilus(pacotesNautilusFedora...))),
+	Fedora: comoVariante(gnome.Nautilus(opcoesNautilus(fedora.PacotesNautilus...))),
 	// O "code" do host é o VSCode exportado da box (módulo vscode).
-	Silverblue: &Variante{Camadas: pacotesNautilusFedora},
+	Silverblue: &Variante{Camadas: fedora.PacotesNautilus},
 	Mint:       comoVariante(cinnamon.Nemo()),
 })

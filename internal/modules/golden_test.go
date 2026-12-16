@@ -599,7 +599,9 @@ func conteudoGolden(content string) string {
 	return b.String()
 }
 
-func rodarCenario(t *testing.T, c cenario) string {
+// rodarCenario roda o dry-run do cenário com os módulos dados (nil: os de
+// Disponiveis).
+func rodarCenario(t *testing.T, c cenario, modulos []Module) string {
 	var (
 		out strings.Builder
 		mu  sync.Mutex
@@ -621,6 +623,9 @@ func rodarCenario(t *testing.T, c cenario) string {
 		out.WriteString(conteudoGolden(content))
 	}
 	sys := c.sys
+	if modulos == nil {
+		modulos = Disponiveis(&sys)
+	}
 	ctx := &Ctx{
 		Runner: &runner.Runner{
 			Ctx:     context.Background(),
@@ -638,7 +643,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 		GNOMEDir:        dirPacote + "/GNOME",
 		Wallpaper:       c.wallpaper,
 		ForcarExtensoes: c.forcar,
-		Selecionados:    Disponiveis(&sys),
+		Selecionados:    modulos,
 	}
 
 	fmt.Fprintf(&out, "# Cenário %s: %s, usuário ana, dry-run\n", c.nome, sys.PrettyName)
@@ -669,7 +674,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 func TestGolden(t *testing.T) {
 	for _, c := range cenarios(t) {
 		t.Run(c.nome, func(t *testing.T) {
-			got := rodarCenario(t, c)
+			got := rodarCenario(t, c, nil)
 			arquivo := filepath.Join("testdata", "golden", c.nome+".txt")
 			if *atualizarGolden {
 				if err := os.MkdirAll(filepath.Dir(arquivo), 0o755); err != nil {
