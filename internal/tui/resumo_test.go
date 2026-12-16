@@ -7,8 +7,11 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/engine"
+	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
 func resultados() []engine.Result {
@@ -43,5 +46,24 @@ func TestSummaryRepetir(t *testing.T) {
 	ok := Summary(resultados()[:1], time.Minute, nil, "")
 	if strings.Contains(ok, "falha está no log") || strings.Contains(ok, "tentar de novo") {
 		t.Errorf("resumo sem falhas fala de falha:\n%s", ok)
+	}
+}
+
+// Os módulos com cuidado aparecem com ⚠ na seleção e com o motivo na
+// confirmação, quando marcados.
+func TestCuidadosNaTUI(t *testing.T) {
+	mods := []core.Module{{ID: "go", Title: "Go", Grupo: core.GrupoDesenvolvimento}, {ID: "shell", Title: "Zsh e dotfiles", Grupo: core.GrupoTerminal}}
+	m := New(Config{Sys: &sysinfo.Info{}, User: "ana", ValidateUser: func(string) error { return nil }, Modules: mods, Selected: []bool{true, true}})
+	mm, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	m = mm.(Model)
+	if v := m.viewSelect(); !strings.Contains(v, "Zsh e dotfiles ⚠") || strings.Contains(v, "Go ⚠") {
+		t.Errorf("seleção sem o ⚠ certo:\n%s", v)
+	}
+	if v := m.viewConfirm(); !strings.Contains(v, "Zsh e dotfiles: "+core.Cuidados["shell"]) {
+		t.Errorf("confirmação sem o motivo:\n%s", v)
+	}
+	m.sel[1] = false
+	if v := m.viewConfirm(); strings.Contains(v, "Atenção") {
+		t.Errorf("confirmação com aviso sem módulo com cuidado marcado:\n%s", v)
 	}
 }

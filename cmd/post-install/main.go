@@ -51,6 +51,7 @@ type options struct {
 	user      string
 	modules   string
 	skip      string
+	perfil    string
 	yes       bool
 	noTUI     bool
 	dryRun    bool
@@ -75,6 +76,7 @@ func parseFlags() options {
 	flag.StringVar(&o.user, "user", "", "usuário do sistema que terá o ambiente configurado")
 	flag.StringVar(&o.modules, "modules", "", "IDs dos módulos a selecionar, separados por vírgula (padrão: todos)")
 	flag.StringVar(&o.skip, "skip", "", "IDs dos módulos a desmarcar, separados por vírgula")
+	flag.StringVar(&o.perfil, "perfil", string(core.PerfilEssencial), "módulos marcados: essencial (sistema, terminal, aplicativos e desktop), dev (mais o desenvolvimento) ou completo (tudo, inclusive rede e os marcados com ⚠); --modules o ignora")
 	flag.BoolVar(&o.yes, "yes", false, "não pedir confirmação antes de executar (modo texto)")
 	flag.BoolVar(&o.noTUI, "no-tui", false, "usar saída em texto simples em vez da interface interativa")
 	flag.BoolVar(&o.dryRun, "dry-run", false, "só mostrar o que seria feito, sem alterar o sistema")
@@ -232,6 +234,13 @@ func montarRepetir(exe string, args []string, user string, ids []string) string 
 	return strings.Join(append(partes, "--modules", shellQuote(strings.Join(ids, ","))), " ")
 }
 
+// flagDada diz se a flag nome veio na linha de comando.
+func flagDada(nome string) bool {
+	dada := false
+	flag.Visit(func(f *flag.Flag) { dada = dada || f.Name == nome })
+	return dada
+}
+
 // usarCor diz se o modo texto usa cores: só num terminal e sem o NO_COLOR
 // (https://no-color.org: qualquer valor não vazio desliga). A TUI e o resumo
 // já o respeitam pelo lipgloss.
@@ -304,7 +313,14 @@ func run() int {
 		return fail("%v", err)
 	}
 	all := distro.Modulos(sys.Desktop)
-	sel, avisos, err := initialSelection(all, o.modules, o.skip)
+	perfil, err := core.LerPerfil(o.perfil)
+	if err != nil {
+		return fail("%v", err)
+	}
+	if o.modules != "" && flagDada("perfil") {
+		out.Warn("Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados.")
+	}
+	sel, avisos, err := initialSelection(all, perfil, o.modules, o.skip)
 	if err != nil {
 		return fail("%v", err)
 	}
@@ -623,7 +639,17 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 
 	out.Info("Módulos selecionados:")
 	for _, m := range mods {
-		fmt.Fprintln(out.W, "  - "+m.Title)
+		linha := "  - " + m.Title
+		if _, ok := core.Cuidados[m.ID]; ok {
+			linha += " ⚠"
+		}
+		fmt.Fprintln(out.W, linha)
+	}
+	if cuidados := tui.CuidadosMarcados(mods); len(cuidados) > 0 {
+		out.Warn("Atenção, estes módulos:")
+		for _, c := range cuidados {
+			fmt.Fprintln(out.W, "  • "+c)
+		}
 	}
 	if stdinTTY && !o.yes && !confirm(fmt.Sprintf("Iniciar a configuração com os %d módulos acima?", len(mods))) {
 		out.Warn("Operação cancelada pelo usuário.")
@@ -711,7 +737,8 @@ func exitCode(results []engine.Result) int {
 // initialSelection marca todos os módulos disponíveis (ou só os de
 // --modules) e desmarca os de --skip. Um ID que existe, mas não nesta
 // distribuição, só gera aviso; um que não existe em lugar nenhum é erro.
-func initialSelection(all []core.Module, only, skip string) (sel []bool, avisos []string, err error) {
+// Sem --modules, os marcados são os do perfil.
+func initialSelection(all []core.Module, perfil core.Perfil, only, skip string) (sel []bool, avisos []string, err error) {
 	ids := make([]string, len(all))
 	for i, m := range all {
 		ids[i] = m.ID
@@ -751,7 +778,11 @@ func initialSelection(all []core.Module, only, skip string) (sel []bool, avisos 
 	}
 	sel = make([]bool, len(all))
 	for i, id := range ids {
-		sel[i] = (len(onlyIDs) == 0 || slices.Contains(onlyIDs, id)) && !slices.Contains(skipIDs, id)
+		marcado := slices.Contains(onlyIDs, id)
+		if len(onlyIDs) == 0 {
+			marcado = core.NoPerfil(all[i], perfil)
+		}
+		sel[i] = marcado && !slices.Contains(skipIDs, id)
 	}
 	return sel, avisos, nil
 }

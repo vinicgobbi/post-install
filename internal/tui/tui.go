@@ -521,6 +521,9 @@ func (m Model) viewSelect() string {
 			pointer = cursorStyle.Render("› ")
 			title = cursorStyle.Render(title)
 		}
+		if _, ok := core.Cuidados[mods[i].ID]; ok {
+			title += warnStyle.Render(" ⚠")
+		}
 		b.WriteString(pointer + check + " " + title + "\n")
 	}
 	restantes := 0
@@ -565,6 +568,9 @@ func (m Model) moduleDetail(mod core.Module) string {
 	var lines []string
 	lines = append(lines, accentStyle.Render(mod.Title))
 	lines = append(lines, lipgloss.NewStyle().Width(width).Render(mod.Desc))
+	if motivo, ok := core.Cuidados[mod.ID]; ok {
+		lines = append(lines, warnStyle.Width(width).Render("⚠ "+motivo+": fica desmarcado, menos no perfil completo"))
+	}
 
 	var reqs, usedBy []string
 	for _, d := range mod.Deps {
@@ -651,6 +657,13 @@ func (m Model) viewConfirm() string {
 			}
 			b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
 		}
+	}
+	if cuidados := cuidadosMarcados(m.cfg.Modules, m.sel); len(cuidados) > 0 {
+		b.WriteString(warnStyle.Render("⚠ Atenção, estes módulos:") + "\n")
+		for _, c := range cuidados {
+			b.WriteString(warnStyle.Width(max(20, m.w)).Render("  • "+c) + "\n")
+		}
+		b.WriteString("\n")
 	}
 	if m.marcado("extensoes") && len(m.cfg.ForcarExtensoes) > 0 {
 		b.WriteString(warnStyle.Render("Instalar mesmo sem versão compatível (podem não funcionar): "+strings.Join(m.cfg.ForcarExtensoes, ", ")) + "\n\n")
@@ -1087,4 +1100,25 @@ func terminalPequeno(larg, alt int, rodando bool) string {
 		msg += " A execução continua."
 	}
 	return lipgloss.NewStyle().Width(max(10, larg-1)).Render(warnStyle.Render(msg) + "\n" + subtleStyle.Render("ctrl+c: cancelar"))
+}
+
+// cuidadosMarcados são as linhas "Título: motivo" dos módulos marcados que
+// têm cuidado (core.Cuidados), para a confirmação.
+func cuidadosMarcados(mods []core.Module, sel []bool) []string {
+	var out []string
+	for i, mod := range mods {
+		if motivo, ok := core.Cuidados[mod.ID]; ok && sel[i] {
+			out = append(out, mod.Title+": "+motivo)
+		}
+	}
+	return out
+}
+
+// CuidadosMarcados é o cuidadosMarcados para o modo texto.
+func CuidadosMarcados(mods []core.Module) []string {
+	sel := make([]bool, len(mods))
+	for i := range sel {
+		sel[i] = true
+	}
+	return cuidadosMarcados(mods, sel)
 }

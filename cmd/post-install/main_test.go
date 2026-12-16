@@ -22,12 +22,12 @@ func TestInitialSelection(t *testing.T) {
 		}
 	}
 
-	sel, avisos, err := initialSelection(all, "", "")
+	sel, avisos, err := initialSelection(all, core.PerfilCompleto, "", "")
 	if err != nil || len(avisos) != 0 || slices.Contains(sel, false) {
-		t.Errorf("sem flags: todos marcados, sem avisos (sel %v, avisos %v, err %v)", sel, avisos, err)
+		t.Errorf("perfil completo: todos marcados, sem avisos (sel %v, avisos %v, err %v)", sel, avisos, err)
 	}
 
-	sel, avisos, err = initialSelection(parcial, "go,podman", "")
+	sel, avisos, err = initialSelection(parcial, core.PerfilEssencial, "go,podman", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestInitialSelection(t *testing.T) {
 		t.Errorf("podman indisponível deveria gerar um aviso: %v", avisos)
 	}
 
-	if _, _, err := initialSelection(parcial, "", "nao_existe"); err == nil {
+	if _, _, err := initialSelection(parcial, core.PerfilEssencial, "", "nao_existe"); err == nil {
 		t.Error("um ID que não existe em nenhuma distribuição deveria ser erro")
 	}
 }
@@ -108,13 +108,50 @@ func TestIDsAntigos(t *testing.T) {
 		if _, ok := idx[antigo]; ok {
 			t.Errorf("o ID antigo %q ainda é de um módulo", antigo)
 		}
-		sel, avisos, err := initialSelection(all, antigo, "")
+		sel, avisos, err := initialSelection(all, core.PerfilEssencial, antigo, "")
 		if err != nil || !sel[idx[novo]] || len(avisos) != 1 {
 			t.Errorf("--modules %s: err = %v, %s marcado = %v, avisos = %q", antigo, err, novo, sel[idx[novo]], avisos)
 		}
-		sel, _, err = initialSelection(all, "", antigo)
+		sel, _, err = initialSelection(all, core.PerfilCompleto, "", antigo)
 		if err != nil || sel[idx[novo]] {
 			t.Errorf("--skip %s: err = %v, %s marcado = %v", antigo, err, novo, sel[idx[novo]])
 		}
+	}
+}
+
+// Sem --modules, o perfil decide; com ele, só os módulos dados.
+func TestInitialSelectionPerfil(t *testing.T) {
+	all := plataforma.Todos()
+	marcados := func(sel []bool) []string {
+		var ids []string
+		for i, s := range sel {
+			if s {
+				ids = append(ids, all[i].ID)
+			}
+		}
+		return ids
+	}
+	sel, _, err := initialSelection(all, core.PerfilEssencial, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := marcados(sel)
+	for _, id := range []string{"atualizacao", "ferramentas", "flatpaks", "papel_parede", "limpeza"} {
+		if !slices.Contains(ids, id) {
+			t.Errorf("essencial sem %s: %v", id, ids)
+		}
+	}
+	for _, id := range []string{"go", "tailscale", "shell", "remover_libreoffice", "menu_apps"} {
+		if slices.Contains(ids, id) {
+			t.Errorf("essencial com %s: %v", id, ids)
+		}
+	}
+	sel, _, _ = initialSelection(all, core.PerfilDev, "", "go")
+	if ids := marcados(sel); !slices.Contains(ids, "mise") || slices.Contains(ids, "go") || slices.Contains(ids, "deploy_dev") {
+		t.Errorf("dev com --skip go: %v", ids)
+	}
+	sel, _, _ = initialSelection(all, core.PerfilEssencial, "shell,go", "")
+	if ids := marcados(sel); !slices.Equal(ids, []string{"shell", "go"}) {
+		t.Errorf("--modules ignora o perfil: %v", ids)
 	}
 }
