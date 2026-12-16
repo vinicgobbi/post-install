@@ -140,7 +140,7 @@ func All() []Module {
 		flatpaks,
 		flatpaksJogos,
 		appimages,
-		solaar,
+		moduloSolaar,
 		// Desenvolvimento
 		gitGCM,
 		podman,

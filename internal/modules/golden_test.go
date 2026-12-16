@@ -28,6 +28,7 @@ import (
 	"testing/fstest"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/runlog"
@@ -256,7 +257,7 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	h.arquivos["etc/subuid"] = arq("outro:100000:65536\n")
 	delete(h.arquivos, "etc/subgid")
 	h.arquivos["proc/cpuinfo"] = arq("flags\t\t: fpu vme sse sse2\n")
-	h.arquivos["usr/lib/udev/rules.d/"+regraSolaarNome] = arq("# regra do pacote\n")
+	h.arquivos["usr/lib/udev/rules.d/"+solaar.RegraNome] = arq("# regra do pacote\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
 	delete(h.arquivos, "var/lib/snapd/desktop/applications/firefox_firefox.desktop")
 	ovpn := strings.TrimPrefix(dirPacote, "/") + "/OVPN/"
@@ -570,8 +571,8 @@ func normalizar(s string) string {
 		dotfilesCommit, "<dotfilesCommit>",
 		vscodeNautilusCommit, "<vscodeNautilusCommit>",
 		copypathCommit, "<copypathCommit>",
-		"Solaar "+solaarTag, "Solaar <solaarTag>",
-		regraSolaarDestino+" ("+strconv.Itoa(len(regraSolaar))+" bytes)", regraSolaarDestino+" (<regraSolaar> bytes)",
+		"Solaar "+solaar.Tag, "Solaar <solaarTag>",
+		solaar.RegraDestino+" ("+strconv.Itoa(len(solaar.Regra))+" bytes)", solaar.RegraDestino+" (<regraSolaar> bytes)",
 	).Replace(s)
 }
 
@@ -579,7 +580,7 @@ func normalizar(s string) string {
 // por linha. A regra UDEV embutida do Solaar, atualizada pelo pins.yml, vira
 // um nome fixo, como os outros pins em normalizar.
 func conteudoGolden(content string) string {
-	if content == regraSolaar {
+	if content == solaar.Regra {
 		return "  | <regraSolaar>\n"
 	}
 	var b strings.Builder

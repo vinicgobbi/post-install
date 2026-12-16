@@ -8,7 +8,7 @@
 #   - internal/modules/pins.go: pares <nome>Repo/<nome>Commit (último
 #     commit da branch principal), inclusive os PKGBUILDs do AUR (aur<Nome>)
 #   - GNOME/extensoes.txt: linhas "uuid url commit" (último commit)
-#   - internal/modules/apps.go + 42-logitech-unify-permissions.rules: regra
+#   - internal/comum/solaar/solaar.go + 42-logitech-unify-permissions.rules: regra
 #     UDEV do Solaar (última tag estável)
 #
 # O resumo das mudanças (em Markdown, para o corpo do PR) vai para o arquivo
@@ -16,9 +16,9 @@
 set -euo pipefail
 
 PINS="internal/modules/pins.go"
-APPS="internal/modules/apps.go"
+APPS="internal/comum/solaar/solaar.go"
 EXTENSOES="GNOME/extensoes.txt"
-REGRA="internal/modules/42-logitech-unify-permissions.rules"
+REGRA="internal/comum/solaar/42-logitech-unify-permissions.rules"
 RESUMO="${PINS_RESUMO:-pins-resumo.md}"
 
 : >"$RESUMO"
@@ -74,11 +74,11 @@ while read -r uuid repo atual; do
 done < <(grep -E '^[^#-]\S*\s+https://\S+\s+[0-9a-f]{40}\s*$' "$EXTENSOES" || true)
 
 # ---- Regra UDEV do Solaar ----
-solaar_atual="$(sed -nE 's/^const solaarTag = "([^"]+)".*/\1/p' "$APPS")"
+solaar_atual="$(sed -nE 's/^const Tag = "([^"]+)".*/\1/p' "$APPS")"
 solaar_novo="$(ultima_tag https://github.com/pwr-Solaar/Solaar.git '^[0-9]+\.[0-9]+\.[0-9]+$')"
 if [[ -n "$solaar_novo" && "$solaar_novo" != "$solaar_atual" ]]; then
     curl -fsSL --proto '=https' "https://raw.githubusercontent.com/pwr-Solaar/Solaar/$solaar_novo/rules.d-uinput/42-logitech-unify-permissions.rules" -o "$TMP/regra"
-    sed -i "s/^const solaarTag = \"$solaar_atual\"/const solaarTag = \"$solaar_novo\"/" "$APPS"
+    sed -i "s/^const Tag = \"$solaar_atual\"/const Tag = \"$solaar_novo\"/" "$APPS"
     if cmp -s "$TMP/regra" "$REGRA"; then
         anotar "**Solaar**: $solaar_atual → $solaar_novo (regra UDEV sem mudanças)"
     else
