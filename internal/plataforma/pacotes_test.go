@@ -1,4 +1,4 @@
-package modules
+package plataforma
 
 import (
 	"context"
@@ -7,8 +7,10 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/comum/sistema"
+	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/distro/fedora"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
@@ -31,8 +33,8 @@ func ctxDryRun(t *testing.T, f sysinfo.Familia, h *hostFalso) (*Ctx, *[]string) 
 	return &Ctx{
 		Runner:        &runner.Runner{Ctx: context.Background(), Log: log, User: "ana", DryRun: true, WorkDir: "/tmp/teste", Host: h},
 		Sys:           &sysinfo.Info{Familia: f},
-		Pacotes:       pacotes.DaFamilia(f),
-		PrepararGrupo: PrepararGrupo(f),
+		Pacotes:       distroDaFamilia(t, f).Pacotes,
+		PrepararGrupo: distroDaFamilia(t, f).PrepararGrupo,
 	}, &linhas
 }
 
@@ -43,7 +45,7 @@ func TestPacotesPorFamilia(t *testing.T) {
 		sysinfo.Arch:   "[dry-run] pacman -S --needed --noconfirm git curl",
 	} {
 		c, linhas := ctxDryRun(t, f, nil)
-		if err := install(c, "git", "curl"); err != nil {
+		if err := c.Pacotes.Instalar(c, nil, "git", "curl"); err != nil {
 			t.Fatal(err)
 		}
 		if !slices.Equal(*linhas, []string{want}) {
@@ -54,10 +56,10 @@ func TestPacotesPorFamilia(t *testing.T) {
 	h := &hostFalso{comandos: map[string]string{"rpm -q nautilus-python": "nautilus-python-4.0\n", "dpkg -s python3-nautilus": "ok\n"}, semResposta: map[string]bool{}}
 	fed, _ := ctxDryRun(t, sysinfo.Fedora, h)
 	ubu, _ := ctxDryRun(t, sysinfo.Ubuntu, h)
-	if !pacoteInstalado(fed, "nautilus-python") || pacoteInstalado(fed, "python3-nautilus") {
+	if !fed.Pacotes.Instalado(fed, "nautilus-python") || fed.Pacotes.Instalado(fed, "python3-nautilus") {
 		t.Error("Fedora deveria consultar o rpm")
 	}
-	if !pacoteInstalado(ubu, "python3-nautilus") || pacoteInstalado(ubu, "nautilus-python") {
+	if !ubu.Pacotes.Instalado(ubu, "python3-nautilus") || ubu.Pacotes.Instalado(ubu, "nautilus-python") {
 		t.Error("Ubuntu deveria consultar o dpkg")
 	}
 }
@@ -67,7 +69,7 @@ func TestPacotesPorFamilia(t *testing.T) {
 // gerado) roda como root. Nenhum sudoers é criado.
 func TestInstalarAUR(t *testing.T) {
 	c, linhas := ctxDryRun(t, sysinfo.Arch, nil)
-	if err := instalarAUR(c, "google-chrome", "visual-studio-code-bin"); err != nil {
+	if err := repo.InstalarAUR(c, pins.AUR, "google-chrome", "visual-studio-code-bin"); err != nil {
 		t.Fatal(err)
 	}
 	esperado := []string{
@@ -94,7 +96,7 @@ func TestInstalarAUR(t *testing.T) {
 	}
 
 	// Pacote sem commit fixado em pins.go: recusa em vez de pegar a branch.
-	if err := instalarAUR(c, "pacote-sem-pin"); err == nil {
+	if err := repo.InstalarAUR(c, pins.AUR, "pacote-sem-pin"); err == nil {
 		t.Error("instalou um pacote do AUR sem commit fixado")
 	}
 }
@@ -115,16 +117,16 @@ func TestLimparSobras(t *testing.T) {
 	h := &hostFalso{arquivos: fstest.MapFS{"etc/sudoers.d/90-post-install-aur": arq("ana ALL=(root) NOPASSWD: /usr/bin/pacman\n")},
 		binarios: map[string]bool{}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
 	c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
-	if err := LimparSobras(c); err != nil {
+	if err := sistema.LimparSobras(c); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(*linhas, func(l string) bool { return strings.Contains(l, "rm -rf "+sudoersAUR) }) {
+	if !slices.ContainsFunc(*linhas, func(l string) bool { return strings.Contains(l, "rm -rf "+sistema.SudoersAUR) }) {
 		t.Errorf("o sudoers que sobrou não foi removido:\n%s", strings.Join(*linhas, "\n"))
 	}
 
 	// Sem nada para remover, não faz nada.
 	c, linhas = ctxDryRun(t, sysinfo.Arch, nil)
-	if err := LimparSobras(c); err != nil || len(*linhas) != 0 {
+	if err := sistema.LimparSobras(c); err != nil || len(*linhas) != 0 {
 		t.Errorf("sem sobras: err %v, log %v", err, *linhas)
 	}
 }
@@ -155,11 +157,7 @@ func TestRepositorioRPM(t *testing.T) {
 // padrão sem nada instalado, não tem sucesso garantido).
 func TestRemoverLibreofficeFedoraSemNada(t *testing.T) {
 	c, linhas := ctxDryRun(t, sysinfo.Fedora, nil)
-	m, ok := para(removerLibreoffice, sysinfo.Fedora)
-	if !ok {
-		t.Fatal("remover_libreoffice deveria existir no Fedora")
-	}
-	if err := m.Run(c); err != nil {
+	if err := fedora.RemoverLibreoffice().Run(c); err != nil {
 		t.Fatal(err)
 	}
 	for _, l := range *linhas {
@@ -167,4 +165,16 @@ func TestRemoverLibreofficeFedoraSemNada(t *testing.T) {
 			t.Errorf("não deveria remover nada: %q", *linhas)
 		}
 	}
+}
+
+// distroDaFamilia é a distribuição suportada da família (no Ubuntu, o próprio
+// Ubuntu).
+func distroDaFamilia(t *testing.T, f sysinfo.Familia) core.Distro {
+	t.Helper()
+	id := map[sysinfo.Familia]string{sysinfo.Ubuntu: "ubuntu", sysinfo.Fedora: "fedora", sysinfo.FedoraAtomico: "fedora", sysinfo.Arch: sysinfo.IDCachyOS}[f]
+	d, err := Para(&sysinfo.Info{Familia: f, ID: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
 }

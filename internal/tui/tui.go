@@ -17,9 +17,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
-	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
@@ -28,7 +28,7 @@ type Config struct {
 	Sys      *sysinfo.Info
 	Version  string
 	DryRun   bool
-	Modules  []modules.Module
+	Modules  []core.Module
 	Selected []bool // seleção inicial
 	// User já validado (pula a tela de usuário quando preenchido).
 	User string
@@ -50,7 +50,7 @@ type Config struct {
 	ExtChosen        bool
 	// Start roda a execução dos módulos escolhidos, enviando eventos do
 	// engine (e entradas de log) para emit. Bloqueia até terminar.
-	Start    func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any))
+	Start    func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any))
 	LogPaths []string
 	// Ctx é o contexto de onde sai o da execução (nil = context.Background):
 	// cancelado, a execução para como no Ctrl+C confirmado.
@@ -113,7 +113,7 @@ type Model struct {
 	status string
 
 	// Execução.
-	runMods   []modules.Module
+	runMods   []core.Module
 	results   []engine.Result
 	current   int
 	started   time.Time
@@ -542,7 +542,7 @@ type linhaSelecao struct {
 }
 
 // linhasSelecao intercala os módulos com um cabeçalho antes de cada grupo.
-func linhasSelecao(mods []modules.Module) []linhaSelecao {
+func linhasSelecao(mods []core.Module) []linhaSelecao {
 	var out []linhaSelecao
 	for i, mod := range mods {
 		if i == 0 || mod.Grupo != mods[i-1].Grupo {
@@ -553,7 +553,7 @@ func linhasSelecao(mods []modules.Module) []linhaSelecao {
 	return out
 }
 
-func (m Model) moduleDetail(mod modules.Module) string {
+func (m Model) moduleDetail(mod core.Module) string {
 	width := max(30, min(m.w, 100)-4)
 	var lines []string
 	lines = append(lines, accentStyle.Render(mod.Title))
@@ -680,7 +680,7 @@ func (m Model) startRun() (tea.Model, tea.Cmd) {
 	ctx, cancel := context.WithCancel(pai)
 	m.cancel = cancel
 	ch, mods, saiu := m.events, m.runMods, m.cfg.Saiu
-	esc := modules.Escolhas{User: m.cfg.User, Wallpaper: m.cfg.Wallpaper, ForcarExtensoes: m.cfg.ForcarExtensoes}
+	esc := core.Escolhas{User: m.cfg.User, Wallpaper: m.cfg.Wallpaper, ForcarExtensoes: m.cfg.ForcarExtensoes}
 	go func() {
 		m.cfg.Start(ctx, esc, mods, func(ev any) {
 			select {

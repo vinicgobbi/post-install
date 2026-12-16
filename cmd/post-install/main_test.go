@@ -4,13 +4,14 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/vinicgobbi/post-install/internal/modules"
+	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/plataforma"
 )
 
 func TestInitialSelection(t *testing.T) {
-	all := modules.All()
+	all := plataforma.Todos()
 	// Uma distribuição onde só "go" e "mise" existem.
-	var parcial []modules.Module
+	var parcial []core.Module
 	for _, m := range all {
 		if m.ID == "go" || m.ID == "mise" {
 			parcial = append(parcial, m)

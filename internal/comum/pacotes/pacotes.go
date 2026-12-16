@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/core"
-	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
 // Apt é o gerenciador do Ubuntu e derivados.
@@ -64,17 +63,3 @@ func (Camadas) Instalar(c *core.Ctx, _ []string, pkgs ...string) error {
 }
 
 func (Camadas) Instalado(c *core.Ctx, pkg string) bool { return c.Probe("rpm", "-q", pkg) }
-
-// DaFamilia é o gerenciador da família, enquanto as distribuições ainda não
-// escolhem o próprio.
-func DaFamilia(f sysinfo.Familia) core.Pacotes {
-	switch f {
-	case sysinfo.Fedora:
-		return Dnf{}
-	case sysinfo.FedoraAtomico:
-		return Camadas{}
-	case sysinfo.Arch:
-		return Pacman{}
-	}
-	return Apt{}
-}

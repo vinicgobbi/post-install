@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/engine"
-	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -33,9 +33,9 @@ func TestSinalDuranteExecucao(t *testing.T) {
 	iniciou := make(chan context.Context, 1)
 	m := New(Config{
 		Sys: &sysinfo.Info{}, User: "ana", ValidateUser: func(string) error { return nil },
-		Modules:  []modules.Module{{ID: "a", Title: "A"}},
+		Modules:  []core.Module{{ID: "a", Title: "A"}},
 		Selected: []bool{true},
-		Start: func(ctx context.Context, _ modules.Escolhas, _ []modules.Module, _ func(any)) {
+		Start: func(ctx context.Context, _ core.Escolhas, _ []core.Module, _ func(any)) {
 			iniciou <- ctx
 			<-ctx.Done()
 		},

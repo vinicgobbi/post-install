@@ -1,4 +1,4 @@
-package modules
+package plataforma
 
 // Testes golden do --dry-run: cada cenário descreve uma máquina (o que está
 // instalado, os arquivos e o que a rede responde) e o teste roda todos os
@@ -8,7 +8,7 @@ package modules
 //
 // Para regenerar depois de uma mudança intencional (e revisar o diff):
 //
-//	go test ./internal/modules -run TestGolden -update
+//	go test ./internal/plataforma -run TestGolden -update
 
 import (
 	"context"
@@ -27,7 +27,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -279,7 +278,7 @@ func comConfigClaude(h *hostFalso) {
 
 // fedoraLimpo é um Fedora Workstation recém-instalado: GNOME, Flatpak,
 // git, Firefox e Thunderbird em RPM, sem zsh, e com rede. Só rodam os
-// módulos que já têm a variante do Fedora (Disponiveis).
+// módulos da lista do Fedora.
 func fedoraLimpo(t *testing.T, versao string) cenario {
 	sys := sysinfo.Info{Familia: sysinfo.Fedora, ID: "fedora", PrettyName: "Fedora Linux " + versao + " (Workstation Edition)",
 		VersionID: versao, MSRepoVersion: "10", Arch: "amd64"}
@@ -430,7 +429,7 @@ func zorinLimpo(t *testing.T) cenario {
 // cachyosLimpo é um CachyOS recém-instalado com o desktop dado: paru e
 // cachyos-rate-mirrors já instalados, sem Flatpak nem LibreOffice, com um
 // pacote órfão. No GNOME, o button-layout vem só com o fechar; no KDE, só
-// rodam os módulos com variante do KDE (ou a do Arch).
+// rodam os módulos do KDE no lugar dos do GNOME.
 func cachyosLimpo(t *testing.T, desktop sysinfo.Desktop) cenario {
 	c := fedoraLimpo(t, "44")
 	nome := map[sysinfo.Desktop]string{sysinfo.KDE: "kde", sysinfo.GNOME: "gnome"}[desktop]
@@ -599,9 +598,7 @@ func conteudoGolden(content string) string {
 	return b.String()
 }
 
-// rodarCenario roda o dry-run do cenário com os módulos dados (nil: os de
-// Disponiveis).
-func rodarCenario(t *testing.T, c cenario, modulos []Module) string {
+func rodarCenario(t *testing.T, c cenario) string {
 	var (
 		out strings.Builder
 		mu  sync.Mutex
@@ -623,8 +620,9 @@ func rodarCenario(t *testing.T, c cenario, modulos []Module) string {
 		out.WriteString(conteudoGolden(content))
 	}
 	sys := c.sys
-	if modulos == nil {
-		modulos = Disponiveis(&sys)
+	distro, err := Para(&sys)
+	if err != nil {
+		t.Fatal(err)
 	}
 	ctx := &Ctx{
 		Runner: &runner.Runner{
@@ -636,14 +634,14 @@ func rodarCenario(t *testing.T, c cenario, modulos []Module) string {
 			Host:    c.host,
 		},
 		Sys:             &sys,
-		Pacotes:         pacotes.DaFamilia(sys.Familia),
-		PrepararGrupo:   PrepararGrupo(sys.Familia),
+		Pacotes:         distro.Pacotes,
+		PrepararGrupo:   distro.PrepararGrupo,
 		OVPNDir:         dirPacote + "/OVPN",
 		ClaudeDir:       dirPacote + "/Claude",
 		GNOMEDir:        dirPacote + "/GNOME",
 		Wallpaper:       c.wallpaper,
 		ForcarExtensoes: c.forcar,
-		Selecionados:    modulos,
+		Selecionados:    distro.Modulos(sys.Desktop),
 	}
 
 	fmt.Fprintf(&out, "# Cenário %s: %s, usuário ana, dry-run\n", c.nome, sys.PrettyName)
@@ -674,7 +672,7 @@ func rodarCenario(t *testing.T, c cenario, modulos []Module) string {
 func TestGolden(t *testing.T) {
 	for _, c := range cenarios(t) {
 		t.Run(c.nome, func(t *testing.T) {
-			got := rodarCenario(t, c, nil)
+			got := rodarCenario(t, c)
 			arquivo := filepath.Join("testdata", "golden", c.nome+".txt")
 			if *atualizarGolden {
 				if err := os.MkdirAll(filepath.Dir(arquivo), 0o755); err != nil {
@@ -691,7 +689,7 @@ func TestGolden(t *testing.T) {
 			}
 			if got != string(want) {
 				t.Errorf("o dry-run do cenário %s mudou em relação a %s.\n"+
-					"Se a mudança for intencional, rode: go test ./internal/modules -run TestGolden -update\n%s",
+					"Se a mudança for intencional, rode: go test ./internal/plataforma -run TestGolden -update\n%s",
 					c.nome, arquivo, diffLinhas(string(want), got))
 			}
 		})

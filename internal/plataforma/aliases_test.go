@@ -1,14 +1,11 @@
-package modules
+package plataforma
 
 import "github.com/vinicgobbi/post-install/internal/core"
 
-// Os tipos e os grupos vêm do pacote core; os nomes de sempre continuam
-// valendo aqui e para quem importa modules.
+// Os nomes curtos que os testes usam.
 type (
-	Module   = core.Module
-	Variante = core.Variante
-	Ctx      = core.Ctx
-	Escolhas = core.Escolhas
+	Module = core.Module
+	Ctx    = core.Ctx
 )
 
 const (

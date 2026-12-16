@@ -1,10 +1,11 @@
-package modules
+package plataforma
 
 import (
 	"strings"
 	"testing"
 	"testing/fstest"
 
+	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -18,7 +19,7 @@ func TestClaudeCodeRepositorio(t *testing.T) {
 			h.arquivos["home/ana/.local/bin/claude"] = &fstest.MapFile{Data: []byte("bin")}
 		}
 		c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
-		if err := claudeCode.Run(c); err != nil {
+		if err := ubuntu.ClaudeCode().Run(c); err != nil {
 			t.Fatal(err)
 		}
 		log := strings.Join(*linhas, "\n")

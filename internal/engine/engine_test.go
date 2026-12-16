@@ -6,16 +6,17 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/vinicgobbi/post-install/internal/modules"
+	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/plataforma"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
-func fakeMods(runs map[string]error) []modules.Module {
-	mk := func(id string, deps ...string) modules.Module {
-		return modules.Module{ID: id, Title: id, Deps: deps, Run: func(*modules.Ctx) error { return runs[id] }}
+func fakeMods(runs map[string]error) []core.Module {
+	mk := func(id string, deps ...string) core.Module {
+		return core.Module{ID: id, Title: id, Deps: deps, Run: func(*core.Ctx) error { return runs[id] }}
 	}
-	return []modules.Module{mk("a"), mk("b", "a"), mk("c", "b"), mk("d")}
+	return []core.Module{mk("a"), mk("b", "a"), mk("c", "b"), mk("d")}
 }
 
 func TestSelectWithDepsChain(t *testing.T) {
@@ -42,16 +43,22 @@ func TestDeselectWithDependents(t *testing.T) {
 	}
 }
 
+// Em cada distribuição e desktop, as dependências de cada módulo existem na
+// mesma lista e rodam antes dele.
 func TestRealModulesDepsExist(t *testing.T) {
-	all := modules.All()
-	ids := index(all)
-	for i, m := range all {
-		for _, d := range m.Deps {
-			j, ok := ids[d]
-			if !ok {
-				t.Errorf("%s depende de %q, que não existe", m.ID, d)
-			} else if j >= i {
-				t.Errorf("%s depende de %s, que roda depois dele", m.ID, d)
+	for _, distro := range plataforma.Todas() {
+		for _, desk := range distro.Desktops {
+			all := distro.Modulos(desk)
+			ids := index(all)
+			for i, m := range all {
+				for _, d := range m.Deps {
+					j, ok := ids[d]
+					if !ok {
+						t.Errorf("%s (%s): %s depende de %q, que não existe", distro.Nome, desk, m.ID, d)
+					} else if j >= i {
+						t.Errorf("%s (%s): %s depende de %s, que roda depois dele", distro.Nome, desk, m.ID, d)
+					}
+				}
 			}
 		}
 	}
@@ -60,7 +67,7 @@ func TestRealModulesDepsExist(t *testing.T) {
 func TestRunSkipsDependentsOfFailure(t *testing.T) {
 	mods := fakeMods(map[string]error{"a": errors.New("boom")})
 	log, _ := runlog.New("", "test")
-	c := &modules.Ctx{Runner: &runner.Runner{Ctx: context.Background(), Log: log}}
+	c := &core.Ctx{Runner: &runner.Runner{Ctx: context.Background(), Log: log}}
 
 	res := Run(context.Background(), mods, c, Options{}, func(any) {})
 	want := []Status{Failed, Skipped, Skipped, Done}

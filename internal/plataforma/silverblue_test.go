@@ -1,4 +1,4 @@
-package modules
+package plataforma
 
 import (
 	"slices"
@@ -14,78 +14,60 @@ import (
 var infoSilverblue = &sysinfo.Info{Familia: sysinfo.FedoraAtomico, ID: "fedora", VersionID: "45", Desktop: sysinfo.GNOME}
 
 // No Silverblue só ficam de fora os mirrors (o rpm-ostree não lê a
-// configuração do dnf) e a remoção do LibreOffice (que não vem na imagem). Os
-// módulos com Box dependem do box_dev, e os com Camadas, do camadas.
+// configuração do dnf) e a remoção do LibreOffice (que não vem na imagem).
+// Os de desenvolvimento (menos o Podman, que já vem no host) e as
+// ferramentas rodam na box e dependem do box_dev; os com camadas dependem do
+// camadas.
 func TestModulosNoSilverblue(t *testing.T) {
-	disp := map[string]Module{}
-	for _, m := range Disponiveis(infoSilverblue) {
-		disp[m.ID] = m
-	}
-	fora := []string{"mirrors", "remover_libreoffice"}
-	for _, m := range All() {
+	disp := mapaDe(modulosDe(t, *infoSilverblue))
+	for _, m := range ubuntuGNOME(t) {
 		got, ok := disp[m.ID]
-		if want := !slices.Contains(fora, m.ID); ok != want {
+		if want := m.ID != "mirrors" && m.ID != "remover_libreoffice"; ok != want {
 			t.Errorf("%s disponível no Silverblue = %v, esperado %v", m.ID, ok, want)
 			continue
 		}
 		if !ok {
 			continue
 		}
-		if m.Silverblue.Box && !slices.Contains(got.Deps, "box_dev") {
-			t.Errorf("%s roda na box, mas não depende do box_dev: %v", m.ID, got.Deps)
+		box := (m.Grupo == GrupoDesenvolvimento && m.ID != "podman") || m.ID == "ferramentas"
+		if box != slices.Contains(got.Deps, "box_dev") {
+			t.Errorf("%s: roda na box = %v, mas as dependências são %v", m.ID, box, got.Deps)
 		}
 		if len(got.Camadas) > 0 && !slices.Contains(got.Deps, "camadas") {
 			t.Errorf("%s precisa de camadas, mas não depende do módulo camadas: %v", m.ID, got.Deps)
 		}
 	}
-	// Os módulos de desenvolvimento (menos o Podman, que já vem no host) e as
-	// ferramentas de terminal rodam na box.
-	for _, m := range All() {
-		if (m.Grupo == GrupoDesenvolvimento && m.ID != "podman") || m.ID == "ferramentas" {
-			if !m.Silverblue.Box {
-				t.Errorf("%s deveria rodar na box", m.ID)
-			}
+	for _, id := range []string{"camadas", "box_dev"} {
+		if _, ok := disp[id]; !ok {
+			t.Errorf("falta o %s no Silverblue", id)
 		}
 	}
-	// Os outros sistemas não têm os módulos do Silverblue.
-	for _, sys := range []*sysinfo.Info{{Familia: sysinfo.Ubuntu}, {Familia: sysinfo.Fedora}, {Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.KDE}} {
-		for _, m := range Disponiveis(sys) {
+	// As outras distribuições não têm os módulos do Silverblue.
+	for _, l := range listas() {
+		if l.nome == "Fedora Silverblue (GNOME)" {
+			continue
+		}
+		for _, m := range l.modulos {
 			if m.ID == "camadas" || m.ID == "box_dev" {
-				t.Errorf("%s não deveria existir em %s", m.ID, sys.Familia)
+				t.Errorf("%s não deveria existir em %s", m.ID, l.nome)
 			}
 		}
 	}
 }
 
-// As variantes do Silverblue ficam por cima das do Fedora; com Box, o Run
-// recebe o Ctx da box (família Fedora, runner na box).
-func TestParaSilverblue(t *testing.T) {
-	var visto *Ctx
-	m := Module{ID: "x", Title: "X", Deps: []string{"mise"},
-		Fedora:     &Variante{Desc: "no Fedora", Run: func(c *Ctx) error { visto = c; return nil }},
-		Silverblue: &Variante{Box: true, Camadas: []string{"pkg"}},
-	}
-	s, ok := paraSistema(m, infoSilverblue)
-	if !ok || s.Desc != "no Fedora" || !slices.Equal(s.Deps, []string{"mise", "camadas", "box_dev"}) || !slices.Equal(s.Camadas, []string{"pkg"}) {
-		t.Fatalf("módulo inesperado: %+v", s)
-	}
-	if !slices.Equal(m.Deps, []string{"mise"}) {
-		t.Errorf("as dependências do módulo original mudaram: %v", m.Deps)
-	}
-	c, _ := ctxDryRun(t, sysinfo.FedoraAtomico, nil)
-	if err := s.Run(c); err != nil {
+// Um módulo da box recebe o Ctx dela (família Fedora, runner na box), e o
+// do host não muda.
+func TestModuloNaBox(t *testing.T) {
+	c, linhas := ctxDryRun(t, sysinfo.FedoraAtomico, nil)
+	golang := mapaDe(modulosDe(t, *infoSilverblue))["go"]
+	if err := golang.Run(c); err != nil {
 		t.Fatal(err)
 	}
-	if visto == nil || visto.Runner.Box != silverblue.NomeBox || visto.Sys.Familia != sysinfo.Fedora || visto.NoHost() != c {
-		t.Errorf("o Run não recebeu o Ctx da box: %+v", visto)
+	if !slices.Contains(*linhas, "[dry-run] [box "+silverblue.NomeBox+"] dnf install -y golang") {
+		t.Errorf("o go não rodou na box: %q", *linhas)
 	}
 	if c.Runner.Box != "" || c.Sys.Familia != sysinfo.FedoraAtomico {
 		t.Error("o Ctx do host não deveria mudar")
-	}
-
-	m.Silverblue = nil
-	if _, ok := paraSistema(m, infoSilverblue); ok {
-		t.Error("sem variante do Silverblue, o módulo não deveria estar disponível")
 	}
 }
 
@@ -128,14 +110,14 @@ func TestInstallNoSilverblue(t *testing.T) {
 	h := &hostFalso{comandos: map[string]string{"rpm -q git": "git-2.50\n"}, semResposta: map[string]bool{}}
 	c, linhas := ctxDryRun(t, sysinfo.FedoraAtomico, h)
 	c.DryRun = false
-	if err := install(c, "git"); err != nil {
+	if err := c.Pacotes.Instalar(c, nil, "git"); err != nil {
 		t.Errorf("git já está no host: %v", err)
 	}
-	err := install(c, "git", "zsh")
+	err := c.Pacotes.Instalar(c, nil, "git", "zsh")
 	if err == nil || !strings.Contains(err.Error(), "zsh") || strings.Contains(err.Error(), "git,") {
 		t.Errorf("deveria apontar só o zsh como faltando: %v", err)
 	}
-	if err := install(c, "/tmp/x.rpm"); err == nil {
+	if err := c.Pacotes.Instalar(c, nil, "/tmp/x.rpm"); err == nil {
 		t.Error("um .rpm solto não deveria passar no host do Silverblue")
 	}
 	if len(*linhas) != 0 {
@@ -144,7 +126,7 @@ func TestInstallNoSilverblue(t *testing.T) {
 	// Na box, o install é o dnf de sempre.
 	c.DryRun = true
 	box := silverblue.NaBox(c)
-	if err := install(box, "git"); err != nil {
+	if err := box.Pacotes.Instalar(box, nil, "git"); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(*linhas, []string{"[dry-run] [box dev] dnf install -y git"}) {

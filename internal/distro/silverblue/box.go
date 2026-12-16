@@ -29,7 +29,7 @@ const imagemBox = "registry.fedoraproject.org/fedora-toolbox:"
 const HomeBox = ".local/share/distrobox/" + NomeBox
 
 // NaBox devolve o Ctx que trabalha dentro da box de desenvolvimento, como um
-// Fedora (para as variantes do Fedora valerem lá dentro).
+// Fedora (para os módulos do Fedora valerem lá dentro).
 func NaBox(c *core.Ctx) *core.Ctx { return c.NaBox(NomeBox, sysinfo.Fedora, pacotes.Dnf{}) }
 
 // TemBox diz se a box de desenvolvimento existe ou vai ser criada nesta

@@ -23,7 +23,7 @@ import (
 )
 
 // ctxReal monta um Ctx que executa de verdade, com o log no do teste (como o
-// de internal/modules).
+// de internal/plataforma).
 func ctxReal(t *testing.T, f sysinfo.Familia) *core.Ctx {
 	t.Helper()
 	if os.Getenv("POST_INSTALL_REAL") != "1" {
@@ -52,7 +52,7 @@ func ctxReal(t *testing.T, f sysinfo.Familia) *core.Ctx {
 	return &core.Ctx{
 		Runner:  &runner.Runner{Ctx: context.Background(), Log: log, User: alvo, WorkDir: work},
 		Sys:     &sysinfo.Info{Familia: f},
-		Pacotes: pacotes.DaFamilia(f),
+		Pacotes: pacotes.Apt{}, // os testes daqui rodam como Ubuntu
 	}
 }
 

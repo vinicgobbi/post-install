@@ -1,6 +1,6 @@
 # Em cada PR (e push na development): as mesmas verificações do job "test"
 # do release.yml, para um problema — inclusive uma mudança nos testes golden
-# do dry-run (internal/modules/testdata/golden) — aparecer antes do merge, e
+# do dry-run (internal/plataforma/testdata/golden) — aparecer antes do merge, e
 # não só no push para a main.
 #
 # Actions fixadas pelo SHA do commit (a tag fica no comentário), como no

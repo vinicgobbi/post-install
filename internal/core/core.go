@@ -1,10 +1,7 @@
 // Package core tem os tipos que os módulos, as distribuições e a interface
 // compartilham: o módulo, o contexto de execução e as escolhas do usuário.
-// Não sabe em qual distribuição está.
-//
-// Por enquanto ainda guarda a Variante, que junta as distribuições num
-// módulo só; ela sai quando cada distribuição passar a montar a própria
-// lista de módulos.
+// Não sabe em qual distribuição está: cada distribuição monta a própria
+// lista de módulos (veja Distro).
 package core
 
 import (
@@ -26,6 +23,8 @@ const (
 	GrupoFinalizacao     = "Finalização"
 )
 
+// Module é uma etapa da pós-instalação, já como roda na distribuição e no
+// desktop da lista em que está.
 type Module struct {
 	ID    string
 	Grupo string
@@ -33,60 +32,13 @@ type Module struct {
 	Desc  string
 	// Deps são IDs de módulos que precisam rodar antes deste.
 	Deps []string
-	// Run é o caminho do Ubuntu (nil = indisponível nele, como o módulo
-	// camadas, que só existe no Silverblue).
-	Run func(c *Ctx) error
+	Run  func(c *Ctx) error
 	// Camadas são os pacotes RPM que o módulo precisa no host do Silverblue,
 	// e PrepararCamadas grava o que eles precisam antes (ex.: o .repo do
 	// Tailscale); o módulo camadas junta os de todos os módulos marcados
-	// numa transação só do rpm-ostree. Vêm da variante do Silverblue.
+	// numa transação só do rpm-ostree.
 	Camadas         []string
 	PrepararCamadas func(c *Ctx) error
-	// Fedora é a variante do Fedora Workstation (nil = indisponível nele).
-	Fedora *Variante
-	// Mint é a variante do Linux Mint com Cinnamon, que é da família Ubuntu:
-	// nil = igual ao Ubuntu; Indisponivel = some no Mint.
-	Mint *Variante
-	// Zorin é a variante do Zorin OS (GNOME, família Ubuntu), como a do Mint.
-	Zorin *Variante
-	// Arch é a variante da família Arch (CachyOS) — nil = indisponível nela,
-	// como a do Fedora.
-	Arch *Variante
-	// KDE é a variante do KDE Plasma (CachyOS e Fedora KDE), por cima da da
-	// família (nil = igual à da família; Indisponivel = some no KDE). Ela só
-	// usa o que é igual nas duas distribuições (pacotes de mesmo nome).
-	KDE *Variante
-	// Silverblue é a variante do Fedora Silverblue (nil = indisponível nele),
-	// aplicada por cima da do Fedora: o que ela não define vem da variante
-	// do Fedora (veja paraSilverblue).
-	Silverblue *Variante
-}
-
-// Variante é como o módulo trabalha numa distribuição que não o Ubuntu.
-// Title e Desc vazios e Deps nil herdam os do módulo (Deps vazio, mas não
-// nil, tira as dependências). Run nil reaproveita o do Ubuntu, para módulos
-// que já funcionam igual (só usam install, que escolhe o apt ou o dnf, o
-// mise, o curl...).
-type Variante struct {
-	Title string
-	Desc  string
-	Deps  []string
-	Run   func(c *Ctx) error
-	// Indisponivel tira o módulo da distribuição (ex.: as extensões do GNOME
-	// no Mint, que usa o Cinnamon).
-	Indisponivel bool
-
-	// Só no Silverblue:
-
-	// Camadas e PrepararCamadas: veja os campos de mesmo nome em Module. O
-	// módulo passa a depender do módulo camadas, e o install no host só
-	// confere se os pacotes já estão lá.
-	Camadas         []string
-	PrepararCamadas func(c *Ctx) error
-	// Box roda o módulo dentro da distrobox de desenvolvimento (que é um
-	// Fedora: sem Run próprio, vale o da variante do Fedora), e ele passa a
-	// depender do módulo box_dev.
-	Box bool
 }
 
 // Ctx é o que cada módulo recebe para trabalhar.
