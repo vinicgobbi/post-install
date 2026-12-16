@@ -496,6 +496,14 @@ Sem terminal interativo (pipe, CI), o programa usa o modo texto
 automaticamente e roda todos os módulos (menos os de `--skip`); nesse caso
 `--user` é obrigatório.
 
+A TUI precisa de um terminal de pelo menos 80×24; num menor, ela mostra só
+um aviso até a janela crescer (uma execução em andamento continua). Com a
+variável `NO_COLOR` definida ([no-color.org](https://no-color.org)), nem a
+TUI nem o modo texto usam cores.
+
+Se algum módulo falhar, o resumo final mostra o comando que roda de novo só
+o que falhou, foi pulado ou cancelado, com as mesmas opções.
+
 ## Atualização
 
 Ao iniciar, o post-install consulta a última release no GitHub (com prazo de
