@@ -43,3 +43,17 @@ func ScriptDotfiles(dotfiles repo.Pin) string {
 		repo.ClonarFixado(dotfiles.Repo, dotfiles.Commit, `"$dir"`) +
 		`bash "$dir/bootstrap.sh"` + "\n"
 }
+
+// Shell é o módulo do Zsh e dos dotfiles; pkgs são os pacotes que cada
+// distribuição precisa (o Fedora acrescenta o util-linux, que traz o chsh).
+func Shell(dotfiles repo.Pin, pkgs ...string) core.Module {
+	return core.Module{
+		ID:    "shell",
+		Grupo: core.GrupoTerminal,
+		Title: "Zsh e dotfiles",
+		Desc:  "Zsh como shell padrão e os dotfiles pessoais (Oh My Zsh, plugins, tema, fontes e configurações)",
+		Run: func(c *core.Ctx) error {
+			return ConfigurarShell(c, dotfiles, pkgs...)
+		},
+	}
+}

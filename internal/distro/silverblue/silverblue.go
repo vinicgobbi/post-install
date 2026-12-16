@@ -266,3 +266,16 @@ func step(fns ...func() error) error {
 	}
 	return nil
 }
+
+// Shell é o módulo do Zsh e dos dotfiles. A box tem home própria: o Zsh e
+// os dotfiles vão para os dois lados.
+func Shell(dotfiles repo.Pin) core.Module {
+	return core.Module{
+		ID:      "shell",
+		Grupo:   core.GrupoTerminal,
+		Title:   "Zsh e dotfiles",
+		Desc:    "Zsh como shell padrão e os dotfiles pessoais (Oh My Zsh, plugins, tema, fontes e configurações), no host e na box " + NomeBox,
+		Camadas: []string{"zsh", "git", "curl"},
+		Run:     func(c *core.Ctx) error { return ConfigurarShell(c, dotfiles) },
+	}
+}

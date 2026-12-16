@@ -28,6 +28,7 @@ import (
 	"testing/fstest"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
@@ -405,7 +406,7 @@ func mintBase(t *testing.T, versao string, sys sysinfo.Info) cenario {
 	// A barra de tarefas do painel, que o Cinnamon cria no primeiro login.
 	h.arquivos["home/ana/.config/cinnamon/spices/grouped-window-list@cinnamon.org/2.json"] = arq(`{"pinned-apps": {"type": "generic", "default": ["nemo.desktop"], "value": ["nemo.desktop"]}}`)
 	// O tea de uma versão anterior do post-install, que o gt substitui.
-	h.comandos["test -e "+teaAntigo] = ""
+	h.comandos["test -e "+terminal.TeaAntigo] = ""
 	return c
 }
 
