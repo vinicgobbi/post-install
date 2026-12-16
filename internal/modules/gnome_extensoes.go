@@ -1,6 +1,10 @@
 package modules
 
-import "github.com/vinicgobbi/post-install/internal/desktop/gnome"
+import (
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/desktop/cinnamon"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+)
 
 var extensoesGnome = comVariantes(gnome.Extensoes(), Module{
 	Arch:   &Variante{},
@@ -10,12 +14,6 @@ var extensoesGnome = comVariantes(gnome.Extensoes(), Module{
 	Silverblue: &Variante{Camadas: []string{"make"}},
 	// As extensões do GNOME Shell não rodam no Cinnamon: os equivalentes das
 	// de lock keys e do GSConnect são applets da Cinnamon Spices (veja
-	// cinnamon_applets.go).
-	Mint: appletsMint,
+	// cinnamon.Applets).
+	Mint: comoVariante(cinnamon.Applets(repo.Pin{Repo: spicesAppletsRepo, Commit: spicesAppletsCommit})),
 })
-
-// existe informa se o caminho existe na máquina lida por a.
-func existe(a arquivos, path string) bool {
-	_, err := a.Stat(path)
-	return err == nil
-}

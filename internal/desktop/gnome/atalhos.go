@@ -11,9 +11,9 @@ import (
 // Gradia é o app de captura de tela dos atalhos do GNOME.
 const Gradia = "be.alexandervanhee.gradia"
 
-// AplicarAtalhos carrega o arquivo de GNOMEDir no caminho do dconf dado,
+// aplicarAtalhos carrega o arquivo de GNOMEDir no caminho do dconf dado,
 // depois de garantir o app de captura que os atalhos chamam.
-func AplicarAtalhos(c *core.Ctx, arquivo, caminho, desktop string, garantirCaptura func(*core.Ctx) error) error {
+func aplicarAtalhos(c *core.Ctx, arquivo, caminho, desktop string, garantirCaptura func(*core.Ctx) error) error {
 	conf := filepath.Join(c.GNOMEDir, arquivo)
 	if !c.FileExists(conf) {
 		c.Log.Warnf("%s não encontrado: pulando atalhos.", conf)
@@ -43,7 +43,7 @@ func Atalhos(flathub func(*core.Ctx) error) core.Module {
 		Title: "Atalhos do GNOME",
 		Desc:  "Aplica GNOME/atalhos.dconf: Print e Shift+Super+S abrem o Gradia, gravação de tela em Shift+Super+R e volume de 2 em 2%",
 		Run: func(c *core.Ctx) error {
-			return AplicarAtalhos(c, "atalhos.dconf", "/org/gnome/", "GNOME", func(c *core.Ctx) error { return garantirGradia(c, flathub) })
+			return aplicarAtalhos(c, "atalhos.dconf", "/org/gnome/", "GNOME", func(c *core.Ctx) error { return garantirGradia(c, flathub) })
 		},
 	}
 }

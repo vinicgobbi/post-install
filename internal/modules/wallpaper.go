@@ -3,7 +3,7 @@ package modules
 import (
 	"strings"
 
-	"github.com/vinicgobbi/post-install/internal/comum/papelparede"
+	"github.com/vinicgobbi/post-install/internal/desktop/cinnamon"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/desktop/kde"
 )
@@ -14,15 +14,7 @@ var papelParede = comVariantes(gnome.PapelParede(), Module{
 	KDE:        comoVariante(kde.PapelParede()),
 	Fedora:     &Variante{},
 	Silverblue: &Variante{},
-	Mint: &Variante{
-		Desc: "Copia o papel de parede escolhido para ~/.local/share/backgrounds e aplica no Cinnamon",
-		Run: func(c *Ctx) error {
-			return papelparede.Aplicar(c, func(destino string) string {
-				return `gsettings set org.cinnamon.desktop.background picture-uri ` + shQuote(papelparede.URI(destino)) + `
-gsettings set org.cinnamon.desktop.background picture-options 'zoom'`
-			})
-		},
-	},
+	Mint:       comoVariante(cinnamon.PapelParede()),
 })
 
 // shQuote protege um valor para uso dentro de um script de shell.

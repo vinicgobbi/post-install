@@ -592,6 +592,7 @@ internal/
   desktop/                  # o que é de um desktop só, sem saber a distribuição
     gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
     kde/                    #   painéis do Plasma (modelo de GNOME/painel-kde.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
+    cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)

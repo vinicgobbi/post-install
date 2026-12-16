@@ -4,8 +4,8 @@ import (
 	_ "embed"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
-	"github.com/vinicgobbi/post-install/internal/comum/projetos"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/desktop/cinnamon"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/desktop/kde"
 )
@@ -142,77 +142,5 @@ var nautilus = comVariantes(gnome.Nautilus(opcoesNautilus("python3-nautilus", "p
 	Fedora: comoVariante(gnome.Nautilus(opcoesNautilus(pacotesNautilusFedora...))),
 	// O "code" do host é o VSCode exportado da box (módulo vscode).
 	Silverblue: &Variante{Camadas: pacotesNautilusFedora},
-	// O gerenciador de arquivos do Mint é o Nemo, que não carrega as
-	// extensões em Python do Nautilus: as mesmas opções viram ações do Nemo
-	// (arquivos .nemo_action do usuário).
-	Mint: &Variante{
-		Title: "Nemo: VSCode, copiar caminho e Projetos",
-		Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Nemo (ações do Nemo) e cria a pasta Projetos (diretório XDG e favorito na barra lateral)",
-		Run:   instalarAcoesNemo,
-	},
+	Mint:       comoVariante(cinnamon.Nemo()),
 })
-
-// scriptAcoesNemo grava as ações do usuário em ~/.local/share/nemo/actions:
-// abrir a seleção (ou, clicando no fundo, a pasta atual) no VSCode e copiar
-// os caminhos da seleção, um por linha, com o wl-copy no Wayland ou o xclip
-// no X11. Quote=double: o Nemo põe cada caminho entre aspas no Exec.
-const scriptAcoesNemo = `set -e
-dir="$HOME/.local/share/nemo/actions"
-mkdir -p "$dir"
-cat > "$dir/post-install-vscode.nemo_action" <<'ACAO'
-[Nemo Action]
-Name=Abrir com o VSCode
-Comment=Abre os itens selecionados no Visual Studio Code
-Exec=code %F
-Icon-Name=vscode
-Selection=notnone
-Extensions=any;
-Quote=double
-Dependencies=code;
-ACAO
-cat > "$dir/post-install-vscode-pasta.nemo_action" <<'ACAO'
-[Nemo Action]
-Name=Abrir com o VSCode
-Comment=Abre a pasta atual no Visual Studio Code
-Exec=code %P
-Icon-Name=vscode
-Selection=none
-Extensions=any;
-Quote=double
-Dependencies=code;
-ACAO
-cat > "$dir/post-install-copiar-caminho.sh" <<'ACAO'
-#!/bin/sh
-# Copia os caminhos recebidos, um por linha (ação do Nemo do post-install).
-if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
-    printf '%s\n' "$@" | head -c -1 | wl-copy
-else
-    printf '%s\n' "$@" | head -c -1 | xclip -selection clipboard
-fi
-ACAO
-chmod 0755 "$dir/post-install-copiar-caminho.sh"
-cat > "$dir/post-install-copiar-caminho.nemo_action" <<ACAO
-[Nemo Action]
-Name=Copiar caminho
-Comment=Copia o caminho dos itens selecionados
-Exec=$dir/post-install-copiar-caminho.sh %F
-Icon-Name=edit-copy
-Selection=notnone
-Extensions=any;
-Quote=double
-ACAO
-`
-
-func instalarAcoesNemo(c *Ctx) error {
-	c.Log.Infof("Adicionando as ações do VSCode e de copiar caminho ao Nemo...")
-	err := step(
-		func() error { return install(c, "wl-clipboard", "xclip") },
-		func() error { return c.AsUser(scriptAcoesNemo) },
-		func() error { return c.AsUser(projetos.Script) },
-	)
-	if err != nil {
-		return err
-	}
-	c.Log.Successf("Ações do Nemo instaladas e pasta de projetos criada.")
-	return nil
-}

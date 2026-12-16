@@ -1,4 +1,4 @@
-package modules
+package cinnamon
 
 import (
 	"slices"
@@ -6,11 +6,24 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/gvariant"
+	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/core"
 )
 
-// O Cinnamon não roda as extensões do GNOME Shell: os equivalentes das que o
-// GNOME usa para lock keys (lockkeys@vaina.lt) e KDE Connect (GSConnect) são
-// applets da Cinnamon Spices, mais o próprio KDE Connect.
+// Applets: o Cinnamon não roda as extensões do GNOME Shell, e os
+// equivalentes das que o GNOME usa para lock keys (lockkeys@vaina.lt) e KDE
+// Connect (GSConnect) são applets da Cinnamon Spices, mais o próprio KDE
+// Connect. spices é o repositório da Cinnamon Spices no commit fixado. É o
+// extensoes_gnome do Cinnamon.
+func Applets(spices repo.Pin) core.Module {
+	return core.Module{
+		ID:    "extensoes_gnome",
+		Grupo: core.GrupoGNOME,
+		Title: "Applets do Cinnamon: lock keys e KDE Connect",
+		Desc:  "Instala o KDE Connect e os applets da Cinnamon Spices de lock keys (betterlock) e do KDE Connect, coloca os dois no painel, adiciona 'Enviar pelo KDE Connect' ao Nemo e libera as portas do KDE Connect no ufw, se ele estiver ativo",
+		Run:   func(c *core.Ctx) error { return instalarApplets(c, spices) },
+	}
+}
 
 // appletsCinnamon são os applets da Cinnamon Spices instalados e colocados no
 // painel, na ordem em que ficam nele.
@@ -19,26 +32,20 @@ var appletsCinnamon = []string{
 	"kdecapplet@joejoetv", // dispositivos do KDE Connect
 }
 
-// ancoraAppletsCinnamon é o applet do painel à esquerda do qual os applets
+// ancoraApplets é o applet do painel à esquerda do qual os applets
 // novos entram (o de teclado, que vem no painel padrão do Mint).
-const ancoraAppletsCinnamon = "keyboard@cinnamon.org"
+const ancoraApplets = "keyboard@cinnamon.org"
 
 // portasKDEConnect são as portas que o KDE Connect usa para achar e falar com
 // os dispositivos (TCP e UDP).
 const portasKDEConnect = "1714:1764"
 
-var appletsMint = &Variante{
-	Title: "Applets do Cinnamon: lock keys e KDE Connect",
-	Desc:  "Instala o KDE Connect e os applets da Cinnamon Spices de lock keys (betterlock) e do KDE Connect, coloca os dois no painel, adiciona 'Enviar pelo KDE Connect' ao Nemo e libera as portas do KDE Connect no ufw, se ele estiver ativo",
-	Run:   instalarAppletsCinnamon,
-}
-
-func instalarAppletsCinnamon(c *Ctx) error {
+func instalarApplets(c *core.Ctx, spices repo.Pin) error {
 	c.Log.Infof("Instalando o KDE Connect e os applets do Cinnamon...")
 	if err := step(
-		func() error { return install(c, "kdeconnect") },
+		func() error { return c.Pacotes.Instalar(c, nil, "kdeconnect") },
 		func() error { return garantir(c, "git", "git") },
-		func() error { return c.AsUser(scriptAppletsCinnamon(appletsCinnamon)) },
+		func() error { return c.AsUser(scriptApplets(spices, appletsCinnamon)) },
 		func() error { return c.AsUser(scriptAcaoKDEConnect) },
 	); err != nil {
 		return err
@@ -49,7 +56,7 @@ func instalarAppletsCinnamon(c *Ctx) error {
 		return err
 	}
 	atual := gvariant.ParseStrv(out)
-	if novo := incluirApplets(atual, appletsCinnamon, ancoraAppletsCinnamon); !slices.Equal(novo, atual) {
+	if novo := incluirApplets(atual, appletsCinnamon, ancoraApplets); !slices.Equal(novo, atual) {
 		if err := c.AsUser("gsettings set org.cinnamon enabled-applets " + shQuote(gvariant.Strv(novo))); err != nil {
 			return err
 		}
@@ -65,10 +72,10 @@ func instalarAppletsCinnamon(c *Ctx) error {
 	return nil
 }
 
-// scriptAppletsCinnamon baixa só as pastas dos applets do repositório da
-// Cinnamon Spices, no commit fixado em pins.go, e as copia para
+// scriptApplets baixa só as pastas dos applets do repositório da
+// Cinnamon Spices, no commit fixado (spices), e as copia para
 // ~/.local/share/cinnamon/applets (substituindo uma versão anterior).
-func scriptAppletsCinnamon(uuids []string) string {
+func scriptApplets(spices repo.Pin, uuids []string) string {
 	var pastas, copias strings.Builder
 	for _, u := range uuids {
 		pastas.WriteString(" " + shQuote("/"+u+"/files/"))
@@ -78,10 +85,10 @@ func scriptAppletsCinnamon(uuids []string) string {
 	return `set -e
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-git clone --quiet --filter=blob:none --no-checkout --depth 1 ` + shQuote(spicesAppletsRepo) + ` "$tmp"
+git clone --quiet --filter=blob:none --no-checkout --depth 1 ` + shQuote(spices.Repo) + ` "$tmp"
 git -C "$tmp" sparse-checkout set --no-cone` + pastas.String() + `
-git -C "$tmp" fetch --quiet --depth 1 --filter=blob:none origin ` + shQuote(spicesAppletsCommit) + `
-git -C "$tmp" -c advice.detachedHead=false checkout --quiet ` + shQuote(spicesAppletsCommit) + `
+git -C "$tmp" fetch --quiet --depth 1 --filter=blob:none origin ` + shQuote(spices.Commit) + `
+git -C "$tmp" -c advice.detachedHead=false checkout --quiet ` + shQuote(spices.Commit) + `
 dest="$HOME/.local/share/cinnamon/applets"
 mkdir -p "$dest"
 ` + copias.String()
@@ -132,7 +139,7 @@ ACAO
 
 // liberarKDEConnectNoUfw abre as portas do KDE Connect se o ufw estiver
 // ativo; inativo (ou ausente), o firewall fica como está.
-func liberarKDEConnectNoUfw(c *Ctx) error {
+func liberarKDEConnectNoUfw(c *core.Ctx) error {
 	if !c.Exists("ufw") {
 		return nil
 	}

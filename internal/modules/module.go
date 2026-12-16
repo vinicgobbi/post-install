@@ -10,12 +10,10 @@ package modules
 
 import (
 	"fmt"
-	"io/fs"
 	"slices"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
-	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -190,9 +188,6 @@ func ehArch(c *Ctx) bool { return c.Sys != nil && c.Sys.Familia == sysinfo.Arch 
 // kde diz se o desktop é o KDE Plasma (CachyOS ou Fedora KDE).
 func ehKDE(c *Ctx) bool { return c.Sys != nil && c.Sys.Desktop == sysinfo.KDE }
 
-// mint diz se o sistema é o Linux Mint (com Cinnamon).
-func ehMint(c *Ctx) bool { return c.Sys != nil && c.Sys.Mint() }
-
 // install instala pacotes de forma não interativa, com o apt no Ubuntu, o
 // dnf no Fedora e o pacman no Arch (só dos repositórios oficiais; o AUR é
 // com instalarAUR). Os nomes são os da distribuição: cada variante passa os
@@ -310,20 +305,6 @@ func step(fns ...func() error) error {
 }
 
 func errorf(format string, a ...any) error { return fmt.Errorf(format, a...) }
-
-// arquivos é o acesso de leitura à máquina usado pelos leitores de
-// configuração e de .desktop. O *runner.Runner implementa (com Host nil, lê
-// a máquina real; nos testes, um Host falso).
-type arquivos interface {
-	ReadFile(path string) ([]byte, error)
-	Stat(path string) (fs.FileInfo, error)
-	WalkDir(root string, fn fs.WalkDirFunc) error
-	LookPath(name string) (string, error)
-}
-
-// maquinaReal lê a máquina real, para quem roda fora de um módulo (ex.: a
-// verificação de extensões antes da interface).
-var maquinaReal arquivos = &runner.Runner{}
 
 // comVariantes junta o módulo de um desktop (o caminho do Ubuntu) com as
 // variantes das outras distribuições e desktops dadas em v, até cada
