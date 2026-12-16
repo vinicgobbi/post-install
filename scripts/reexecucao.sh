@@ -33,7 +33,14 @@ set -euo pipefail
 printf '#!/bin/sh\n' > /usr/bin/gnome-shell
 chmod +x /usr/bin/gnome-shell
 if command -v apt-get >/dev/null; then
-	apt-get -qq update >/dev/null
+	# Um espelho no meio da sincronização falha o update ("Mirror sync in
+	# progress?"): tenta de novo algumas vezes antes de desistir.
+	for tentativa in 1 2 3 4 5; do
+		apt-get -qq update >/dev/null && break
+		[ "$tentativa" -lt 5 ] || exit 1
+		echo "apt-get update falhou (tentativa $tentativa); de novo em 30 s." >&2
+		sleep 30
+	done
 	DEBIAN_FRONTEND=noninteractive apt-get -qq install -y ca-certificates >/dev/null
 else
 	sed -i 's/^VARIANT_ID=.*/VARIANT_ID=workstation/; s/^VARIANT=.*/VARIANT="Workstation Edition"/' /usr/lib/os-release
