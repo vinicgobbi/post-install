@@ -377,6 +377,24 @@ mesmo com o lock das listas: tenta de novo enquanto outro programa o
 segura. Numa atualização, o arquivo de configuração que você alterou é
 mantido sem pergunta (`--force-confold`).
 
+### Perfis
+
+Sem `--modules`, os módulos marcados são os do perfil (`--perfil`):
+
+| Perfil | Marca |
+|--------|-------|
+| `essencial` (padrão) | Sistema, Terminal, Aplicativos, Desktop e aparência e Finalização |
+| `dev` | o essencial mais o Desenvolvimento |
+| `completo` | tudo, inclusive Rede e virtualização e os módulos com ⚠ |
+
+Os módulos com ⚠ removem algo, trocam uma configuração do usuário ou
+instalam algo pessoal do autor, e só vêm marcados no `completo`:
+`remover_libreoffice`, `flatpaks_jogos`, `shell` (os dotfiles do autor),
+`deploy_dev` e `menu_apps` (substitui os favoritos e as pastas do menu; no
+KDE, os painéis). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
+estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
+pelo `--modules`.
+
 ## mise (Node, pnpm, Rust, Ruby)
 
 O módulo `mise` instala o [mise](https://mise.jdx.dev) pelo repositório
@@ -458,13 +476,15 @@ Releases anteriores a essa mudança não têm atestado.
    compatível com o GNOME Shell da máquina, lista essas extensões
    (desmarcadas) para instalar mesmo assim, se quiser — veja
    [Extensões do GNOME](#extensões-do-gnome).
-5. Checklist com todos os módulos, já marcados:
+5. Checklist com todos os módulos, com os do perfil (`--perfil`, padrão
+   `essencial`; veja [Perfis](#perfis)) já marcados:
    - `↑`/`↓` (ou `j`/`k`) — mover · `espaço` — marcar/desmarcar · `a` — todos
    - os módulos aparecem agrupados (veja [Módulos](#módulos)); o painel
      abaixo mostra a descrição do módulo e as dependências
    - marcar um módulo marca as dependências dele; desmarcar uma dependência
      desmarca quem depende dela (com aviso na tela)
-6. Confirmação com a lista do que vai rodar (e o papel de parede e as extensões forçadas).
+6. Confirmação com a lista do que vai rodar (e o papel de parede, as extensões forçadas
+   e, com o motivo, os módulos marcados com ⚠).
 7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
@@ -485,6 +505,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--user NOME` | usuário alvo (pula a pergunta) |
 | `--modules a,b` | seleciona só esses módulos (IDs de `--list`) |
 | `--skip a,b` | desmarca esses módulos |
+| `--perfil NOME` | módulos marcados: `essencial` (padrão), `dev` ou `completo` (veja [Perfis](#perfis)); `--modules` o ignora |
 | `--dry-run` | simula: lista comandos/arquivos sem alterar nada (não exige root) |
 | `--no-tui` | saída em texto simples |
 | `--yes` | não pede confirmação (modo texto) |
@@ -498,7 +519,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--version` | mostra a versão |
 
 Sem terminal interativo (pipe, CI), o programa usa o modo texto
-automaticamente e roda todos os módulos (menos os de `--skip`); nesse caso
+automaticamente e roda os módulos do perfil (menos os de `--skip`); nesse caso
 `--user` é obrigatório.
 
 Antes de começar, o programa confere o espaço livre em `/`, `/var` e
