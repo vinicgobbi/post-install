@@ -156,7 +156,11 @@ func PHPSQLServer() core.Module {
 			err := step(
 				func() error { return repoMicrosoft(c) },
 				func() error { return pacotes.AtualizarListas(c) },
-				func() error { return c.Pacotes.Instalar(c, nil, "php", "composer", "php-dev", "php-xml", "php-pear") },
+				// O g++ e o make compilam as extensões do PECL: no Ubuntu 26.04, o
+				// php-dev deixou de trazê-los.
+				func() error {
+					return c.Pacotes.Instalar(c, nil, "php", "composer", "php-dev", "php-xml", "php-pear", "g++", "make")
+				},
 				func() error {
 					return c.Pacotes.Instalar(c, []string{"ACCEPT_EULA=Y"}, "msodbcsql18", "mssql-tools18", "unixodbc-dev")
 				},
