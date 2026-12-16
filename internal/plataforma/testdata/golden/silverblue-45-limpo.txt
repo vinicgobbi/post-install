@@ -155,7 +155,10 @@
 [OK] VSCode instalado.
 [INFO] Exportando o VSCode da box dev para o host...
 [INFO] [dry-run] [box dev] como ana: 'set -e; distrobox-export --app code; distrobox-export --bin /usr/bin/code --export-path '/home/ana/.local/bin''
-[INFO] [dry-run] ln -sf /home/ana/.local/bin/code /usr/local/bin/code
+[INFO] [dry-run] escrever /usr/local/bin/code (120 bytes)
+  | #!/bin/sh
+  | # Gerado pelo post-install: abre o VSCode da distrobox dev.
+  | exec distrobox-enter -n dev -- /usr/bin/code "$@"
 
 == go (Go)
 [INFO] Instalando o Go...
@@ -358,3 +361,4 @@ comando: rpm -q tailscale
 comando: rpm -q xclip
 comando: rpm -q yaru-icon-theme
 comando: rpm -q zsh
+comando: test -L /usr/local/bin/code
