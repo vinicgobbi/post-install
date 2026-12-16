@@ -596,6 +596,9 @@ internal/
     cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
   distro/                   # o que é de uma distribuição só
     silverblue/             #   camadas do rpm-ostree, distrobox de desenvolvimento e o que roda no host
+    ubuntu/                 #   atualização, limpeza, mirrors, ferramentas, Firefox e Thunderbird (repositório da Mozilla), temas Yaru (yaru-flatpak-sync.sh)
+    fedora/                 #   atualização, limpeza, mirrors (dnf), ferramentas, Firefox e Thunderbird, ícones Yaru e adw-gtk3
+    cachyos/                #   atualização, limpeza, mirrors (rate-mirrors), ferramentas, Firefox e Thunderbird
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
@@ -604,14 +607,14 @@ internal/
   modules/                  # os módulos (um arquivo por grupo)
     module.go               #   tipo Module, grupos, ordem de execução (All) e helpers
     pins.go                 #   commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
-    sistema.go              #   Sistema e Finalização: atualização, limpeza
-    mirrors.go              #   mirrors (teste de velocidade dos mirrors do Ubuntu)
-    terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles
+    sistema.go              #   Sistema e Finalização: atualização, limpeza (o código está nas distribuições)
+    mirrors.go              #   mirrors (o código está nas distribuições)
+    terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles (o código está em comum/terminal e nas distribuições)
     apps.go                 #   Aplicativos: Chrome, Bitwarden, LibreOffice, Flatpaks, Solaar
-    mozilla.go              #   Firefox e Thunderbird (repositório da Mozilla, remoção dos snaps)
+    mozilla.go              #   Firefox e Thunderbird (o código está nas distribuições)
     dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev
     rede.go                 #   Rede e virtualização: Tailscale, firewall, OpenVPN, virt-manager
-    aparencia.go            #   temas Yaru (+ sincronização com o Flatpak) e as variantes do Nautilus
+    aparencia.go            #   variantes dos temas Yaru (o código está nas distribuições) e do Nautilus
     wallpaper.go            #   variantes do papel de parede (o do GNOME está em desktop/gnome)
     gnome_extensoes.go      #   variantes das extensões do GNOME (o módulo está em desktop/gnome)
     gnome_atalhos.go        #   variantes dos atalhos (o do GNOME está em desktop/gnome)
