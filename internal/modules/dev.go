@@ -1,21 +1,19 @@
 package modules
 
 import (
-	"encoding/json"
 	"fmt"
 	"io/fs"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/release"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
-	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
 var rust = Module{
@@ -68,13 +66,13 @@ var gitGCM = Module{
 	Desc:  "Instala o Git Credential Manager (última release, com SHA-256 conferido) como credential helper do Git, guardando as credenciais no chaveiro do GNOME",
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando o Git Credential Manager...")
-		asset, err := latestReleaseAsset(c, "git-ecosystem/git-credential-manager", gcmDeb)
+		asset, err := release.UltimoAsset(c, "git-ecosystem/git-credential-manager", gcmDeb)
 		if err != nil {
 			return err
 		}
 		gcm := c.Temp("gcm.deb")
 		err = step(
-			func() error { return downloadAsset(c, asset, gcm) },
+			func() error { return release.Baixar(c, asset, gcm) },
 			func() error { return install(c, "git", gcm) },
 			func() error {
 				return c.AsUser(`git-credential-manager configure && git config --global credential.credentialStore secretservice`)
@@ -104,13 +102,13 @@ const gcmDir = "/usr/local/share/gcm-core"
 // instalarGCMTarball: não há RPM do GCM; a release publica o .tar.gz.
 func instalarGCMTarball(c *Ctx) error {
 	c.Log.Infof("Instalando o Git Credential Manager...")
-	asset, err := latestReleaseAsset(c, "git-ecosystem/git-credential-manager", gcmTarGz)
+	asset, err := release.UltimoAsset(c, "git-ecosystem/git-credential-manager", gcmTarGz)
 	if err != nil {
 		return err
 	}
 	tgz := c.Temp("gcm.tar.gz")
 	err = step(
-		func() error { return downloadAsset(c, asset, tgz) },
+		func() error { return release.Baixar(c, asset, tgz) },
 		func() error { return install(c, "git") },
 		func() error { return c.RemoveAll(gcmDir) },
 		func() error { return c.MkdirAll(gcmDir, 0o755) },
@@ -822,20 +820,20 @@ var deployDev = Module{
 	Run: func(c *Ctx) error {
 		c.Log.Infof("Instalando o deploy-dev (última release do deploy-tools)...")
 		const repo = "vinicgobbi/deploy-tools"
-		bin, err := latestReleaseAsset(c, repo, func(n string) bool { return n == "deploy-dev-linux-amd64" })
+		bin, err := release.UltimoAsset(c, repo, func(n string) bool { return n == "deploy-dev-linux-amd64" })
 		if err != nil {
 			return err
 		}
-		sum, err := latestReleaseAsset(c, repo, func(n string) bool { return n == "deploy-dev-linux-amd64.sha256" })
+		sum, err := release.UltimoAsset(c, repo, func(n string) bool { return n == "deploy-dev-linux-amd64.sha256" })
 		if err != nil {
 			return err
 		}
 		dest := c.Temp("deploy-dev-linux-amd64")
-		if err := downloadAsset(c, bin, dest); err != nil {
+		if err := release.Baixar(c, bin, dest); err != nil {
 			return err
 		}
 		if !c.DryRun {
-			if err := conferirSHA256(c, sum.URL, dest); err != nil {
+			if err := release.ConferirSHA256(c, sum.URL, dest); err != nil {
 				return err
 			}
 		}
@@ -855,64 +853,6 @@ install -m 0755 ` + shQuote(dest) + ` "$dir/deploy-dev"
 	Arch:       &Variante{},
 	Fedora:     &Variante{},
 	Silverblue: &Variante{Box: true},
-}
-
-// conferirSHA256 compara o arquivo com o .sha256 publicado na release
-// (formato do sha256sum: "<hash>  <nome>").
-func conferirSHA256(c *Ctx, sumURL, arquivo string) error {
-	body, err := c.Get(sumURL, 30*time.Second)
-	if err != nil {
-		return err
-	}
-	campos := strings.Fields(string(body))
-	if len(campos) == 0 {
-		return errorf("arquivo de SHA-256 vazio: %s", sumURL)
-	}
-	return runner.VerifySHA256(arquivo, campos[0])
-}
-
-// releaseAsset é um arquivo de uma release do GitHub. SHA256 vem do campo
-// "digest" que o GitHub calcula no upload (vazio em releases antigas).
-type releaseAsset struct {
-	Name   string
-	URL    string
-	SHA256 string
-}
-
-// latestReleaseAsset devolve o primeiro asset da última release de um
-// repositório do GitHub que satisfaça match.
-func latestReleaseAsset(c *Ctx, repo string, match func(name string) bool) (releaseAsset, error) {
-	body, err := c.Get("https://api.github.com/repos/"+repo+"/releases/latest", 30*time.Second)
-	if err != nil {
-		return releaseAsset{}, err
-	}
-	var rel struct {
-		Assets []struct {
-			Name   string `json:"name"`
-			URL    string `json:"browser_download_url"`
-			Digest string `json:"digest"`
-		} `json:"assets"`
-	}
-	if err := json.Unmarshal(body, &rel); err != nil {
-		return releaseAsset{}, err
-	}
-	for _, a := range rel.Assets {
-		if match(a.Name) {
-			sha, _ := strings.CutPrefix(a.Digest, "sha256:")
-			return releaseAsset{Name: a.Name, URL: a.URL, SHA256: sha}, nil
-		}
-	}
-	return releaseAsset{}, errorf("nenhum asset compatível na última release de %s", repo)
-}
-
-// downloadAsset baixa um asset de release conferindo o SHA-256 publicado
-// pelo GitHub, quando houver.
-func downloadAsset(c *Ctx, a releaseAsset, dest string) error {
-	if a.SHA256 == "" {
-		c.Log.Warnf("%s não tem SHA-256 publicado na release: baixando sem conferência de integridade.", a.Name)
-		return c.Download(a.URL, dest)
-	}
-	return c.DownloadVerified(a.URL, dest, a.SHA256)
 }
 
 func gcmDeb(name string) bool {

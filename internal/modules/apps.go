@@ -9,6 +9,7 @@ import (
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
+	"github.com/vinicgobbi/post-install/internal/comum/release"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/config"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -402,14 +403,14 @@ update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 // SHA-256 publicado pelo GitHub, e o instala para o usuário.
 func instalarAppImage(c *Ctx, app config.AppImage) error {
 	c.Log.Infof("Instalando o %s (última release de %s)...", app.Nome, app.Repo)
-	a, err := latestReleaseAsset(c, app.Repo, func(n string) bool {
+	a, err := release.UltimoAsset(c, app.Repo, func(n string) bool {
 		return strings.HasPrefix(n, app.ID+"-") && strings.HasSuffix(n, app.Sufixo)
 	})
 	if err != nil {
 		return err
 	}
 	dest := c.Temp(a.Name)
-	if err := downloadAsset(c, a, dest); err != nil {
+	if err := release.Baixar(c, a, dest); err != nil {
 		return err
 	}
 	// O arquivo baixado é do root; o usuário o copia para a pasta dele.
