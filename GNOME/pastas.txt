@@ -1,4 +1,4 @@
-# Pastas do menu de apps do GNOME, recriadas do zero pelo módulo "apps_gnome"
+# Pastas do menu de apps do GNOME, recriadas do zero pelo módulo "menu_apps"
 # do post-install.
 #
 # O nome entre colchetes é o nome da pasta (e vira o ID dela no dconf).
