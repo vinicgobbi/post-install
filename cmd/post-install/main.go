@@ -185,6 +185,52 @@ func comandoReexecucao(exe string) string {
 	return strings.Join(partes, " ")
 }
 
+// comandoRepetir é a linha que roda de novo só os módulos ids, com as mesmas
+// opções desta execução: sem o --modules e o --skip dela e com o --user
+// escolhido (que pode ter vindo da pergunta). Vazio sem ids.
+func comandoRepetir(user string, ids []string) string {
+	if len(ids) == 0 {
+		return ""
+	}
+	exe, err := exePath()
+	if err != nil {
+		exe = os.Args[0]
+	}
+	return montarRepetir(exe, os.Args[1:], user, ids)
+}
+
+// repetirResultados é o comandoRepetir do que não terminou em results.
+func repetirResultados(user string, results []engine.Result) string {
+	return comandoRepetir(user, tui.NaoConcluidos(results))
+}
+
+// montarRepetir é o comandoRepetir com o executável e os argumentos dados.
+func montarRepetir(exe string, args []string, user string, ids []string) string {
+	partes := []string{"sudo", shellQuote(exe)}
+	temUser := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		nome, _, comValor := strings.Cut(strings.TrimLeft(a, "-"), "=")
+		if !strings.HasPrefix(a, "-") {
+			nome = ""
+		}
+		switch nome {
+		case "modules", "skip":
+			if !comValor {
+				i++ // o valor vem no argumento seguinte
+			}
+			continue
+		case "user":
+			temUser = true
+		}
+		partes = append(partes, shellQuote(a))
+	}
+	if !temUser && user != "" {
+		partes = append(partes, "--user", shellQuote(user))
+	}
+	return strings.Join(append(partes, "--modules", shellQuote(strings.Join(ids, ","))), " ")
+}
+
 // shellQuote só põe aspas quando o argumento tem algo que o shell
 // interpretaria.
 func shellQuote(s string) string {
@@ -372,6 +418,7 @@ func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p prepa
 		ExtChosen:        p.extChosen,
 		LogPaths:         []string{log.CleanPath, log.RawPath},
 		VersaoAceita:     o.allowUntested,
+		Repetir:          comandoRepetir,
 	}
 	// Com o handler do Bubble Tea, o SIGTERM encerrava a interface e o
 	// programa saía com o engine no meio de um comando, cujos filhos (em
@@ -420,7 +467,7 @@ func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p prepa
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erro na interface:", err)
 		if resultados != nil {
-			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}))
+			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(cfg.User, resultados)))
 		}
 		return 1
 	}
@@ -438,7 +485,7 @@ func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p prepa
 	}
 	// A TUI roda em tela alternativa; reimprime o resumo para ficar no
 	// histórico do terminal.
-	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}))
+	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(final.(tui.Model).User(), resultados)))
 	return exitCode(resultados)
 }
 
@@ -573,7 +620,7 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 		out.Handle(ev)
 	})
 	fmt.Println()
-	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil))
+	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil, repetirResultados(esc.User, results)))
 	return exitCode(results)
 }
 

@@ -52,6 +52,10 @@ type Config struct {
 	// engine (e entradas de log) para emit. Bloqueia até terminar.
 	Start    func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any))
 	LogPaths []string
+	// Repetir monta o comando que roda de novo só os módulos ids para o
+	// usuário user, mostrado no resumo quando algum não terminou (nil = não
+	// mostra).
+	Repetir func(user string, ids []string) string
 	// Ctx é o contexto de onde sai o da execução (nil = context.Background):
 	// cancelado, a execução para como no Ctrl+C confirmado.
 	Ctx context.Context
@@ -137,6 +141,9 @@ func (m Model) Result() *engine.FinishedEvent { return m.finished }
 // Updated diz se o post-install foi atualizado nesta sessão (é preciso
 // executar de novo).
 func (m Model) Updated() bool { return m.atualizado }
+
+// User é o usuário alvo escolhido (pela flag ou na tela de usuário).
+func (m Model) User() string { return m.cfg.User }
 
 func New(cfg Config) Model {
 	in := textinput.New()
@@ -923,15 +930,33 @@ func (m Model) viewDone() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	b.WriteString(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths))
+	var repetir string
+	if ids := NaoConcluidos(m.finished.Results); len(ids) > 0 && m.cfg.Repetir != nil {
+		repetir = m.cfg.Repetir(m.cfg.User, ids)
+	}
+	b.WriteString(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths, repetir))
 	b.WriteString("\n\n")
 	b.WriteString(help("enter/q", "sair"))
 	return b.String()
 }
 
+// NaoConcluidos são os IDs dos módulos que falharam, foram pulados ou
+// cancelados: os que uma nova execução precisa rodar.
+func NaoConcluidos(results []engine.Result) []string {
+	var ids []string
+	for _, r := range results {
+		switch r.Status {
+		case engine.Failed, engine.Skipped, engine.Canceled:
+			ids = append(ids, r.Module.ID)
+		}
+	}
+	return ids
+}
+
 // Summary é o resumo final, usado pela TUI e impresso de novo no terminal
-// depois que ela fecha.
-func Summary(results []engine.Result, elapsed time.Duration, logPaths []string) string {
+// depois que ela fecha. repetir, se dado, é o comando que roda de novo o que
+// não terminou (veja NaoConcluidos).
+func Summary(results []engine.Result, elapsed time.Duration, logPaths []string, repetir string) string {
 	var b strings.Builder
 	counts := map[engine.Status]int{}
 	nameW := 0
@@ -967,6 +992,12 @@ func Summary(results []engine.Result, elapsed time.Duration, logPaths []string) 
 		ok, counts[engine.Failed], counts[engine.Skipped], counts[engine.Canceled], fmtDuration(elapsed))))
 	if ok > 0 {
 		b.WriteString(infoStyle.Render("Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.") + "\n")
+	}
+	if counts[engine.Failed] > 0 {
+		b.WriteString(infoStyle.Render("O motivo de cada falha está no log, logo antes da linha \"falhou\" do módulo.") + "\n")
+	}
+	if repetir != "" {
+		b.WriteString(infoStyle.Render("Para tentar de novo só o que não terminou:") + "\n  " + repetir + "\n")
 	}
 	for _, p := range logPaths {
 		if p != "" {
