@@ -227,3 +227,33 @@ func TestMiseExtrepoReexecucao(t *testing.T) {
 		}
 	}
 }
+
+// TestMisePPAReexecucao: o add-apt-repository reescreve o arquivo da PPA a
+// cada chamada, então numa reexecução ele não roda de novo.
+func TestMisePPAReexecucao(t *testing.T) {
+	const fonte = "Types: deb\nURIs: https://ppa.launchpadcontent.net/jdxcode/mise/ubuntu/\nSuites: resolute\n"
+	for _, cc := range []struct {
+		nome     string
+		arquivos map[string]string
+		adiciona bool
+	}{
+		{"primeira execução", nil, true},
+		{"já configurada", map[string]string{"etc/apt/sources.list.d/jdxcode-ubuntu-mise-resolute.sources": fonte}, false},
+		{"no formato .list", map[string]string{"etc/apt/sources.list.d/jdxcode-mise-resolute.list": "deb https://ppa.launchpadcontent.net/jdxcode/mise/ubuntu resolute main\n"}, false},
+		{"desabilitada", map[string]string{"etc/apt/sources.list.d/jdxcode-ubuntu-mise-resolute.sources": fonte + "Enabled: no\n"}, true},
+		{"outra PPA", map[string]string{"etc/apt/sources.list.d/outra.sources": "URIs: https://ppa.launchpadcontent.net/jdxcode/outra/ubuntu/\n"}, true},
+	} {
+		h := &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
+		for nome, conteudo := range cc.arquivos {
+			h.arquivos[nome] = arq(conteudo)
+		}
+		c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
+		c.Sys = &sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "26.04", VersionID: "26.04", Codename: "resolute", Arch: "amd64"}
+		if err := ubuntu.Mise().Run(c); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(strings.Join(*linhas, "\n"), "add-apt-repository -y ppa:jdxcode/mise"); got != cc.adiciona {
+			t.Errorf("%s: add-apt-repository = %v, esperado %v", cc.nome, got, cc.adiciona)
+		}
+	}
+}

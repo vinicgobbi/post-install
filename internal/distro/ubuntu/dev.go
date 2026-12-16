@@ -68,10 +68,28 @@ func misePelaPPA(versao string) bool {
 // mudaria a cada reexecução; desabilitado (Enabled: no), ele é reabilitado.
 func extrepoHabilitado(c *core.Ctx, nome string) bool {
 	data, err := c.ReadFile("/etc/apt/sources.list.d/extrepo_" + nome + ".sources")
-	return err == nil && !reExtrepoDesabilitado.Match(data)
+	return err == nil && !reFonteDesabilitada.Match(data)
 }
 
-var reExtrepoDesabilitado = regexp.MustCompile(`(?mi)^Enabled:\s*no\s*$`)
+var reFonteDesabilitada = regexp.MustCompile(`(?mi)^Enabled:\s*no\s*$`)
+
+// ppaHabilitado diz se alguma fonte do APT já aponta para a PPA (no formato
+// "dono/nome") sem estar desabilitada. O add-apt-repository reescreve o
+// arquivo a cada chamada (muda a formatação da chave embutida), então ele só
+// roda quando a PPA ainda não está lá.
+func ppaHabilitado(c *core.Ctx, ppa string) bool {
+	endereco := "ppa.launchpadcontent.net/" + ppa + "/"
+	for _, padrao := range []string{"/etc/apt/sources.list.d/*.sources", "/etc/apt/sources.list.d/*.list"} {
+		arquivos, _ := c.Glob(padrao)
+		for _, arquivo := range arquivos {
+			data, err := c.ReadFile(arquivo)
+			if err == nil && strings.Contains(string(data), endereco) && !reFonteDesabilitada.Match(data) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 func gcmDeb(name string) bool {
 	return strings.HasSuffix(name, ".deb") && strings.Contains(name, "linux-x64")
@@ -238,8 +256,16 @@ func Mise() core.Module {
 			case misePelaPPA(c.Sys.UbuntuVersion):
 				c.Log.Infof("Instalando o mise pela PPA jdxcode/mise...")
 				passos = []func() error{
-					func() error { return pacotes.Garantir(c, "add-apt-repository", "software-properties-common") },
-					func() error { return c.Run("add-apt-repository", "-y", "ppa:jdxcode/mise") },
+					func() error {
+						if ppaHabilitado(c, "jdxcode/mise") {
+							c.Log.Infof("A PPA jdxcode/mise já está configurada.")
+							return nil
+						}
+						if err := pacotes.Garantir(c, "add-apt-repository", "software-properties-common"); err != nil {
+							return err
+						}
+						return c.Run("add-apt-repository", "-y", "ppa:jdxcode/mise")
+					},
 				}
 			case c.Sys.Derivado():
 				c.Log.Infof("Instalando o mise pelo repositório APT oficial...")
