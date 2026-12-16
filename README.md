@@ -579,7 +579,7 @@ O que muda na configuração do usuário vai para
 cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
 cmd/assinar/main.go         # assina o pacote da release (workflow) e gera a chave
 internal/
-  core/                     # tipos compartilhados: Module, Ctx, Escolhas e os grupos
+  core/                     # tipos compartilhados: Module, Ctx, Distro, Escolhas e os grupos
   comum/                    # peças sem distribuição: quem chama escolhe qual usar
     pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
     repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
@@ -597,34 +597,22 @@ internal/
     gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
     kde/                    #   painéis do Plasma (modelo de GNOME/painel-kde.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
     cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
-  distro/                   # o que é de uma distribuição só
+  distro/                   # cada distribuição: como reconhecê-la, a lista de módulos (modulos.go) e o código deles
     silverblue/             #   camadas do rpm-ostree, distrobox de desenvolvimento e o que roda no host
     ubuntu/                 #   os módulos no Ubuntu: pacotes e repositórios (Mozilla, Microsoft, mise...), mirrors, temas Yaru (yaru-flatpak-sync.sh)
     fedora/                 #   os módulos no Fedora: pacotes e .repo, dnf, firewalld, ícones Yaru e adw-gtk3
     cachyos/                #   os módulos no CachyOS: pacman, AUR e rate-mirrors
-    mint/                   #   o que muda no Linux Mint sobre o Ubuntu
+    mint/ zorin/            #   o Linux Mint e o Zorin OS: a lista do Ubuntu com o que muda neles
   pins/                     # commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
   runlog/                   # logs .log/.raw.log e repasse das mensagens à interface
   engine/                   # dependências entre módulos e execução em ordem
-  modules/                  # os módulos (um arquivo por grupo)
-    module.go               #   variantes, ordem de execução (All) e helpers
-    sistema.go              #   Sistema e Finalização: atualização, limpeza (o código está nas distribuições)
-    mirrors.go              #   mirrors (o código está nas distribuições)
-    terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles (o código está em comum/terminal e nas distribuições)
-    apps.go                 #   Aplicativos: Chrome, Bitwarden, LibreOffice, Flatpaks, Solaar (o código está em comum e nas distribuições)
-    mozilla.go              #   Firefox e Thunderbird (o código está nas distribuições)
-    dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev (o código está em comum/dev e nas distribuições)
-    rede.go                 #   Rede e virtualização: Tailscale, firewall, OpenVPN, virt-manager (o código está em comum/rede e nas distribuições)
-    aparencia.go            #   variantes dos temas Yaru (o código está nas distribuições) e do Nautilus
-    wallpaper.go            #   variantes do papel de parede (o do GNOME está em desktop/gnome)
-    gnome_extensoes.go      #   variantes das extensões do GNOME (o módulo está em desktop/gnome)
-    gnome_atalhos.go        #   variantes dos atalhos (o do GNOME está em desktop/gnome)
-    gnome_apps.go           #   variantes dos favoritos e pastas do menu de apps
-    silverblue.go           #   módulos só do Silverblue (o código está em distro/silverblue)
+  plataforma/               # escolhe a distribuição do sistema e junta os módulos de todas
+    todas.go                #   as distribuições suportadas
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
+  arquitetura_test.go       # confere pelos imports que distribuições e desktops não se importam
   config/flatpaks.go        # listas de Flatpaks (apps e jogos)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
   tui/                      # interface Bubble Tea
@@ -741,7 +729,7 @@ golden** trocam a máquina por uma falsa. `golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
 Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
 roda todos os módulos em dry-run contra cada um e compara o resultado com
-`internal/modules/testdata/golden/<cenário>.txt`. Cada arquivo gravado
+`internal/plataforma/testdata/golden/<cenário>.txt`. Cada arquivo gravado
 aparece com o conteúdo, linha a linha (`  | `), logo abaixo da linha
 `escrever`. Uma mudança em qualquer módulo, inclusive na lista de Flatpaks
 ou no conteúdo de um arquivo de configuração, aparece como diferença nesses
@@ -749,14 +737,14 @@ arquivos. Se a mudança for intencional, regrave e revise o diff antes de
 commitar:
 
 ```bash
-go test ./internal/modules -run TestGolden -update
-git diff internal/modules/testdata/golden/
+go test ./internal/plataforma -run TestGolden -update
+git diff internal/plataforma/testdata/golden/
 ```
 
 Os commits e versões fixados pelo `pins.yml` aparecem normalizados (ex.:
 `<dotfilesCommit>`), então os PRs de atualização dos pins não mexem nos
 golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
-`internal/modules/testdata/gnome/`.
+`internal/plataforma/testdata/gnome/`.
 
 ## Detecção de sistema (`internal/sysinfo`)
 
