@@ -233,7 +233,7 @@ existe no **AUR** — o Google Chrome (`google-chrome`), o VSCode da Microsoft
 usuário nenhum poder de root:
 
 1. o PKGBUILD é clonado **como o usuário alvo**, no commit fixado em
-   [`pins.go`](internal/modules/pins.go). Quando o PKGBUILD muda, o workflow
+   [`pins.go`](internal/pins/pins.go). Quando o PKGBUILD muda, o workflow
    `pins.yml` abre um PR com o link do diff no AUR: esse PR é a revisão do
    PKGBUILD, que roda nas instalações;
 2. as dependências do `.SRCINFO` que faltarem entram como root, dos
@@ -584,7 +584,10 @@ internal/
     pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
     repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
     usuario/                #   home do usuário alvo, grupos e backups da configuração dele
-    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (Zsh e dotfiles, podman, libvirt)
+    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e dotfiles, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
+    release/                #   assets das releases do GitHub, com o SHA-256 conferido
+    solaar/                 #   início do Solaar com a sessão e a regra UDEV embutida (42-logitech-unify-permissions.rules)
+    appimage/               #   AppImages das releases do GitHub
     gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
     flatpak/                #   Flathub e instalação de apps
     menu/                   #   apps instalados (.desktop), favoritos e pastas do menu
@@ -596,24 +599,25 @@ internal/
     cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
   distro/                   # o que é de uma distribuição só
     silverblue/             #   camadas do rpm-ostree, distrobox de desenvolvimento e o que roda no host
-    ubuntu/                 #   atualização, limpeza, mirrors, ferramentas, Firefox e Thunderbird (repositório da Mozilla), temas Yaru (yaru-flatpak-sync.sh)
-    fedora/                 #   atualização, limpeza, mirrors (dnf), ferramentas, Firefox e Thunderbird, ícones Yaru e adw-gtk3
-    cachyos/                #   atualização, limpeza, mirrors (rate-mirrors), ferramentas, Firefox e Thunderbird
+    ubuntu/                 #   os módulos no Ubuntu: pacotes e repositórios (Mozilla, Microsoft, mise...), mirrors, temas Yaru (yaru-flatpak-sync.sh)
+    fedora/                 #   os módulos no Fedora: pacotes e .repo, dnf, firewalld, ícones Yaru e adw-gtk3
+    cachyos/                #   os módulos no CachyOS: pacman, AUR e rate-mirrors
+    mint/                   #   o que muda no Linux Mint sobre o Ubuntu
+  pins/                     # commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
   runlog/                   # logs .log/.raw.log e repasse das mensagens à interface
   engine/                   # dependências entre módulos e execução em ordem
   modules/                  # os módulos (um arquivo por grupo)
-    module.go               #   tipo Module, grupos, ordem de execução (All) e helpers
-    pins.go                 #   commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
+    module.go               #   variantes, ordem de execução (All) e helpers
     sistema.go              #   Sistema e Finalização: atualização, limpeza (o código está nas distribuições)
     mirrors.go              #   mirrors (o código está nas distribuições)
     terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles (o código está em comum/terminal e nas distribuições)
-    apps.go                 #   Aplicativos: Chrome, Bitwarden, LibreOffice, Flatpaks, Solaar
+    apps.go                 #   Aplicativos: Chrome, Bitwarden, LibreOffice, Flatpaks, Solaar (o código está em comum e nas distribuições)
     mozilla.go              #   Firefox e Thunderbird (o código está nas distribuições)
-    dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev
-    rede.go                 #   Rede e virtualização: Tailscale, firewall, OpenVPN, virt-manager
+    dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev (o código está em comum/dev e nas distribuições)
+    rede.go                 #   Rede e virtualização: Tailscale, firewall, OpenVPN, virt-manager (o código está em comum/rede e nas distribuições)
     aparencia.go            #   variantes dos temas Yaru (o código está nas distribuições) e do Nautilus
     wallpaper.go            #   variantes do papel de parede (o do GNOME está em desktop/gnome)
     gnome_extensoes.go      #   variantes das extensões do GNOME (o módulo está em desktop/gnome)
@@ -710,7 +714,7 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   camadas;
   `pacoteInstalado(c, pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
 - `instalarAUR(c, ...)` — pacotes do AUR, na ordem dada (as dependências do
-  AUR antes): o PKGBUILD no commit de `pinsAUR` (`pins.go`), compilado pelo
+  AUR antes): o PKGBUILD no commit de `pins.AUR` (`internal/pins/pins.go`), compilado pelo
   `makepkg` como o usuário alvo e instalado com o `pacman -U` (CachyOS;
   veja `repo.InstalarAUR`)
 - `repo.InstalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
@@ -1112,8 +1116,8 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 - **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
   vscode_nautilus e nautilus-copypath, o dos applets da Cinnamon Spices e
   os PKGBUILDs do AUR)
-  ficam fixados num commit (constantes em `internal/modules/pins.go`); a regra UDEV do Solaar vem embutida no
-  binário (`internal/modules/42-logitech-unify-permissions.rules`). Assets de release do GitHub
+  ficam fixados num commit (constantes em `internal/pins/pins.go`); a regra UDEV do Solaar vem embutida no
+  binário (`internal/comum/solaar/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub
   publica.
 - **Scripts de instalação remotos.** O Claude Code ainda é instalado pelo
