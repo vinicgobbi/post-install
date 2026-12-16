@@ -772,7 +772,13 @@ func primaryFingerprints(colons string) []string {
 	return out
 }
 
-// Temp devolve um caminho dentro do WorkDir.
+// Temp devolve um caminho dentro do WorkDir. O nome pode vir de uma API (a
+// tag ou o asset de uma release), então só o último componente conta: um
+// "../x" não sai do WorkDir.
 func (r *Runner) Temp(name string) string {
-	return filepath.Join(r.WorkDir, name)
+	base := filepath.Base(name)
+	if base == "." || base == ".." || base == string(filepath.Separator) {
+		base = "arquivo"
+	}
+	return filepath.Join(r.WorkDir, base)
 }

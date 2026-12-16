@@ -129,3 +129,20 @@ func TestGravadorNoDryRun(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Um nome vindo de uma API não tira o Temp do WorkDir.
+func TestTempNoWorkDir(t *testing.T) {
+	r := &Runner{WorkDir: "/tmp/pi"}
+	for nome, want := range map[string]string{
+		"gt.xz":            "/tmp/pi/gt.xz",
+		"../../etc/passwd": "/tmp/pi/passwd",
+		"..":               "/tmp/pi/arquivo",
+		"/":                "/tmp/pi/arquivo",
+		"":                 "/tmp/pi/arquivo",
+		"a/b.AppImage":     "/tmp/pi/b.AppImage",
+	} {
+		if got := r.Temp(nome); got != want {
+			t.Errorf("Temp(%q) = %q, esperado %q", nome, got, want)
+		}
+	}
+}
