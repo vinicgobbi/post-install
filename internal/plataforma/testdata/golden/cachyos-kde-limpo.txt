@@ -255,7 +255,7 @@
 [INFO] [dry-run] pacman -Rns --noconfirm orfao-um orfao-dois
 [INFO] [dry-run] pacman -Sc --noconfirm
 [INFO] [dry-run] rm -rf /tmp/post-install-teste
-[OK] Instalação finalizada com sucesso!
+[OK] Limpeza concluída.
 [INFO] Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.
 
 == Consultas que o cenário não responde (falham na máquina falsa)

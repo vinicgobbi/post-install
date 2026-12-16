@@ -342,7 +342,7 @@
 [INFO] [dry-run] flatpak uninstall --unused -y
 [INFO] [dry-run] rpm-ostree cleanup -m
 [INFO] [dry-run] rm -rf /tmp/post-install-teste
-[OK] Instalação finalizada com sucesso!
+[OK] Limpeza concluída.
 [INFO] Reinicie a máquina para entrar no sistema atualizado pelo rpm-ostree e aplicar as mudanças de grupo.
 
 == Consultas que o cenário não responde (falham na máquina falsa)

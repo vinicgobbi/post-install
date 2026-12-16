@@ -321,7 +321,7 @@
 [INFO] [dry-run] dnf autoremove -y
 [INFO] [dry-run] dnf clean all
 [INFO] [dry-run] rm -rf /tmp/post-install-teste
-[OK] Instalação finalizada com sucesso!
+[OK] Limpeza concluída.
 [INFO] Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.
 
 == Consultas que o cenário não responde (falham na máquina falsa)
