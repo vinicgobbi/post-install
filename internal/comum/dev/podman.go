@@ -57,16 +57,6 @@ func garantirSubIDs(c *core.Ctx, arquivo string) error {
 	return c.AppendFile(arquivo, linha)
 }
 
-// step encadeia passos, parando no primeiro erro (como o "set -e" do bash).
-func step(fns ...func() error) error {
-	for _, fn := range fns {
-		if err := fn(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // faixaSubID devolve a linha a acrescentar ao /etc/subuid (ou subgid) e se ela
 // falta: o usuário (por nome ou UID) sem faixa recebe a primeira livre depois
 // das existentes, começando em 100000 como o useradd.
@@ -87,4 +77,16 @@ func faixaSubID(conteudo, user, uid string) (string, bool) {
 		}
 	}
 	return fmt.Sprintf("%s:%d:%d\n", user, inicio, tamanhoSubID), true
+}
+
+func InstalarPodman(c *core.Ctx, pkgs ...string) error {
+	c.Log.Infof("Instalando o Podman e o podman-compose...")
+	if err := c.Pacotes.Instalar(c, nil, pkgs...); err != nil {
+		return err
+	}
+	if err := ConfigurarPodman(c); err != nil {
+		return err
+	}
+	c.Log.Successf("Podman e podman-compose instalados para %s (rootless).", c.User)
+	return nil
 }

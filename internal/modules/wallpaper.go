@@ -1,8 +1,6 @@
 package modules
 
 import (
-	"strings"
-
 	"github.com/vinicgobbi/post-install/internal/desktop/cinnamon"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/desktop/kde"
@@ -16,8 +14,3 @@ var papelParede = comVariantes(gnome.PapelParede(), Module{
 	Silverblue: &Variante{},
 	Mint:       comoVariante(cinnamon.PapelParede()),
 })
-
-// shQuote protege um valor para uso dentro de um script de shell.
-func shQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
-}
