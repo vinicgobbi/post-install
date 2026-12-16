@@ -934,7 +934,8 @@ func (m Model) viewDone() string {
 	if ids := NaoConcluidos(m.finished.Results); len(ids) > 0 && m.cfg.Repetir != nil {
 		repetir = m.cfg.Repetir(m.cfg.User, ids)
 	}
-	b.WriteString(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths, repetir))
+	// O resumo quebra na largura da tela: as linhas de erro podem ser longas.
+	b.WriteString(lipgloss.NewStyle().Width(m.w).Render(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths, repetir)))
 	b.WriteString("\n\n")
 	b.WriteString(help("enter/q", "sair"))
 	return b.String()
@@ -1039,9 +1040,20 @@ func (m Model) header() string {
 	return out + "\n"
 }
 
+// Tamanho mínimo do terminal para as telas caberem: abaixo dele, as linhas
+// quebram e a tela alternativa fica embaralhada.
+const (
+	larguraMinima = 80
+	alturaMinima  = 24
+)
+
 func (m Model) View() string {
 	if m.w == 0 {
 		return ""
+	}
+	// m.w e m.h já descontam o padding (veja o WindowSizeMsg).
+	if larg, alt := m.w+4, m.h+1; larg < larguraMinima || alt < alturaMinima {
+		return terminalPequeno(larg, alt, m.state == stateRunning)
 	}
 	var v string
 	switch m.state {
@@ -1065,4 +1077,14 @@ func (m Model) View() string {
 		v = m.viewDone()
 	}
 	return lipgloss.NewStyle().Padding(1, 2, 0, 2).Render(v)
+}
+
+// terminalPequeno é a tela no lugar das outras quando o terminal é menor que
+// o mínimo. A execução, se já começou, continua.
+func terminalPequeno(larg, alt int, rodando bool) string {
+	msg := fmt.Sprintf("Terminal pequeno (%d×%d): a interface precisa de %d×%d. Aumente a janela ou use --no-tui.", larg, alt, larguraMinima, alturaMinima)
+	if rodando {
+		msg += " A execução continua."
+	}
+	return lipgloss.NewStyle().Width(max(10, larg-1)).Render(warnStyle.Render(msg) + "\n" + subtleStyle.Render("ctrl+c: cancelar"))
 }
