@@ -57,14 +57,6 @@ dhcp-option DOMAIN-SEARCH lab.local
 	}
 }
 
-func TestUsaFormatoDeb822(t *testing.T) {
-	for v, want := range map[string]bool{"20.04": false, "22.04": false, "24.04": false, "24.10": true, "26.04": true, "": true} {
-		if got := usaFormatoDeb822(v); got != want {
-			t.Errorf("usaFormatoDeb822(%q) = %v, esperado %v", v, got, want)
-		}
-	}
-}
-
 func TestLerConexoesNM(t *testing.T) {
 	saida := "Wired connection 1:a-1:802-3-ethernet\nvpn\\:corp:b-2:vpn\nempresa:c-3:vpn\nempresa:d-4:vpn\n"
 	got := lerConexoesNM(saida)

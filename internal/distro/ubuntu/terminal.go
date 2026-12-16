@@ -33,7 +33,6 @@ func configurarRepoGitHubCLI(c *core.Ctx) error {
 	)
 }
 
-
 // Ferramentas instala as ferramentas de terminal.
 func Ferramentas() core.Module {
 	return core.Module{
