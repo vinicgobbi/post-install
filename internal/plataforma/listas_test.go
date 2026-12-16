@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -172,6 +173,20 @@ func TestModulosNoKDE(t *testing.T) {
 			if ok && m.Grupo == GrupoDesktop && mesmoRun(got, gnome[m.ID]) {
 				t.Errorf("%s: %s (grupo %s) é o do GNOME: rodaria os comandos do GNOME no Plasma", sys.Familia, m.ID, GrupoDesktop)
 			}
+		}
+	}
+}
+
+// Os módulos com cuidado (core.Cuidados) existem: um ID errado ali deixaria
+// o módulo marcado no perfil essencial, sem o ⚠.
+func TestCuidadosExistem(t *testing.T) {
+	ids := map[string]bool{}
+	for _, m := range Todos() {
+		ids[m.ID] = true
+	}
+	for id := range core.Cuidados {
+		if !ids[id] {
+			t.Errorf("core.Cuidados tem %q, que não é ID de nenhum módulo", id)
 		}
 	}
 }
