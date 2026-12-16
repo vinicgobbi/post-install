@@ -11,6 +11,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/sistema"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/distro/fedora"
+	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
@@ -194,6 +195,35 @@ func TestInstalarChaveAPTSemGPG(t *testing.T) {
 		}
 		if !strings.HasSuffix(log, "install -D -m 0644 /tmp/teste/exemplo.asc /etc/apt/keyrings/exemplo.asc") {
 			t.Errorf("a chave não foi instalada por último:\n%s", log)
+		}
+	}
+}
+
+// Numa reexecução no Ubuntu 22.04/24.04, o repositório do mise já está no
+// extrepo: o módulo não roda o "extrepo enable" de novo (que mudaria o
+// arquivo), a menos que ele esteja desabilitado.
+func TestMiseExtrepoReexecucao(t *testing.T) {
+	const arquivo = "etc/apt/sources.list.d/extrepo_mise.sources"
+	for _, cc := range []struct {
+		nome     string
+		conteudo string // vazio: o arquivo não existe
+		habilita bool
+	}{
+		{"primeira execução", "", true},
+		{"já habilitado", "Types: deb\nUris: https://mise.jdx.dev/deb\n", false},
+		{"desabilitado", "Types: deb\nUris: https://mise.jdx.dev/deb\nEnabled: no\n", true},
+	} {
+		h := &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
+		if cc.conteudo != "" {
+			h.arquivos[arquivo] = arq(cc.conteudo)
+		}
+		c, linhas := ctxDryRun(t, sysinfo.Ubuntu, h)
+		c.Sys = &sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "24.04", VersionID: "24.04", Arch: "amd64"}
+		if err := ubuntu.Mise().Run(c); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(strings.Join(*linhas, "\n"), "extrepo enable mise"); got != cc.habilita {
+			t.Errorf("%s: extrepo enable = %v, esperado %v", cc.nome, got, cc.habilita)
 		}
 	}
 }

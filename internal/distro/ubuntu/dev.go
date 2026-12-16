@@ -1,6 +1,7 @@
 package ubuntu
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -61,6 +62,16 @@ func misePelaPPA(versao string) bool {
 	}
 	return ma > 26 || (ma == 26 && mi >= 4)
 }
+
+// extrepoHabilitado diz se o repositório nome do extrepo já está habilitado.
+// Um "extrepo enable" de novo acrescentaria "Enabled: yes" ao arquivo, que
+// mudaria a cada reexecução; desabilitado (Enabled: no), ele é reabilitado.
+func extrepoHabilitado(c *core.Ctx, nome string) bool {
+	data, err := c.ReadFile("/etc/apt/sources.list.d/extrepo_" + nome + ".sources")
+	return err == nil && !reExtrepoDesabilitado.Match(data)
+}
+
+var reExtrepoDesabilitado = regexp.MustCompile(`(?mi)^Enabled:\s*no\s*$`)
 
 func gcmDeb(name string) bool {
 	return strings.HasSuffix(name, ".deb") && strings.Contains(name, "linux-x64")
@@ -245,7 +256,13 @@ func Mise() core.Module {
 				c.Log.Infof("Instalando o mise pelo extrepo...")
 				passos = []func() error{
 					func() error { return c.Pacotes.Instalar(c, nil, "extrepo") },
-					func() error { return c.Run("extrepo", "enable", "mise") },
+					func() error {
+						if extrepoHabilitado(c, "mise") {
+							c.Log.Infof("O repositório do mise já está habilitado no extrepo.")
+							return nil
+						}
+						return c.Run("extrepo", "enable", "mise")
+					},
 				}
 			}
 			err := step(append(passos,
