@@ -1158,6 +1158,19 @@ go build -o post-install ./cmd/post-install
 sudo ./post-install                            # usa OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ do repositório
 ```
 
+O `go test` cobre o dry-run (os [golden](#testes-golden)). Para rodar os
+módulos de verdade, duas vezes, num contêiner (docker ou podman), e
+conferir que a segunda execução não muda nada:
+
+```bash
+CGO_ENABLED=0 go build -o post-install ./cmd/post-install
+scripts/reexecucao.sh docker.io/library/ubuntu:26.04 go,mise,node ./post-install
+```
+
+O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04 e
+no Fedora 44. Ele não cobre sessão gráfica, systemd, rpm-ostree nem o
+CachyOS.
+
 ## Versionamento e releases
 
 Os commits seguem [Conventional Commits](https://www.conventionalcommits.org/)
@@ -1209,8 +1222,10 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   binário (`internal/comum/solaar/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub
   publica.
-- **Scripts de instalação remotos.** O Claude Code ainda é instalado pelo
-  `curl | sh` oficial, como o usuário alvo (não como root). O mise vem do
+- **Scripts de instalação remotos.** O Claude Code vem dos repositórios
+  apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório
+  oficial, ele ainda é instalado pelo `install.sh`, como o usuário alvo (não
+  como root). O mise vem do
   repositório assinado (extrepo ou PPA), e Node, pnpm, Rust e Ruby vêm dele,
   que confere os downloads de cada ferramenta. O Tailscale vem do repositório
   oficial assinado.
@@ -1219,6 +1234,11 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   sem conferência de assinatura pelo post-install (o Chrome passa a se
   atualizar pelo repositório assinado do Google depois de instalado; no
   Fedora ele já é instalado pelo repositório, com a assinatura conferida).
+- **A pasta do pacote.** O `sudo` roda como root o binário da pasta onde
+  ele está, então quem pode escrever nessa pasta (o dono dela) pode trocar
+  o binário. Instale o pacote numa pasta só sua, ou do root. A atualização
+  automática não segue links nas pastas do pacote (`GNOME/`, `Wallpapers/`):
+  com um link no caminho, ela recusa.
 
 ## Requisitos
 
