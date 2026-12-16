@@ -26,7 +26,7 @@ func TestClaudeCodeRepositorio(t *testing.T) {
 		if strings.Contains(log, "install.sh") {
 			t.Errorf("nativo=%v: ainda usa o curl | bash:\n%s", nativo, log)
 		}
-		if instalou := strings.Contains(log, "apt install -y claude-code"); instalou == nativo {
+		if instalou := strings.Contains(log, " install -y claude-code"); instalou == nativo {
 			t.Errorf("nativo=%v: instalou pelo apt = %v:\n%s", nativo, instalou, log)
 		}
 	}

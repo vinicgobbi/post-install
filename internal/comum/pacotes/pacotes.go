@@ -14,7 +14,7 @@ import (
 type Apt struct{}
 
 func (Apt) Instalar(c *core.Ctx, env []string, pkgs ...string) error {
-	return c.RunEnv(env, "apt", append([]string{"install", "-y"}, pkgs...)...)
+	return AptGetEnv(c, env, append([]string{"install", "-y"}, pkgs...)...)
 }
 
 func (Apt) Instalado(c *core.Ctx, pkg string) bool { return c.Probe("dpkg", "-s", pkg) }

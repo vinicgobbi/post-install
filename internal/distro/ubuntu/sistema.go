@@ -3,6 +3,7 @@
 package ubuntu
 
 import (
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/sistema"
 	"github.com/vinicgobbi/post-install/internal/core"
 )
@@ -17,8 +18,8 @@ func Atualizacao() core.Module {
 		Run: func(c *core.Ctx) error {
 			c.Log.Infof("Atualizando pacotes do sistema...")
 			err := step(
-				func() error { return c.Run("apt", "update") },
-				func() error { return c.Run("apt", "upgrade", "-y") },
+				func() error { return pacotes.AtualizarListas(c) },
+				func() error { return pacotes.AptGet(c, "upgrade", "-y", "--with-new-pkgs") },
 			)
 			if err != nil {
 				return err
@@ -37,7 +38,7 @@ func Limpeza() core.Module {
 		Title: "Limpeza final",
 		Desc:  "Remove pacotes órfãos e limpa o cache do APT",
 		Run: func(c *core.Ctx) error {
-			return sistema.Limpar(c, []string{"apt", "autoremove", "-y"}, []string{"apt", "clean"}, sistema.ReiniciarGrupos)
+			return sistema.Limpar(c, pacotes.ComandoAptGet("autoremove", "-y"), pacotes.ComandoAptGet("clean"), sistema.ReiniciarGrupos)
 		},
 	}
 }

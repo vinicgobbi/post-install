@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/core"
 )
@@ -72,9 +73,9 @@ func configurarRepoMozilla(c *core.Ctx) error {
 func instalarFirefoxThunderbird(c *core.Ctx) error {
 	c.Log.Infof("Instalando Firefox e Thunderbird (.deb da Mozilla)...")
 	// --allow-downgrades: o .deb da Mozilla substitui o pacote de transição
-	// do Ubuntu, que tem epoch maior (ex.: 1:1snap1); sem ele o "apt -y"
+	// do Ubuntu, que tem epoch maior (ex.: 1:1snap1); sem ele o "apt-get -y"
 	// recusa a troca.
-	if err := c.Run("apt", "install", "-y", "--allow-downgrades", "firefox", "thunderbird"); err != nil {
+	if err := pacotes.AptGet(c, "install", "-y", "--allow-downgrades", "firefox", "thunderbird"); err != nil {
 		return err
 	}
 	removerSnapsMozilla(c)
@@ -124,7 +125,7 @@ func FirefoxThunderbird() core.Module {
 		Run: func(c *core.Ctx) error {
 			err := step(
 				func() error { return configurarRepoMozilla(c) },
-				func() error { return c.Run("apt", "update") },
+				func() error { return pacotes.AtualizarListas(c) },
 				func() error { return instalarFirefoxThunderbird(c) },
 			)
 			if err != nil {

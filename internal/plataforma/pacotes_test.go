@@ -40,7 +40,7 @@ func ctxDryRun(t *testing.T, f sysinfo.Familia, h *hostFalso) (*Ctx, *[]string) 
 
 func TestPacotesPorFamilia(t *testing.T) {
 	for f, want := range map[sysinfo.Familia]string{
-		sysinfo.Ubuntu: "[dry-run] apt install -y git curl",
+		sysinfo.Ubuntu: "[dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git curl",
 		sysinfo.Fedora: "[dry-run] dnf install -y git curl",
 		sysinfo.Arch:   "[dry-run] pacman -S --needed --noconfirm git curl",
 	} {

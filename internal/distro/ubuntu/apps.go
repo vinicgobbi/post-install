@@ -2,6 +2,7 @@ package ubuntu
 
 import (
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/config"
 	"github.com/vinicgobbi/post-install/internal/core"
@@ -17,7 +18,7 @@ func instalarSolaar(c *core.Ctx) error {
 			return c.Pacotes.Instalar(c, nil, "software-properties-common")
 		},
 		func() error { return c.Run("add-apt-repository", "-y", "ppa:solaar-unifying/stable") },
-		func() error { return c.Run("apt", "update") },
+		func() error { return pacotes.AtualizarListas(c) },
 		func() error { return c.Pacotes.Instalar(c, nil, "solaar") },
 	)
 	if err == nil {
@@ -63,7 +64,7 @@ func RemoverLibreoffice() core.Module {
 		Desc:  "Remove o LibreOffice do sistema (será substituído pela versão Flatpak)",
 		Run: func(c *core.Ctx) error {
 			c.Log.Infof("Removendo LibreOffice pré-instalado...")
-			if err := c.Run("apt", "remove", "--purge", "-y", "libreoffice*"); err != nil {
+			if err := pacotes.AptGet(c, "remove", "--purge", "-y", "libreoffice*"); err != nil {
 				return err
 			}
 			c.Log.Successf("LibreOffice nativo removido.")

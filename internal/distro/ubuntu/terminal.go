@@ -1,6 +1,7 @@
 package ubuntu
 
 import (
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
@@ -29,7 +30,7 @@ func configurarRepoGitHubCLI(c *core.Ctx) error {
 			return c.WriteFile("/etc/apt/sources.list.d/github-cli.list",
 				"deb [arch="+c.Sys.Arch+" signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n", 0o644)
 		},
-		func() error { return c.Run("apt", "update") },
+		func() error { return pacotes.AtualizarListas(c) },
 	)
 }
 

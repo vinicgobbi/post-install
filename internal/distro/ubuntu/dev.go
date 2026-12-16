@@ -131,7 +131,7 @@ func VSCode() core.Module {
 					return c.WriteFile("/etc/apt/sources.list.d/vscode.list",
 						"deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main\n", 0o644)
 				},
-				func() error { return c.Run("apt", "update") },
+				func() error { return pacotes.AtualizarListas(c) },
 				func() error { return c.Pacotes.Instalar(c, nil, "code") },
 			)
 			if err != nil {
@@ -154,7 +154,7 @@ func PHPSQLServer() core.Module {
 			c.Log.Infof("Instalando PHP, Composer e as ferramentas do SQL Server...")
 			err := step(
 				func() error { return repoMicrosoft(c) },
-				func() error { return c.Run("apt", "update") },
+				func() error { return pacotes.AtualizarListas(c) },
 				func() error { return c.Pacotes.Instalar(c, nil, "php", "composer", "php-dev", "php-xml", "php-pear") },
 				func() error {
 					return c.Pacotes.Instalar(c, []string{"ACCEPT_EULA=Y"}, "msodbcsql18", "mssql-tools18", "unixodbc-dev")
@@ -244,7 +244,7 @@ func Mise() core.Module {
 				}
 			}
 			err := step(append(passos,
-				func() error { return c.Run("apt", "update") },
+				func() error { return pacotes.AtualizarListas(c) },
 				func() error { return c.Pacotes.Instalar(c, nil, "mise") },
 				func() error { return c.AsUser(dev.ScriptMise) },
 			)...)
@@ -274,7 +274,7 @@ func ClaudeCode() core.Module {
 						return c.WriteFile("/etc/apt/sources.list.d/claude-code.list",
 							"deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main\n", 0o644)
 					},
-					func() error { return c.Run("apt", "update") },
+					func() error { return pacotes.AtualizarListas(c) },
 					func() error { return c.Pacotes.Instalar(c, nil, "claude-code") },
 				)
 			})

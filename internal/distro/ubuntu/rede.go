@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/rede"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/core"
@@ -30,7 +31,7 @@ func instalarTailscalePacote(c *core.Ctx) error {
 			return c.WriteFile("/etc/apt/sources.list.d/tailscale.list",
 				"deb [signed-by="+keyring+"] "+base+" "+codename+" main\n", 0o644)
 		},
-		func() error { return c.Run("apt", "update") },
+		func() error { return pacotes.AtualizarListas(c) },
 		func() error { return c.Pacotes.Instalar(c, nil, "tailscale") },
 	)
 }
