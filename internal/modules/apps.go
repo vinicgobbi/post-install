@@ -542,7 +542,7 @@ const repoChrome = "google-chrome-post-install"
 // sem conferir a assinatura, localpkg_gpgcheck=False), pelo repositório
 // cada pacote é conferido contra a chave do Google.
 func configurarRepoChrome(c *Ctx) error {
-	chave, err := repo.InstalarChaveRPM(c, "https://dl.google.com/linux/linux_signing_key.pub", "google-linux-signing-key.asc", fprGoogle)
+	chave, err := repo.InstalarChaveRPM(c, "https://dl.google.com/linux/linux_signing_key.pub", "google-linux-signing-key.asc", repo.FprGoogle)
 	if err != nil {
 		return err
 	}

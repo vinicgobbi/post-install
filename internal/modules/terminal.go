@@ -107,7 +107,7 @@ func removerTeaAntigo(c *Ctx) error {
 // conferida antes, como no Ubuntu.
 func configurarRepoGitHubCLIRPM(c *Ctx) error {
 	chave, err := repo.InstalarChaveRPM(c, "https://cli.github.com/packages/githubcli-archive-keyring.asc",
-		"githubcli-archive-keyring.asc", fprGitHubCLI, fprGitHubCLIOld)
+		"githubcli-archive-keyring.asc", repo.FprGitHubCLI, repo.FprGitHubCLIOld)
 	if err != nil {
 		return err
 	}
@@ -120,7 +120,7 @@ func configurarRepoGitHubCLI(c *Ctx) error {
 	return step(
 		func() error {
 			return repo.InstalarChaveAPT(c, "https://cli.github.com/packages/githubcli-archive-keyring.gpg",
-				"/etc/apt/keyrings/githubcli-archive-keyring.gpg", fprGitHubCLI, fprGitHubCLIOld)
+				"/etc/apt/keyrings/githubcli-archive-keyring.gpg", repo.FprGitHubCLI, repo.FprGitHubCLIOld)
 		},
 		func() error {
 			return c.WriteFile("/etc/apt/sources.list.d/github-cli.list",

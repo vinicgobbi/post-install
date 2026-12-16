@@ -184,7 +184,7 @@ var vscode = Module{
 		asc := c.Temp("microsoft.asc")
 		err := step(
 			func() error { return c.Download("https://packages.microsoft.com/keys/microsoft.asc", asc) },
-			func() error { return c.VerifyKey(asc, fprMicrosoft) },
+			func() error { return c.VerifyKey(asc, repo.FprMicrosoft) },
 			func() error { return c.MkdirAll("/etc/apt/keyrings", 0o755) },
 			func() error {
 				return c.Run("gpg", "--batch", "--yes", "--dearmor", "-o", "/etc/apt/keyrings/packages.microsoft.gpg", asc)
@@ -234,7 +234,7 @@ func instalarVSCodeRPM(c *Ctx) error {
 	c.Log.Infof("Instalando o VSCode pelo repositório da Microsoft...")
 	err := step(
 		func() error {
-			chave, err := repo.InstalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", fprMicrosoft)
+			chave, err := repo.InstalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft.asc", "microsoft.asc", repo.FprMicrosoft)
 			if err != nil {
 				return err
 			}
@@ -388,9 +388,9 @@ func repoMicrosoftUbuntu(c *Ctx) error {
 		c.Log.Infof("Repositório da Microsoft já configurado pelo packages-microsoft-prod: mantendo.")
 		return nil
 	}
-	url, fpr := "https://packages.microsoft.com/keys/microsoft.asc", fprMicrosoft
+	url, fpr := "https://packages.microsoft.com/keys/microsoft.asc", repo.FprMicrosoft
 	if c.Sys.MSRepoVersion >= "26.04" {
-		url, fpr = "https://packages.microsoft.com/keys/microsoft-2025.asc", fprMicrosoft2025
+		url, fpr = "https://packages.microsoft.com/keys/microsoft-2025.asc", repo.FprMicrosoft2025
 	}
 	return step(
 		func() error { return repo.InstalarChaveAPT(c, url, microsoftProdChave, fpr) },
@@ -411,7 +411,7 @@ func instalarPHPSQLServerFedora(c *Ctx) error {
 	c.Log.Warnf("A Microsoft não publica o msodbcsql18/mssql-tools18 para o Fedora: usando o repositório do RHEL %s, que costuma funcionar.", rhel)
 	err := step(
 		func() error {
-			chave, err := repo.InstalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft-2025.asc", "microsoft-2025.asc", fprMicrosoft2025)
+			chave, err := repo.InstalarChaveRPM(c, "https://packages.microsoft.com/keys/microsoft-2025.asc", "microsoft-2025.asc", repo.FprMicrosoft2025)
 			if err != nil {
 				return err
 			}
@@ -578,7 +578,7 @@ var mise = Module{
 			c.Log.Infof("Instalando o mise pelo repositório APT oficial...")
 			passos = []func() error{
 				func() error {
-					return repo.InstalarChaveAPT(c, "https://mise.jdx.dev/gpg-key.pub", miseKeyring, fprMise)
+					return repo.InstalarChaveAPT(c, "https://mise.jdx.dev/gpg-key.pub", miseKeyring, repo.FprMise)
 				},
 				func() error {
 					return c.WriteFile("/etc/apt/sources.list.d/mise.list",
@@ -625,7 +625,7 @@ var mise = Module{
 			c.Log.Infof("Instalando o mise pelo repositório RPM oficial...")
 			err := step(
 				func() error {
-					chave, err := repo.InstalarChaveRPM(c, "https://mise.jdx.dev/gpg-key.pub", "mise.asc", fprMise)
+					chave, err := repo.InstalarChaveRPM(c, "https://mise.jdx.dev/gpg-key.pub", "mise.asc", repo.FprMise)
 					if err != nil {
 						return err
 					}
@@ -682,7 +682,7 @@ var claudeCode = Module{
 		return instalarClaudeCode(c, func() error {
 			return step(
 				func() error {
-					return repo.InstalarChaveAPT(c, "https://downloads.claude.ai/keys/claude-code.asc", "/etc/apt/keyrings/claude-code.asc", fprClaudeCode)
+					return repo.InstalarChaveAPT(c, "https://downloads.claude.ai/keys/claude-code.asc", "/etc/apt/keyrings/claude-code.asc", repo.FprClaudeCode)
 				},
 				func() error {
 					return c.WriteFile("/etc/apt/sources.list.d/claude-code.list",
@@ -713,7 +713,7 @@ var claudeCode = Module{
 			return instalarClaudeCode(c, func() error {
 				return step(
 					func() error {
-						chave, err := repo.InstalarChaveRPM(c, "https://downloads.claude.ai/keys/claude-code.asc", "claude-code.asc", fprClaudeCode)
+						chave, err := repo.InstalarChaveRPM(c, "https://downloads.claude.ai/keys/claude-code.asc", "claude-code.asc", repo.FprClaudeCode)
 						if err != nil {
 							return err
 						}
