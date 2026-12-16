@@ -1,6 +1,10 @@
 package modules
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
+)
 
 var atualizacao = Module{
 	ID:    "atualizacao",
@@ -83,11 +87,11 @@ var limpeza = Module{
 		},
 	},
 	Silverblue: &Variante{
-		Desc: "Remove os runtimes Flatpak sem uso e limpa o cache do rpm-ostree (e o do dnf, na box " + nomeBox + ")",
+		Desc: "Remove os runtimes Flatpak sem uso e limpa o cache do rpm-ostree (e o do dnf, na box " + silverblue.NomeBox + ")",
 		Run: func(c *Ctx) error {
-			if temBox(c) {
-				if err := naBox(c).Run("dnf", "clean", "all"); err != nil {
-					c.Log.Warnf("Não foi possível limpar o cache do dnf na box %s: %v", nomeBox, err)
+			if silverblue.TemBox(c) {
+				if err := silverblue.NaBox(c).Run("dnf", "clean", "all"); err != nil {
+					c.Log.Warnf("Não foi possível limpar o cache do dnf na box %s: %v", silverblue.NomeBox, err)
 				}
 			}
 			return limpar(c, []string{"flatpak", "uninstall", "--unused", "-y"}, []string{"rpm-ostree", "cleanup", "-m"})

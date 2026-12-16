@@ -6,7 +6,10 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/rede"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 )
 
 // instalarTailscalePacote configura o repositório oficial do Tailscale
@@ -371,8 +374,8 @@ var virtManager = Module{
 	},
 	Silverblue: &Variante{
 		Desc:    "QEMU/KVM e libvirt no host e a interface gráfica virt-manager pelo Flatpak, para máquinas virtuais",
-		Camadas: pacotesLibvirt,
-		Run:     instalarVirtManagerSilverblue,
+		Camadas: silverblue.PacotesLibvirt,
+		Run:     silverblue.InstalarVirtManager,
 	},
 }
 
@@ -380,55 +383,35 @@ var virtManager = Module{
 // monolítico (Ubuntu e Arch).
 func instalarVirtManagerLibvirtd(c *Ctx, pkgs ...string) error {
 	c.Log.Infof("Instalando virt-manager (QEMU/KVM + libvirt)...")
-	avisarSemVirtualizacao(c)
+	rede.AvisarSemVirtualizacao(c)
 	err := step(
 		func() error { return install(c, pkgs...) },
 		func() error { return c.Run("systemctl", "enable", "--now", "libvirtd") },
-		func() error { return addUserToGroup(c, "libvirt") },
-		func() error { return addUserToGroup(c, "kvm") },
+		func() error { return usuario.AdicionarAoGrupo(c, "libvirt") },
+		func() error { return usuario.AdicionarAoGrupo(c, "kvm") },
 	)
 	if err != nil {
 		return err
 	}
 	c.Log.Successf("virt-manager instalado. '%s' foi adicionado aos grupos libvirt/kvm (é preciso reabrir a sessão para valer).", c.User)
 	return nil
-}
-
-// driversLibvirt são os daemons modulares que o virt-manager usa com o QEMU
-// (https://libvirt.org/daemons.html): no Fedora o libvirt roda assim, cada
-// driver no seu virt<driver>d, iniciado pelos sockets do systemd, em vez do
-// libvirtd monolítico do Ubuntu.
-var driversLibvirt = []string{"qemu", "network", "nodedev", "nwfilter", "secret", "storage"}
-
-func socketsLibvirt() []string {
-	var out []string
-	for _, d := range driversLibvirt {
-		out = append(out, "virt"+d+"d.socket", "virt"+d+"d-ro.socket", "virt"+d+"d-admin.socket")
-	}
-	return out
 }
 
 func instalarVirtManagerFedora(c *Ctx) error {
 	c.Log.Infof("Instalando virt-manager (QEMU/KVM + libvirt)...")
-	avisarSemVirtualizacao(c)
-	pkgs := append([]string{"virt-manager"}, pacotesLibvirt...)
+	rede.AvisarSemVirtualizacao(c)
+	pkgs := append([]string{"virt-manager"}, silverblue.PacotesLibvirt...)
 	err := step(
 		func() error { return install(c, pkgs...) },
-		func() error { return c.Run("systemctl", append([]string{"enable", "--now"}, socketsLibvirt()...)...) },
-		func() error { return addUserToGroup(c, "libvirt") },
-		func() error { return addUserToGroup(c, "kvm") },
+		func() error {
+			return c.Run("systemctl", append([]string{"enable", "--now"}, rede.SocketsLibvirt()...)...)
+		},
+		func() error { return usuario.AdicionarAoGrupo(c, "libvirt") },
+		func() error { return usuario.AdicionarAoGrupo(c, "kvm") },
 	)
 	if err != nil {
 		return err
 	}
 	c.Log.Successf("virt-manager instalado. '%s' foi adicionado aos grupos libvirt/kvm (é preciso reabrir a sessão para valer).", c.User)
 	return nil
-}
-
-// avisarSemVirtualizacao avisa quando a CPU não anuncia VT-x/AMD-V.
-func avisarSemVirtualizacao(c *Ctx) {
-	if cpu, err := c.ReadFile("/proc/cpuinfo"); err == nil &&
-		!strings.Contains(string(cpu), "vmx") && !strings.Contains(string(cpu), "svm") {
-		c.Log.Warnf("CPU sem suporte a virtualização por hardware (VT-x/AMD-V) ou não habilitado na BIOS/UEFI — o KVM pode não funcionar.")
-	}
 }

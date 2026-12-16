@@ -111,6 +111,11 @@ type Ctx struct {
 	// do host, que só confere; na box, o dnf dela).
 	Pacotes Pacotes
 
+	// PrepararGrupo, se não for nil, roda antes de o usuário entrar num
+	// grupo do sistema (no Silverblue, os grupos da imagem ficam em
+	// /usr/lib/group, e o usermod só enxerga os de /etc/group).
+	PrepararGrupo func(c *Ctx, grupo string) error
+
 	// host é o Ctx do host, num Ctx que trabalha dentro da box (NaBox).
 	host *Ctx
 }
@@ -153,6 +158,7 @@ func (c *Ctx) NaBox(nome string, familia sysinfo.Familia, pacotes Pacotes) *Ctx 
 	cc := *c
 	cc.Runner = c.Runner.NaBox(nome)
 	cc.Pacotes = pacotes
+	cc.PrepararGrupo = nil
 	if c.Sys != nil {
 		sys := *c.Sys
 		sys.Familia = familia

@@ -11,6 +11,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/config"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 )
 
 var solaar = Module{
@@ -469,7 +470,7 @@ var bitwarden = Module{
 	},
 	Silverblue: &Variante{
 		Desc: "Instala o Bitwarden desktop pelo Flatpak (no Silverblue não há pacote nativo; a integração com o navegador pode não funcionar no Flatpak)",
-		Run:  func(c *Ctx) error { return instalarFlatpaks(c, "Bitwarden", "com.bitwarden.desktop") },
+		Run:  func(c *Ctx) error { return silverblue.InstalarFlatpaks(c, "Bitwarden", "com.bitwarden.desktop") },
 	},
 }
 
@@ -525,7 +526,7 @@ var chrome = Module{
 	},
 	Silverblue: &Variante{
 		Desc: "Instala o Google Chrome pelo Flatpak (com.google.Chrome, do Flathub)",
-		Run:  func(c *Ctx) error { return instalarFlatpaks(c, "Google Chrome", "com.google.Chrome") },
+		Run:  func(c *Ctx) error { return silverblue.InstalarFlatpaks(c, "Google Chrome", "com.google.Chrome") },
 	},
 }
 

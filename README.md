@@ -583,7 +583,8 @@ internal/
   comum/                    # peças sem distribuição: quem chama escolhe qual usar
     pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
     repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
-    usuario/                #   home do usuário alvo e backups da configuração dele
+    usuario/                #   home do usuário alvo, grupos e backups da configuração dele
+    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (Zsh e dotfiles, podman, libvirt)
     gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
     flatpak/                #   Flathub e instalação de apps
     menu/                   #   apps instalados (.desktop), favoritos e pastas do menu
@@ -593,6 +594,8 @@ internal/
     gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
     kde/                    #   painéis do Plasma (modelo de GNOME/painel-kde.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
     cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
+  distro/                   # o que é de uma distribuição só
+    silverblue/             #   camadas do rpm-ostree, distrobox de desenvolvimento e o que roda no host
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
@@ -613,7 +616,7 @@ internal/
     gnome_extensoes.go      #   variantes das extensões do GNOME (o módulo está em desktop/gnome)
     gnome_atalhos.go        #   variantes dos atalhos (o do GNOME está em desktop/gnome)
     gnome_apps.go           #   variantes dos favoritos e pastas do menu de apps
-    silverblue.go           #   Silverblue: camadas do rpm-ostree, distrobox de desenvolvimento
+    silverblue.go           #   módulos só do Silverblue (o código está em distro/silverblue)
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
   config/flatpaks.go        # listas de Flatpaks (apps e jogos)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
@@ -684,7 +687,7 @@ internal/
    Com `Camadas` ou `PrepararCamadas`, o módulo depende do `camadas`. Um
    módulo sem `Run` (o caminho do Ubuntu), com só a variante do Silverblue,
    existe só no Silverblue (`camadas` e `box_dev`). Dentro de um módulo do
-   host, `naBox(c)` dá o `Ctx` da box e `temBox(c)` diz se ela existe ou
+   host, `silverblue.NaBox(c)` dá o `Ctx` da box e `silverblue.TemBox(c)` diz se ela existe ou
    vai ser criada.
 
 Dentro de `Run`, use os helpers do `Ctx` (o tipo fica em `internal/core`) em vez de `os/exec` direto, para a

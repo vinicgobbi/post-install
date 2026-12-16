@@ -4,15 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/comum/usuario"
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
@@ -155,8 +156,8 @@ var podman = Module{
 	},
 	// O Podman já vem na imagem do Silverblue.
 	Silverblue: &Variante{
-		Desc: "Configura o Podman que vem no Silverblue (rootless: faixas de subuid/subgid, se faltarem, e imagens sem registry do Docker Hub) e, na box " + nomeBox + ", o podman-compose usando o Podman do host",
-		Run:  configurarPodmanSilverblue,
+		Desc: "Configura o Podman que vem no Silverblue (rootless: faixas de subuid/subgid, se faltarem, e imagens sem registry do Docker Hub) e, na box " + silverblue.NomeBox + ", o podman-compose usando o Podman do host",
+		Run:  silverblue.ConfigurarPodman,
 	},
 }
 
@@ -165,79 +166,11 @@ func instalarPodman(c *Ctx, pkgs ...string) error {
 	if err := install(c, pkgs...); err != nil {
 		return err
 	}
-	if err := configurarPodman(c); err != nil {
+	if err := dev.ConfigurarPodman(c); err != nil {
 		return err
 	}
 	c.Log.Successf("Podman e podman-compose instalados para %s (rootless).", c.User)
 	return nil
-}
-
-// configurarPodman dá ao usuário as faixas de subuid/subgid e faz os nomes
-// curtos de imagem virem do Docker Hub.
-func configurarPodman(c *Ctx) error {
-	err := step(
-		func() error { return garantirSubIDs(c, "/etc/subuid") },
-		func() error { return garantirSubIDs(c, "/etc/subgid") },
-		func() error { return c.MkdirAll("/etc/containers/registries.conf.d", 0o755) },
-		func() error {
-			return c.WriteFile("/etc/containers/registries.conf.d/50-post-install.conf",
-				"# Nomes curtos de imagem (ex.: \"nginx\", comuns em compose.yaml) vêm do Docker Hub — post-install\n"+
-					"unqualified-search-registries = [\"docker.io\"]\n", 0o644)
-		},
-	)
-	if err != nil {
-		return err
-	}
-	// Aplica as faixas novas a um armazenamento que já exista.
-	if err := c.AsUser(`podman system migrate`); err != nil {
-		c.Log.Warnf("Falha no 'podman system migrate': %v", err)
-	}
-	return nil
-}
-
-// tamanhoSubID é o tamanho padrão de faixa do useradd (SUB_UID_COUNT).
-const tamanhoSubID = 65536
-
-// garantirSubIDs dá ao usuário uma faixa em /etc/subuid ou /etc/subgid. O
-// adduser já faz isso para contas locais; contas de domínio (AD/LDAP) não
-// passam por ele e ficam sem faixa, e o usermod não as altera.
-func garantirSubIDs(c *Ctx, arquivo string) error {
-	uid, err := c.Output("id", "-u", c.User)
-	if err != nil {
-		return err
-	}
-	conteudo, err := c.ReadFile(arquivo)
-	if err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	linha, falta := faixaSubID(string(conteudo), c.User, strings.TrimSpace(uid))
-	if !falta {
-		return nil
-	}
-	c.Log.Infof("Criando a faixa de IDs subordinados de %s em %s (%s).", c.User, arquivo, strings.TrimSpace(linha))
-	return c.AppendFile(arquivo, linha)
-}
-
-// faixaSubID devolve a linha a acrescentar ao /etc/subuid (ou subgid) e se ela
-// falta: o usuário (por nome ou UID) sem faixa recebe a primeira livre depois
-// das existentes, começando em 100000 como o useradd.
-func faixaSubID(conteudo, user, uid string) (string, bool) {
-	inicio := 100000
-	for _, l := range strings.Split(conteudo, "\n") {
-		campos := strings.Split(strings.TrimSpace(l), ":")
-		if len(campos) != 3 {
-			continue
-		}
-		if campos[0] == user || campos[0] == uid {
-			return "", false
-		}
-		ini, err1 := strconv.Atoi(campos[1])
-		n, err2 := strconv.Atoi(campos[2])
-		if err1 == nil && err2 == nil && ini+n > inicio {
-			inicio = ini + n
-		}
-	}
-	return fmt.Sprintf("%s:%d:%d\n", user, inicio, tamanhoSubID), true
 }
 
 var vscode = Module{
@@ -286,10 +219,10 @@ var vscode = Module{
 	},
 	// Na box, exportado para o menu de apps e como o comando "code" do host.
 	Silverblue: &Variante{
-		Desc: "VSCode pelo repositório oficial da Microsoft, na box " + nomeBox + ", exportado para o menu de apps e como o comando code do host",
+		Desc: "VSCode pelo repositório oficial da Microsoft, na box " + silverblue.NomeBox + ", exportado para o menu de apps e como o comando code do host",
 		Box:  true,
 		Run: func(c *Ctx) error {
-			return step(func() error { return instalarVSCodeRPM(c) }, func() error { return exportarVSCode(c) })
+			return step(func() error { return instalarVSCodeRPM(c) }, func() error { return silverblue.ExportarVSCode(c) })
 		},
 	},
 }
@@ -340,7 +273,7 @@ var golang = Module{
 		},
 	},
 	Fedora:     &Variante{Desc: "Go pelo pacote golang do Fedora"},
-	Silverblue: &Variante{Desc: "Go pelo pacote golang do Fedora, na box " + nomeBox, Box: true},
+	Silverblue: &Variante{Desc: "Go pelo pacote golang do Fedora, na box " + silverblue.NomeBox, Box: true},
 }
 
 // scriptNode instala o Node LTS e o pnpm pelo mise e tira dos rc a
@@ -709,7 +642,7 @@ var mise = Module{
 	},
 	// Na box, a ativação vai para o .zshrc/.bashrc da home dela.
 	Silverblue: &Variante{
-		Desc: "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, na box " + nomeBox + ", ativado no .zshrc e no .bashrc dela",
+		Desc: "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, na box " + silverblue.NomeBox + ", ativado no .zshrc e no .bashrc dela",
 		Box:  true,
 	},
 }

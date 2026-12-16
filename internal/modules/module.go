@@ -14,6 +14,7 @@ import (
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -56,7 +57,7 @@ func paraSilverblue(m Module) (Module, bool) {
 	if v.Box {
 		out.Deps = append(out.Deps, "box_dev")
 		run := out.Run
-		out.Run = func(c *Ctx) error { return run(naBox(c)) }
+		out.Run = func(c *Ctx) error { return run(silverblue.NaBox(c)) }
 	}
 	return out, true
 }
@@ -281,17 +282,13 @@ func garantirFlathub(c *Ctx) error {
 	return flatpak.Flathub(c)
 }
 
-// addUserToGroup adiciona o usuário alvo a um grupo, se o grupo existir.
-func addUserToGroup(c *Ctx, group string) error {
-	if !c.Probe("getent", "group", group) {
-		return nil
+// PrepararGrupo é o Ctx.PrepararGrupo da família (até cada distribuição
+// declarar o seu).
+func PrepararGrupo(f sysinfo.Familia) func(c *Ctx, grupo string) error {
+	if f == sysinfo.FedoraAtomico {
+		return silverblue.CopiarGrupoDoSistema
 	}
-	if ehAtomico(c) {
-		if err := copiarGrupoDoSistema(c, group); err != nil {
-			return err
-		}
-	}
-	return c.Run("usermod", "-aG", group, c.User)
+	return nil
 }
 
 // step encadeia passos, parando no primeiro erro (como o "set -e" do bash).

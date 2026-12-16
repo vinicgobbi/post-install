@@ -311,6 +311,7 @@ func run() int {
 			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir},
 			Sys:             sys,
 			Pacotes:         pacotes.DaFamilia(sys.Familia),
+			PrepararGrupo:   modules.PrepararGrupo(sys.Familia),
 			OVPNDir:         o.ovpnDir,
 			ClaudeDir:       o.claudeDir,
 			Wallpaper:       esc.Wallpaper,

@@ -49,9 +49,10 @@ func ctxReal(t *testing.T, f sysinfo.Familia) *Ctx {
 		}
 	}
 	return &Ctx{
-		Runner:  &runner.Runner{Ctx: context.Background(), Log: log, User: usuario, WorkDir: work},
-		Sys:     &sysinfo.Info{Familia: f},
-		Pacotes: pacotes.DaFamilia(f),
+		Runner:        &runner.Runner{Ctx: context.Background(), Log: log, User: usuario, WorkDir: work},
+		Sys:           &sysinfo.Info{Familia: f},
+		Pacotes:       pacotes.DaFamilia(f),
+		PrepararGrupo: PrepararGrupo(f),
 	}
 }
 

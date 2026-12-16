@@ -6,17 +6,19 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
-var silverblue = &sysinfo.Info{Familia: sysinfo.FedoraAtomico, ID: "fedora", VersionID: "45", Desktop: sysinfo.GNOME}
+var infoSilverblue = &sysinfo.Info{Familia: sysinfo.FedoraAtomico, ID: "fedora", VersionID: "45", Desktop: sysinfo.GNOME}
 
 // No Silverblue só ficam de fora os mirrors (o rpm-ostree não lê a
 // configuração do dnf) e a remoção do LibreOffice (que não vem na imagem). Os
 // módulos com Box dependem do box_dev, e os com Camadas, do camadas.
 func TestModulosNoSilverblue(t *testing.T) {
 	disp := map[string]Module{}
-	for _, m := range Disponiveis(silverblue) {
+	for _, m := range Disponiveis(infoSilverblue) {
 		disp[m.ID] = m
 	}
 	fora := []string{"mirrors", "remover_libreoffice"}
@@ -63,7 +65,7 @@ func TestParaSilverblue(t *testing.T) {
 		Fedora:     &Variante{Desc: "no Fedora", Run: func(c *Ctx) error { visto = c; return nil }},
 		Silverblue: &Variante{Box: true, Camadas: []string{"pkg"}},
 	}
-	s, ok := paraSistema(m, silverblue)
+	s, ok := paraSistema(m, infoSilverblue)
 	if !ok || s.Desc != "no Fedora" || !slices.Equal(s.Deps, []string{"mise", "camadas", "box_dev"}) || !slices.Equal(s.Camadas, []string{"pkg"}) {
 		t.Fatalf("módulo inesperado: %+v", s)
 	}
@@ -74,7 +76,7 @@ func TestParaSilverblue(t *testing.T) {
 	if err := s.Run(c); err != nil {
 		t.Fatal(err)
 	}
-	if visto == nil || visto.Runner.Box != nomeBox || visto.Sys.Familia != sysinfo.Fedora || visto.NoHost() != c {
+	if visto == nil || visto.Runner.Box != silverblue.NomeBox || visto.Sys.Familia != sysinfo.Fedora || visto.NoHost() != c {
 		t.Errorf("o Run não recebeu o Ctx da box: %+v", visto)
 	}
 	if c.Runner.Box != "" || c.Sys.Familia != sysinfo.FedoraAtomico {
@@ -82,7 +84,7 @@ func TestParaSilverblue(t *testing.T) {
 	}
 
 	m.Silverblue = nil
-	if _, ok := paraSistema(m, silverblue); ok {
+	if _, ok := paraSistema(m, infoSilverblue); ok {
 		t.Error("sem variante do Silverblue, o módulo não deveria estar disponível")
 	}
 }
@@ -98,7 +100,7 @@ func TestAplicarCamadas(t *testing.T) {
 		{ID: "b"},
 		{ID: "c", Camadas: []string{"zsh", "tailscale"}, PrepararCamadas: func(*Ctx) error { preparado = true; return nil }},
 	}
-	if err := aplicarCamadas(c); err != nil {
+	if err := silverblue.Camadas().Run(c); err != nil {
 		t.Fatal(err)
 	}
 	if !preparado {
@@ -110,7 +112,7 @@ func TestAplicarCamadas(t *testing.T) {
 
 	*linhas = nil
 	c.Selecionados = []Module{{ID: "a", Camadas: []string{"git"}}}
-	if err := aplicarCamadas(c); err != nil {
+	if err := silverblue.Camadas().Run(c); err != nil {
 		t.Fatal(err)
 	}
 	for _, l := range *linhas {
@@ -141,7 +143,7 @@ func TestInstallNoSilverblue(t *testing.T) {
 	}
 	// Na box, o install é o dnf de sempre.
 	c.DryRun = true
-	box := naBox(c)
+	box := silverblue.NaBox(c)
 	if err := install(box, "git"); err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +165,7 @@ func TestCopiarGrupoDoSistema(t *testing.T) {
 	}
 	c, linhas := ctxDryRun(t, sysinfo.FedoraAtomico, h)
 	for _, g := range []string{"libvirt", "wheel", "inexistente"} {
-		if err := addUserToGroup(c, g); err != nil {
+		if err := usuario.AdicionarAoGrupo(c, g); err != nil {
 			t.Fatal(err)
 		}
 	}

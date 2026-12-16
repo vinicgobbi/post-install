@@ -226,7 +226,7 @@ make -C "$dir" install
 `)
 }
 
-// VerificarExtensoes roda antes da execução (sem root, sem o core.Ctx) para a
+// VerificarExtensoes roda antes da execução (sem root, sem o Ctx) para a
 // interface perguntar sobre as extensões sem versão compatível. Devolve a
 // versão do GNOME Shell e as incompatíveis; sem GNOME ou sem a lista, nada.
 func VerificarExtensoes(gnomeDir string) (string, []ExtInfo) {

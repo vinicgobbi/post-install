@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/comum/terminal"
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 )
 
 // pacotesFerramentas devolve os utilitários de terminal. O FUSE 2 é para AppImages:
@@ -199,7 +201,7 @@ var ferramentas = Module{
 		},
 	},
 	Silverblue: &Variante{
-		Desc: "git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI), nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages, na box " + nomeBox,
+		Desc: "git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI), nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages, na box " + silverblue.NomeBox,
 		Box:  true,
 	},
 }
@@ -227,57 +229,20 @@ var shell = Module{
 	Title: "Zsh e dotfiles",
 	Desc:  "Zsh como shell padrão e os dotfiles pessoais (Oh My Zsh, plugins, tema, fontes e configurações)",
 	Run: func(c *Ctx) error {
-		return configurarShell(c, "zsh", "git", "curl")
+		return terminal.ConfigurarShell(c, pinDotfiles, "zsh", "git", "curl")
 	},
 	// O padrão do CachyOS é o fish; o módulo troca para o zsh como nas outras.
 	Arch: &Variante{},
 	// O chsh fica no util-linux, que já vem no Workstation.
 	Fedora: &Variante{
 		Run: func(c *Ctx) error {
-			return configurarShell(c, "zsh", "git", "curl", "util-linux")
+			return terminal.ConfigurarShell(c, pinDotfiles, "zsh", "git", "curl", "util-linux")
 		},
 	},
 	// A box tem home própria: o Zsh e os dotfiles vão para os dois lados.
 	Silverblue: &Variante{
-		Desc:    "Zsh como shell padrão e os dotfiles pessoais (Oh My Zsh, plugins, tema, fontes e configurações), no host e na box " + nomeBox,
+		Desc:    "Zsh como shell padrão e os dotfiles pessoais (Oh My Zsh, plugins, tema, fontes e configurações), no host e na box " + silverblue.NomeBox,
 		Camadas: []string{"zsh", "git", "curl"},
-		Run:     configurarShellSilverblue,
+		Run:     func(c *Ctx) error { return silverblue.ConfigurarShell(c, pinDotfiles) },
 	},
-}
-
-// configurarShell instala os pacotes, põe o Zsh como shell padrão e aplica
-// os dotfiles.
-func configurarShell(c *Ctx, pkgs ...string) error {
-	c.Log.Infof("Configurando o Zsh e os dotfiles para %s...", c.User)
-	if err := install(c, pkgs...); err != nil {
-		return err
-	}
-
-	// chsh só aceita contas presentes de fato em /etc/passwd; contas de
-	// domínio (AD/LDAP via sssd/winbind) resolvem por NSS, mas não estão
-	// no arquivo. A resolução restrita à fonte "files" distingue os casos.
-	if c.Probe("getent", "-s", "files", "passwd", c.User) {
-		zsh, err := c.LookPath("zsh")
-		if err != nil {
-			return errorf("zsh não encontrado: %w", err)
-		}
-		if err := c.Run("chsh", "-s", zsh, c.User); err != nil {
-			return err
-		}
-	} else {
-		c.Log.Warnf("'%s' é uma conta de domínio (AD/LDAP), não local: pulando 'chsh' (não dá para trocar o shell padrão por aqui nesse caso).", c.User)
-	}
-
-	if err := c.AsUser(scriptDotfiles()); err != nil {
-		return err
-	}
-	c.Log.Successf("Zsh e dotfiles configurados para %s.", c.User)
-	return nil
-}
-
-// scriptDotfiles aplica os dotfiles (commit fixado) como o usuário.
-func scriptDotfiles() string {
-	return "set -e\ndir=$(mktemp -d)\ntrap 'rm -rf \"$dir\"' EXIT\n" +
-		repo.ClonarFixado(dotfilesRepo, dotfilesCommit, `"$dir"`) +
-		`bash "$dir/bootstrap.sh"` + "\n"
 }

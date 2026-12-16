@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
+	"github.com/vinicgobbi/post-install/internal/distro/silverblue"
 )
 
 // No Ubuntu, os pacotes "firefox" e "thunderbird" do repositório oficial são
@@ -163,9 +164,9 @@ var firefoxThunderbird = Module{
 		Run: func(c *Ctx) error {
 			if pacoteInstalado(c, "firefox") {
 				c.Log.Infof("O Firefox já vem na imagem do Silverblue.")
-				return instalarFlatpaks(c, "Thunderbird", "org.mozilla.Thunderbird")
+				return silverblue.InstalarFlatpaks(c, "Thunderbird", "org.mozilla.Thunderbird")
 			}
-			return instalarFlatpaks(c, "Firefox e Thunderbird", "org.mozilla.firefox", "org.mozilla.Thunderbird")
+			return silverblue.InstalarFlatpaks(c, "Firefox e Thunderbird", "org.mozilla.firefox", "org.mozilla.Thunderbird")
 		},
 	},
 }

@@ -629,6 +629,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 		},
 		Sys:             &sys,
 		Pacotes:         pacotes.DaFamilia(sys.Familia),
+		PrepararGrupo:   PrepararGrupo(sys.Familia),
 		OVPNDir:         dirPacote + "/OVPN",
 		ClaudeDir:       dirPacote + "/Claude",
 		GNOMEDir:        dirPacote + "/GNOME",

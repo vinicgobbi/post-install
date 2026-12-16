@@ -42,3 +42,6 @@ var pinsAUR = map[string]repo.Pin{
 	"mssql-tools":            {Repo: aurMssqlToolsRepo, Commit: aurMssqlToolsCommit},
 	"php-sqlsrv":             {Repo: aurPhpSqlsrvRepo, Commit: aurPhpSqlsrvCommit},
 }
+
+// pinDotfiles são os dotfiles no commit fixado.
+var pinDotfiles = repo.Pin{Repo: dotfilesRepo, Commit: dotfilesCommit}
