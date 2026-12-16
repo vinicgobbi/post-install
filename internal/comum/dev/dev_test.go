@@ -1,6 +1,9 @@
 package dev
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestFaixaSubID(t *testing.T) {
 	conteudo := "ana:100000:65536\nbia:165536:65536\n"
@@ -15,6 +18,10 @@ func TestFaixaSubID(t *testing.T) {
 	}
 	if linha, _ := faixaSubID("", "joao.ad", "15001"); linha != "joao.ad:100000:65536\n" {
 		t.Errorf("arquivo vazio: linha = %q", linha)
+	}
+	// Sem a quebra de linha no fim, a faixa nova não gruda na da bia.
+	if linha, _ := faixaSubID(strings.TrimSuffix(conteudo, "\n"), "joao.ad", "15001"); linha != "\njoao.ad:231072:65536\n" {
+		t.Errorf("arquivo sem \\n no fim: linha = %q", linha)
 	}
 }
 
