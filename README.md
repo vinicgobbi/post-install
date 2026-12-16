@@ -496,6 +496,12 @@ Sem terminal interativo (pipe, CI), o programa usa o modo texto
 automaticamente e roda todos os módulos (menos os de `--skip`); nesse caso
 `--user` é obrigatório.
 
+Antes de começar, o programa confere o espaço livre em `/`, `/var` e
+`/home` (no Silverblue, `/sysroot` no lugar do `/`) e a rede. Com menos de
+5 GiB livres ou sem resposta do github.com, ele avisa; com menos de 1 GiB,
+não começa, porque um disco cheio no meio do dpkg deixa pacotes pela metade
+(no `--dry-run`, só avisa).
+
 A TUI precisa de um terminal de pelo menos 80×24; num menor, ela mostra só
 um aviso até a janela crescer (uma execução em andamento continua). Com a
 variável `NO_COLOR` definida ([no-color.org](https://no-color.org)), nem a
