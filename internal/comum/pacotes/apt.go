@@ -3,7 +3,6 @@ package pacotes
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -56,18 +55,6 @@ func ComandoAptGet(args ...string) []string {
 	return append(append([]string{"apt-get"}, opcoesApt...), args...)
 }
 
-// listasLock é o lock que o apt-get update segura. O DPkg::Lock::Timeout não
-// vale para ele (conferido no apt 2.8 e no 3.2): o update falha na hora se o
-// apt-daily estiver atualizando as listas.
-const listasLock = "/var/lib/apt/lists/lock"
-
-// Quantas vezes e de quanto em quanto tempo o update é repetido enquanto o
-// lock das listas estiver ocupado: até 10 minutos, como o do dpkg.
-const (
-	tentativasListas = 60
-	esperaListas     = 10 * time.Second
-)
-
 // Quantas vezes e de quanto em quanto tempo o update é repetido quando um
 // espelho está no meio da sincronização: até uns 5 minutos, o bastante para
 // a maioria das sincronizações terminar.
@@ -81,47 +68,29 @@ const (
 // quando o espelho está no meio da sincronização.
 var sinaisEspelho = []string{"Mirror sync in progress", "Hash Sum mismatch"}
 
-// AtualizarListas roda o apt-get update. Se ele falhar com o lock das listas
-// ocupado por outro programa, ou com um espelho no meio da sincronização,
-// espera e tenta de novo. O LC_ALL=C deixa as mensagens do apt em inglês,
-// para reconhecer a do espelho.
+// AtualizarListas roda o apt-get update e, se ele falhar com um espelho no
+// meio da sincronização, espera e tenta de novo. O LC_ALL=C deixa as
+// mensagens do apt em inglês, para reconhecer a do espelho. A espera pelo
+// apt ocupado por outro programa (o update falha na hora com as listas
+// travadas: o DPkg::Lock::Timeout não vale para ele) é a de todo comando de
+// pacotes (veja Travas).
 func AtualizarListas(c *core.Ctx) error {
 	return atualizarListas(c,
 		func() error { return AptGetEnv(c, []string{"LC_ALL=C"}, "update") },
-		func() bool { return listasTravadas(c) },
 		func(d time.Duration) error { return esperar(c, d) },
 	)
 }
 
-// atualizarListas é o AtualizarListas com o comando, a consulta do lock e a
-// espera trocáveis nos testes. Cada motivo tem a sua conta de tentativas.
-func atualizarListas(c *core.Ctx, update func() error, travadas func() bool, esperar func(time.Duration) error) error {
-	lock, espelho := 0, 0
-	for {
+// atualizarListas é o AtualizarListas com o comando e a espera trocáveis nos
+// testes.
+func atualizarListas(c *core.Ctx, update func() error, esperar func(time.Duration) error) error {
+	for i := 1; ; i++ {
 		err := update()
-		if err == nil || c.Ctx.Err() != nil {
+		if err == nil || c.Ctx.Err() != nil || i == tentativasEspelho || !espelhoSincronizando(err) {
 			return err
 		}
-		var espera time.Duration
-		switch {
-		case travadas():
-			if lock++; lock == tentativasListas {
-				return err
-			}
-			if lock == 1 {
-				c.Log.Infof("Outro programa está atualizando as listas do apt (ex.: a atualização automática); aguardando até %d minutos...", int((time.Duration(tentativasListas) * esperaListas).Minutes()))
-			}
-			espera = esperaListas
-		case espelhoSincronizando(err):
-			if espelho++; espelho == tentativasEspelho {
-				return err
-			}
-			c.Log.Warnf("Um espelho do apt está no meio da sincronização; tentando de novo em %d s (%d de %d)...", int(esperaEspelho.Seconds()), espelho+1, tentativasEspelho)
-			espera = esperaEspelho
-		default:
-			return err
-		}
-		if err := esperar(espera); err != nil {
+		c.Log.Warnf("Um espelho do apt está no meio da sincronização; tentando de novo em %d s (%d de %d)...", int(esperaEspelho.Seconds()), i+1, tentativasEspelho)
+		if err := esperar(esperaEspelho); err != nil {
 			return err
 		}
 	}
@@ -140,16 +109,6 @@ func espelhoSincronizando(err error) bool {
 		}
 	}
 	return false
-}
-
-// listasTravadas diz se algum processo segura o lock das listas do apt. O
-// lslocks é do util-linux, essencial no Ubuntu e derivados.
-func listasTravadas(c *core.Ctx) bool {
-	out, err := c.Output("lslocks", "--noheadings", "--output", "PATH")
-	if err != nil {
-		return false
-	}
-	return slices.Contains(strings.Fields(out), listasLock)
 }
 
 // esperar dorme por d, ou até o cancelamento da execução.

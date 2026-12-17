@@ -17,7 +17,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
-// hostLocks é uma máquina falsa em que o lslocks devolve saida.
+// hostLocks é uma máquina falsa sem comandos.
 type hostLocks struct{ saida string }
 
 func (h hostLocks) Consultar(name string, args []string) ([]byte, []byte, error) {
@@ -59,8 +59,7 @@ func TestAptGet(t *testing.T) {
 	}
 }
 
-// O update é repetido enquanto o lock das listas estiver ocupado ou um
-// espelho estiver sincronizando, cada motivo com o seu limite e a sua espera.
+// O update é repetido só enquanto um espelho estiver sincronizando.
 func TestAtualizarListas(t *testing.T) {
 	comum := &runner.ErroComando{Desc: "apt-get update", Err: errors.New("exit status 100"),
 		Saida: "E: The repository 'http://exemplo.com x Release' does not have a Release file.\n"}
@@ -72,19 +71,16 @@ func TestAtualizarListas(t *testing.T) {
 		nome       string
 		falha      error
 		falhas     int  // quantas vezes o update falha antes de passar
-		travadas   bool // se o lock das listas está ocupado
 		tentativas int
 		espera     time.Duration
 		erro       bool
 	}{
-		{"passa de primeira", comum, 0, false, 1, 0, false},
-		{"falha comum: não repete", comum, 5, false, 1, 0, true},
-		{"lock liberado na terceira", comum, 2, true, 3, esperaListas, false},
-		{"lock que não sai: desiste", comum, tentativasListas + 5, true, tentativasListas, esperaListas, true},
-		{"espelho sincronizado na terceira", espelho, 2, false, 3, esperaEspelho, false},
-		{"hash que não bate na segunda", hash, 1, false, 2, esperaEspelho, false},
-		{"espelho que não termina: desiste", espelho, tentativasEspelho + 5, false, tentativasEspelho, esperaEspelho, true},
-		{"erro sem a saída: não repete", errors.New("exit status 100"), 5, false, 1, 0, true},
+		{"passa de primeira", comum, 0, 1, 0, false},
+		{"falha comum: não repete", comum, 5, 1, 0, true},
+		{"espelho sincronizado na terceira", espelho, 2, 3, esperaEspelho, false},
+		{"hash que não bate na segunda", hash, 1, 2, esperaEspelho, false},
+		{"espelho que não termina: desiste", espelho, tentativasEspelho + 5, tentativasEspelho, esperaEspelho, true},
+		{"erro sem a saída: não repete", errors.New("exit status 100"), 5, 1, 0, true},
 	}
 	for _, cc := range casos {
 		t.Run(cc.nome, func(t *testing.T) {
@@ -99,7 +95,6 @@ func TestAtualizarListas(t *testing.T) {
 					}
 					return nil
 				},
-				func() bool { return cc.travadas },
 				func(d time.Duration) error { esperas = append(esperas, d); return nil },
 			)
 			if n != cc.tentativas || (err != nil) != cc.erro {
@@ -148,8 +143,10 @@ func TestAtualizarListasCancelado(t *testing.T) {
 	c, _ := ctxTeste(t, ctx, hostLocks{})
 	n := 0
 	err := atualizarListas(c,
-		func() error { n++; return errors.New("falhou") },
-		func() bool { return true },
+		func() error {
+			n++
+			return &runner.ErroComando{Desc: "apt-get update", Err: errors.New("exit status 100"), Saida: "Mirror sync in progress?"}
+		},
 		func(d time.Duration) error { cancel(); return esperar(c, d) },
 	)
 	if !errors.Is(err, context.Canceled) || n != 1 {
@@ -157,17 +154,3 @@ func TestAtualizarListasCancelado(t *testing.T) {
 	}
 }
 
-// O lslocks lista um caminho por linha; só o lock das listas conta.
-func TestListasTravadas(t *testing.T) {
-	for saida, want := range map[string]bool{
-		"":                                  false,
-		"/var/lib/dpkg/lock-frontend\n":     false,
-		"/run/x\n/var/lib/apt/lists/lock\n": true,
-		"/var/lib/apt/lists/lock.bak\n":     false,
-	} {
-		c, _ := ctxTeste(t, context.Background(), hostLocks{saida})
-		if got := listasTravadas(c); got != want {
-			t.Errorf("listasTravadas com %q = %v, esperado %v", saida, got, want)
-		}
-	}
-}
