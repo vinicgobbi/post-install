@@ -111,14 +111,49 @@ func (r *Runner) executar(env []string, desc, name string, args ...string) error
 	fmt.Fprintf(w, "$ %s\n", desc)
 
 	cmd := r.command(env, name, args...)
-	cmd.Stdout, cmd.Stderr = w, w
+	// O mesmo writer nas duas saídas: o exec usa um só pipe, e a ordem das
+	// linhas se mantém.
+	fim := &fimSaida{limite: limiteFimSaida}
+	saida := io.MultiWriter(w, fim)
+	cmd.Stdout, cmd.Stderr = saida, saida
 	if err := cmd.Run(); err != nil {
 		if r.Ctx.Err() != nil {
 			return r.Ctx.Err()
 		}
-		return fmt.Errorf("%s: %w", desc, err)
+		return &ErroComando{Desc: desc, Err: err, Saida: string(fim.buf)}
 	}
 	return nil
+}
+
+// ErroComando é o erro de um comando que saiu com código diferente de zero.
+// A mensagem é "desc: causa"; Saida guarda o fim da saída do comando (stdout
+// e stderr juntos), para quem precisa reconhecer o motivo da falha (ex.: o
+// apt-get update com um espelho no meio da sincronização).
+type ErroComando struct {
+	Desc  string
+	Err   error
+	Saida string
+}
+
+func (e *ErroComando) Error() string { return e.Desc + ": " + e.Err.Error() }
+func (e *ErroComando) Unwrap() error { return e.Err }
+
+// limiteFimSaida é quanto do fim da saída o ErroComando guarda: o bastante
+// para as mensagens de erro, que vêm no fim, sem guardar um log inteiro.
+const limiteFimSaida = 8 << 10
+
+// fimSaida guarda os últimos limite bytes escritos nele.
+type fimSaida struct {
+	buf    []byte
+	limite int
+}
+
+func (f *fimSaida) Write(p []byte) (int, error) {
+	f.buf = append(f.buf, p...)
+	if excesso := len(f.buf) - f.limite; excesso > 0 {
+		f.buf = f.buf[:copy(f.buf, f.buf[excesso:])]
+	}
+	return len(p), nil
 }
 
 // Try executa um comando que altera o sistema sem mostrar a saída na tela

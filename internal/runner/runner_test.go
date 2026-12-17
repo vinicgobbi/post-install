@@ -2,9 +2,12 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vinicgobbi/post-install/internal/runlog"
@@ -80,5 +83,30 @@ func TestCopiarArquivoRecusaLink(t *testing.T) {
 	// O destino é sempre novo: não sobrescreve nem segue um link plantado.
 	if err := r.CopiarArquivo(comum, dest, 0o644); err == nil {
 		t.Error("CopiarArquivo sobrescreveu um destino existente")
+	}
+}
+
+// O erro de um comando guarda só o fim da saída (stdout e stderr, na ordem),
+// e a mensagem continua "comando: causa".
+func TestErroComando(t *testing.T) {
+	log, _ := runlog.New("", "")
+	r := &Runner{Ctx: context.Background(), Log: log}
+	err := r.Run("sh", "-c", "head -c 20000 /dev/zero | tr '\\0' a; echo; echo fim-da-saida >&2; exit 3")
+	var ec *ErroComando
+	if !errors.As(err, &ec) {
+		t.Fatalf("erro = %#v, esperado um *ErroComando", err)
+	}
+	if !strings.HasSuffix(err.Error(), ": exit status 3") || !strings.HasPrefix(err.Error(), "sh -c ") {
+		t.Errorf("mensagem = %q", err.Error())
+	}
+	if len(ec.Saida) != limiteFimSaida || !strings.HasSuffix(ec.Saida, "\nfim-da-saida\n") {
+		t.Errorf("saída com %d bytes, terminando em %q", len(ec.Saida), ec.Saida[max(0, len(ec.Saida)-20):])
+	}
+	var saida *exec.ExitError
+	if !errors.As(err, &saida) || saida.ExitCode() != 3 {
+		t.Errorf("a causa não é o *exec.ExitError com código 3: %v", err)
+	}
+	if err := r.Run("true"); err != nil {
+		t.Errorf("true falhou: %v", err)
 	}
 }
