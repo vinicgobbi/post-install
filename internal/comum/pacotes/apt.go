@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
 // opcoesApt valem em todo apt-get:
@@ -37,11 +38,16 @@ func AptGet(c *core.Ctx, args ...string) error {
 func AptGetEnv(c *core.Ctx, env []string, args ...string) error {
 	cmd := ComandoAptGet(args...)
 	err := c.RunEnv(env, cmd[0], cmd[1:]...)
+	curto := strings.Join(append([]string{"apt-get"}, args...), " ")
+	var ec *runner.ErroComando
+	if errors.As(err, &ec) && c.Ctx.Err() == nil {
+		return &runner.ErroComando{Desc: curto, Err: ec.Err, Saida: ec.Saida}
+	}
 	causa := errors.Unwrap(err)
 	if err == nil || c.Ctx.Err() != nil || causa == nil {
 		return err
 	}
-	return fmt.Errorf("%s: %w", strings.Join(append([]string{"apt-get"}, args...), " "), causa)
+	return fmt.Errorf("%s: %w", curto, causa)
 }
 
 // ComandoAptGet é a linha do apt-get com as opções fixas e os args dados,
@@ -62,31 +68,78 @@ const (
 	esperaListas     = 10 * time.Second
 )
 
+// Quantas vezes e de quanto em quanto tempo o update é repetido quando um
+// espelho está no meio da sincronização: até uns 5 minutos, o bastante para
+// a maioria das sincronizações terminar.
+const (
+	tentativasEspelho = 6
+	esperaEspelho     = time.Minute
+)
+
+// sinaisEspelho são os textos com que o apt-get update (com LC_ALL=C)
+// avisa que um arquivo do espelho não bate com o Release, o que acontece
+// quando o espelho está no meio da sincronização.
+var sinaisEspelho = []string{"Mirror sync in progress", "Hash Sum mismatch"}
+
 // AtualizarListas roda o apt-get update. Se ele falhar com o lock das listas
-// ocupado por outro programa, espera e tenta de novo.
+// ocupado por outro programa, ou com um espelho no meio da sincronização,
+// espera e tenta de novo. O LC_ALL=C deixa as mensagens do apt em inglês,
+// para reconhecer a do espelho.
 func AtualizarListas(c *core.Ctx) error {
 	return atualizarListas(c,
-		func() error { return AptGet(c, "update") },
+		func() error { return AptGetEnv(c, []string{"LC_ALL=C"}, "update") },
 		func() bool { return listasTravadas(c) },
-		func() error { return esperar(c, esperaListas) },
+		func(d time.Duration) error { return esperar(c, d) },
 	)
 }
 
 // atualizarListas é o AtualizarListas com o comando, a consulta do lock e a
-// espera trocáveis nos testes.
-func atualizarListas(c *core.Ctx, update func() error, travadas func() bool, esperar func() error) error {
-	for i := 1; ; i++ {
+// espera trocáveis nos testes. Cada motivo tem a sua conta de tentativas.
+func atualizarListas(c *core.Ctx, update func() error, travadas func() bool, esperar func(time.Duration) error) error {
+	lock, espelho := 0, 0
+	for {
 		err := update()
-		if err == nil || c.Ctx.Err() != nil || i == tentativasListas || !travadas() {
+		if err == nil || c.Ctx.Err() != nil {
 			return err
 		}
-		if i == 1 {
-			c.Log.Infof("Outro programa está atualizando as listas do apt (ex.: a atualização automática); aguardando até %d minutos...", int((time.Duration(tentativasListas) * esperaListas).Minutes()))
+		var espera time.Duration
+		switch {
+		case travadas():
+			if lock++; lock == tentativasListas {
+				return err
+			}
+			if lock == 1 {
+				c.Log.Infof("Outro programa está atualizando as listas do apt (ex.: a atualização automática); aguardando até %d minutos...", int((time.Duration(tentativasListas) * esperaListas).Minutes()))
+			}
+			espera = esperaListas
+		case espelhoSincronizando(err):
+			if espelho++; espelho == tentativasEspelho {
+				return err
+			}
+			c.Log.Warnf("Um espelho do apt está no meio da sincronização; tentando de novo em %d s (%d de %d)...", int(esperaEspelho.Seconds()), espelho+1, tentativasEspelho)
+			espera = esperaEspelho
+		default:
+			return err
 		}
-		if err := esperar(); err != nil {
+		if err := esperar(espera); err != nil {
 			return err
 		}
 	}
+}
+
+// espelhoSincronizando diz se a saída do apt-get update que falhou avisa que
+// um espelho está no meio da sincronização.
+func espelhoSincronizando(err error) bool {
+	var ec *runner.ErroComando
+	if !errors.As(err, &ec) {
+		return false
+	}
+	for _, sinal := range sinaisEspelho {
+		if strings.Contains(ec.Saida, sinal) {
+			return true
+		}
+	}
+	return false
 }
 
 // listasTravadas diz se algum processo segura o lock das listas do apt. O

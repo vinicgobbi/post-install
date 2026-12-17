@@ -13,7 +13,7 @@
 
 == atualizacao (Atualizar sistema)
 [INFO] Atualizando pacotes do sistema...
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -y --with-new-pkgs
 [OK] Sistema atualizado.
 
@@ -24,7 +24,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/github-cli.list (119 bytes)
   | deb [arch=amd64 signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y gh nmap pipx ffmpeg bashtop libfuse2t64
 [INFO] Instalando o Gitea CLI (gt)...
@@ -53,7 +53,7 @@
   | Package: *
   | Pin: origin packages.mozilla.org
   | Pin-Priority: 1000
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] Instalando Firefox e Thunderbird (.deb da Mozilla)...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y --allow-downgrades firefox thunderbird
 [OK] Firefox e Thunderbird instalados pelos .deb da Mozilla.
@@ -97,7 +97,7 @@
 == solaar (Solaar (Logitech))
 [INFO] Instalando Solaar pela PPA solaar-unifying/stable (sempre atualizada)...
 [INFO] [dry-run] add-apt-repository -y ppa:solaar-unifying/stable
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y solaar
 [OK] Solaar instalado via PPA solaar-unifying/stable.
 [INFO] [dry-run] usermod -aG plugdev ana
@@ -134,7 +134,7 @@
 [INFO] [dry-run] gpg --batch --yes --dearmor -o /etc/apt/keyrings/packages.microsoft.gpg /tmp/post-install-teste/microsoft.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/vscode.list (134 bytes)
   | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y code
 [OK] VSCode instalado.
 
@@ -149,7 +149,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/mise-archive-keyring.asc /etc/apt/keyrings/mise-archive-keyring.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/mise.list (107 bytes)
   | deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.asc arch=amd64] https://mise.jdx.dev/deb stable main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y mise
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sh=$(basename "$rc" rc | tr -d .); grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Ruby, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"; done'
 [OK] mise instalado e ativado no shell de ana.
@@ -165,7 +165,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/microsoft-prod.asc /etc/apt/keyrings/microsoft-prod.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/microsoft-prod.list (136 bytes)
   | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/microsoft-prod.asc] https://packages.microsoft.com/ubuntu/24.04/prod noble main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y php composer php-dev php-xml php-pear g++ make
 [INFO] [dry-run] ACCEPT_EULA=Y apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y msodbcsql18 mssql-tools18 unixodbc-dev
 [INFO] [dry-run] escrever /etc/profile.d/mssql-tools.sh (43 bytes)
@@ -193,7 +193,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/claude-code.asc /etc/apt/keyrings/claude-code.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/claude-code.list (113 bytes)
   | deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y claude-code
 [OK] Claude Code instalado para ana.
 [AVISO] Nenhum arquivo em /opt/post-install/Claude — pulando a configuração do Claude Code.
@@ -210,7 +210,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/tailscale-archive-keyring.gpg /usr/share/keyrings/tailscale-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/tailscale.list (118 bytes)
   | deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y tailscale
 [INFO] [dry-run] systemctl enable --now tailscaled
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
