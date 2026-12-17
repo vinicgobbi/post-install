@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/vinicgobbi/post-install/internal/core"
 )
 
 func TestNewer(t *testing.T) {
@@ -76,7 +78,7 @@ var pacoteTeste = []entrada{
 	{"post-install/README.md", "readme novo", tar.TypeReg},
 	{"post-install/OVPN/README.md", "ovpn readme novo", tar.TypeReg},
 	{"post-install/Claude/README.md", "claude readme novo", tar.TypeReg},
-	{"post-install/GNOME/extensoes.txt", "extensões novas", tar.TypeReg},
+	{"post-install/Config/gnome/extensoes.txt", "extensões novas", tar.TypeReg},
 	{"post-install/Wallpapers/novo.jpg", "jpg", tar.TypeReg},
 	// Nada disto pode ser escrito:
 	{"post-install/OVPN/empresa.ovpn", "ovpn falso", tar.TypeReg},
@@ -98,7 +100,7 @@ func TestExtrair(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"post-install", "README.md", "OVPN/README.md", "Claude/README.md", "GNOME/extensoes.txt", "Wallpapers/novo.jpg"}
+	want := []string{"post-install", "README.md", "OVPN/README.md", "Claude/README.md", "Config/gnome/extensoes.txt", "Wallpapers/novo.jpg"}
 	if len(got) != len(want) {
 		t.Errorf("extrair = %v, esperado só %v", got, want)
 	}
@@ -161,11 +163,11 @@ func TestApply(t *testing.T) {
 
 	base := t.TempDir()
 	for nome, conteudo := range map[string]string{
-		"post-install":        "binário velho",
-		"GNOME/extensoes.txt": "extensões velhas",
-		"OVPN/empresa.ovpn":   "meu perfil",
-		"Claude/CLAUDE.md":    "minhas instruções",
-		"logs/setup.log":      "meu log",
+		"post-install":               "binário velho",
+		"Config/gnome/extensoes.txt": "extensões velhas",
+		"OVPN/empresa.ovpn":          "meu perfil",
+		"Claude/CLAUDE.md":           "minhas instruções",
+		"logs/setup.log":             "meu log",
 	} {
 		p := filepath.Join(base, nome)
 		os.MkdirAll(filepath.Dir(p), 0o755)
@@ -179,12 +181,12 @@ func TestApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	for nome, want := range map[string]string{
-		"post-install":        "binário novo",
-		"GNOME/extensoes.txt": "extensões novas",
-		"Wallpapers/novo.jpg": "jpg",
-		"OVPN/empresa.ovpn":   "meu perfil",
-		"Claude/CLAUDE.md":    "minhas instruções",
-		"logs/setup.log":      "meu log",
+		"post-install":               "binário novo",
+		"Config/gnome/extensoes.txt": "extensões novas",
+		"Wallpapers/novo.jpg":        "jpg",
+		"OVPN/empresa.ovpn":          "meu perfil",
+		"Claude/CLAUDE.md":           "minhas instruções",
+		"logs/setup.log":             "meu log",
 	} {
 		got, err := os.ReadFile(filepath.Join(base, nome))
 		if err != nil || string(got) != want {
@@ -242,11 +244,10 @@ func TestChavePublica(t *testing.T) {
 	}
 }
 
-// Com GNOME/ trocada por um link para outra pasta (o dono do pacote pode
-// fazer isso), a atualização recusa em vez de o root gravar lá; o binário
-// fica o velho.
-func TestApplyRecusaLink(t *testing.T) {
-	tgz := montarPacote(t, pacoteTeste)
+// servirRelease serve, num servidor HTTPS de teste, o pacote tgz da release
+// v9.9.9 com o .sha256 e a assinatura da chave de teste.
+func servirRelease(t *testing.T, tgz []byte) *Release {
+	t.Helper()
 	soma := sha256.Sum256(tgz)
 	hash := hex.EncodeToString(soma[:])
 	assinatura, err := Assinar(chaveTeste(t), "v9.9.9", hash)
@@ -265,27 +266,93 @@ func TestApplyRecusaLink(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	}))
-	defer srv.Close()
+	t.Cleanup(srv.Close)
 	antigo := client
 	client = srv.Client()
-	defer func() { client = antigo }()
+	t.Cleanup(func() { client = antigo })
+	return &Release{Tag: "v9.9.9", url: srv.URL + "/pacote", sumURL: srv.URL + "/sha256", sigURL: srv.URL + "/sig", digest: hash}
+}
 
+// Com Config/ trocada por um link para outra pasta (o dono do pacote pode
+// fazer isso), a atualização recusa em vez de o root gravar lá; o binário
+// fica o velho.
+func TestApplyRecusaLink(t *testing.T) {
+	rel := servirRelease(t, montarPacote(t, pacoteTeste))
 	base, alvo := t.TempDir(), t.TempDir()
 	os.WriteFile(filepath.Join(base, "post-install"), []byte("binário velho"), 0o755)
-	os.WriteFile(filepath.Join(alvo, "extensoes.txt"), []byte("do alvo"), 0o644)
-	if err := os.Symlink(alvo, filepath.Join(base, "GNOME")); err != nil {
+	os.MkdirAll(filepath.Join(alvo, "gnome"), 0o755)
+	os.WriteFile(filepath.Join(alvo, "gnome", "extensoes.txt"), []byte("do alvo"), 0o644)
+	if err := os.Symlink(alvo, filepath.Join(base, "Config")); err != nil {
 		t.Fatal(err)
 	}
 
-	rel := &Release{Tag: "v9.9.9", url: srv.URL + "/pacote", sumURL: srv.URL + "/sha256", sigURL: srv.URL + "/sig", digest: hash}
-	err = Apply(context.Background(), rel, filepath.Join(base, "post-install"))
+	err := Apply(context.Background(), rel, filepath.Join(base, "post-install"))
 	if err == nil || !strings.Contains(err.Error(), "não é uma pasta") {
 		t.Fatalf("Apply = %v, esperado a recusa do link", err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(alvo, "extensoes.txt")); string(b) != "do alvo" {
+	if b, _ := os.ReadFile(filepath.Join(alvo, "gnome", "extensoes.txt")); string(b) != "do alvo" {
 		t.Errorf("o arquivo do alvo do link foi trocado: %q", b)
 	}
 	if b, _ := os.ReadFile(filepath.Join(base, "post-install")); string(b) != "binário velho" {
 		t.Errorf("o binário foi trocado: %q", b)
+	}
+}
+
+// Quem atualiza um pacote das versões até a 4.0.0 (com GNOME/ e sem
+// Config/) recebe a Config/, e os arquivos que o pacote punha na GNOME/ são
+// apagados; um arquivo do usuário fica, com a pasta, e uma GNOME/ que é um
+// link não leva a apagar nada no destino dele.
+func TestApplyPastaAntiga(t *testing.T) {
+	antigos := func(dir string) {
+		os.MkdirAll(dir, 0o755)
+		for _, nome := range core.NomesAntigos {
+			os.WriteFile(filepath.Join(dir, nome), []byte("velho"), 0o644)
+		}
+	}
+	for _, cc := range []struct {
+		nome      string
+		montar    func(base, alvo string)
+		ficaGNOME bool
+	}{
+		{"só os arquivos do pacote", func(base, _ string) { antigos(filepath.Join(base, "GNOME")) }, false},
+		{"com um arquivo do usuário", func(base, _ string) {
+			antigos(filepath.Join(base, "GNOME"))
+			os.WriteFile(filepath.Join(base, "GNOME", "meu.txt"), []byte("meu"), 0o644)
+		}, true},
+		{"GNOME/ é um link", func(base, alvo string) {
+			antigos(alvo)
+			os.Symlink(alvo, filepath.Join(base, "GNOME"))
+		}, true},
+	} {
+		t.Run(cc.nome, func(t *testing.T) {
+			rel := servirRelease(t, montarPacote(t, pacoteTeste))
+			base, alvo := t.TempDir(), t.TempDir()
+			os.WriteFile(filepath.Join(base, "post-install"), []byte("binário velho"), 0o755)
+			cc.montar(base, alvo)
+
+			if err := Apply(context.Background(), rel, filepath.Join(base, "post-install")); err != nil {
+				t.Fatal(err)
+			}
+			if b, _ := os.ReadFile(filepath.Join(base, "Config", "gnome", "extensoes.txt")); string(b) != "extensões novas" {
+				t.Errorf("a Config/ não chegou: %q", b)
+			}
+			for _, nome := range core.NomesAntigos {
+				if _, err := os.Lstat(filepath.Join(base, "GNOME", nome)); err == nil && cc.nome != "GNOME/ é um link" {
+					t.Errorf("GNOME/%s não foi apagado", nome)
+				}
+				if _, err := os.Stat(filepath.Join(alvo, nome)); cc.nome == "GNOME/ é um link" && err != nil {
+					t.Errorf("o destino do link perdeu %s", nome)
+				}
+			}
+			_, err := os.Lstat(filepath.Join(base, "GNOME"))
+			if fica := err == nil; fica != cc.ficaGNOME {
+				t.Errorf("GNOME/ ficou = %v, esperado %v", fica, cc.ficaGNOME)
+			}
+			if cc.nome == "com um arquivo do usuário" {
+				if b, _ := os.ReadFile(filepath.Join(base, "GNOME", "meu.txt")); string(b) != "meu" {
+					t.Errorf("o arquivo do usuário sumiu: %q", b)
+				}
+			}
+		})
 	}
 }

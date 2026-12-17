@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Exporta os painéis do Plasma desta máquina para GNOME/painel-kde.appletsrc
-# e GNOME/painel-kde.plasmashellrc, o modelo que o módulo menu_apps aplica
+# Exporta os painéis do Plasma desta máquina para Config/kde/painel.appletsrc
+# e Config/kde/painel.plasmashellrc, o modelo que o módulo menu_apps aplica
 # no KDE ("Painel do Plasma"). Copia, sem mudar nada, todas as seções de
 # cada painel (os widgets, a bandeja e as configurações deles) e das views
 # dos painéis (espessura, flutuante...), inclusive os painéis de monitores
@@ -13,7 +13,7 @@ set -euo pipefail
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
 applets="$cfg/plasma-org.kde.plasma.desktop-appletsrc"
 shellrc="$cfg/plasmashellrc"
-destino="GNOME"
+destino="Config/kde"
 
 for f in "$applets" "$shellrc"; do
 	[ -f "$f" ] || { echo "não encontrado: $f" >&2; exit 1; }
@@ -52,7 +52,7 @@ cabecalho() {
 EOF
 }
 
-{ cabecalho; extrair "$applets" "[Containments][" "]"; } >"$destino/painel-kde.appletsrc"
-{ cabecalho; extrair "$shellrc" "[PlasmaViews][Panel " "]"; } >"$destino/painel-kde.plasmashellrc"
+{ cabecalho; extrair "$applets" "[Containments][" "]"; } >"$destino/painel.appletsrc"
+{ cabecalho; extrair "$shellrc" "[PlasmaViews][Panel " "]"; } >"$destino/painel.plasmashellrc"
 
-echo "Painéis exportados (${ids//$'\n'/ }) para $destino/painel-kde.appletsrc e $destino/painel-kde.plasmashellrc."
+echo "Painéis exportados (${ids//$'\n'/ }) para $destino/painel.appletsrc e $destino/painel.plasmashellrc."

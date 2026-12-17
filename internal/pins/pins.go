@@ -20,11 +20,11 @@ const (
 
 	// Applets da Cinnamon Spices (lock keys e KDE Connect), só as pastas deles.
 	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
-	spicesAppletsCommit = "099ad17cffe2891d2c9b81e92055e17311f880a1"
+	spicesAppletsCommit = "f27d33bbc094ef1e67a79c25f7ad189532b770da"
 
 	// PKGBUILDs do AUR (CachyOS), compilados pelo makepkg (veja repo.InstalarAUR).
 	aurGoogleChromeRepo          = "https://aur.archlinux.org/google-chrome.git"
-	aurGoogleChromeCommit        = "43e5959787a0282ed0cf9eaba5f4338aca029902"
+	aurGoogleChromeCommit        = "3d70e37835387ee6872ed687f2992b85e2d8ea6b"
 	aurVisualStudioCodeBinRepo   = "https://aur.archlinux.org/visual-studio-code-bin.git"
 	aurVisualStudioCodeBinCommit = "8f755ff99b550d48d96b923fa0ab1b67cf5c5796"
 	aurMsodbcsqlRepo             = "https://aur.archlinux.org/msodbcsql.git"

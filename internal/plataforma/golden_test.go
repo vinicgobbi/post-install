@@ -29,6 +29,7 @@ import (
 
 	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
+	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
@@ -142,8 +143,9 @@ var ubuntus = map[string]sysinfo.Info{
 
 var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
 
-// fixturesGNOME são os arquivos de testdata/gnome copiados para GNOME/.
-var fixturesGNOME = []string{"extensoes.txt", "extensoes.dconf", "atalhos.dconf", "atalhos-cinnamon.dconf", "favoritos.txt", "pastas.txt", "painel-kde.appletsrc", "painel-kde.plasmashellrc"}
+// fixturesConfig são os arquivos de testdata/config copiados para Config/
+// (os mesmos caminhos).
+var fixturesConfig = []string{core.ArqExtensoes, core.ArqExtensoesDconf, core.ArqAtalhosGNOME, core.ArqAtalhosCinnamon, core.ArqFavoritos, core.ArqPastas, core.ArqPainelKDE, core.ArqPainelKDEViews}
 
 func arq(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s), Mode: 0o644} }
 
@@ -215,12 +217,12 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 		}
 		h.arquivos["usr/share/applications/"+terminal] = arq("[Desktop Entry]\nType=Application\nCategories=GNOME;GTK;System;TerminalEmulator;\n")
 	}
-	for _, nome := range fixturesGNOME {
-		b, err := os.ReadFile(filepath.Join("testdata/gnome", nome))
+	for _, nome := range fixturesConfig {
+		b, err := os.ReadFile(filepath.Join("testdata/config", nome))
 		if err != nil {
 			t.Fatal(err)
 		}
-		h.arquivos[strings.TrimPrefix(dirPacote, "/")+"/GNOME/"+nome] = arq(string(b))
+		h.arquivos[strings.TrimPrefix(dirPacote, "/")+"/Config/"+nome] = arq(string(b))
 	}
 	return cenario{nome: "ubuntu-" + versao + "-limpo", sys: sys, host: h, wallpaper: dirPacote + "/Wallpapers/paisagem.jpg"}
 }
@@ -324,12 +326,12 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 		},
 		semResposta: map[string]bool{},
 	}
-	for _, nome := range fixturesGNOME {
-		b, err := os.ReadFile(filepath.Join("testdata/gnome", nome))
+	for _, nome := range fixturesConfig {
+		b, err := os.ReadFile(filepath.Join("testdata/config", nome))
 		if err != nil {
 			t.Fatal(err)
 		}
-		h.arquivos[strings.TrimPrefix(dirPacote, "/")+"/GNOME/"+nome] = arq(string(b))
+		h.arquivos[strings.TrimPrefix(dirPacote, "/")+"/Config/"+nome] = arq(string(b))
 	}
 	return cenario{nome: "fedora-" + versao + "-limpo", sys: sys, host: h, wallpaper: dirPacote + "/Wallpapers/paisagem.jpg"}
 }
@@ -638,7 +640,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 		PrepararGrupo:   distro.PrepararGrupo,
 		OVPNDir:         dirPacote + "/OVPN",
 		ClaudeDir:       dirPacote + "/Claude",
-		GNOMEDir:        dirPacote + "/GNOME",
+		ConfigDir:       dirPacote + "/Config",
 		Wallpaper:       c.wallpaper,
 		ForcarExtensoes: c.forcar,
 		Selecionados:    distro.Modulos(sys.Desktop),

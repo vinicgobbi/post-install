@@ -30,6 +30,20 @@ jobs:
         env:
           PINS_RESUMO: ${{ runner.temp }}/pins-resumo.md
         run: bash scripts/atualizar-pins.sh
+      # Os golden mostram os commits fixados (ex.: o dos applets do Cinnamon):
+      # sem regravá-los, o PR falharia nos testes. A diferença aparece no PR,
+      # junto com a dos pins.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Regravar os golden
+        run: |
+          if git diff --quiet; then
+            echo "Nenhum pin mudou."
+            exit 0
+          fi
+          go test ./internal/plataforma -run TestGolden -update
+          go test ./internal/plataforma
       - name: Montar descrição do PR
         id: corpo
         run: |

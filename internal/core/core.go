@@ -50,8 +50,11 @@ type Ctx struct {
 	ClaudeDir string
 	// Wallpaper é o caminho da imagem escolhida (vazio = não alterar).
 	Wallpaper string
-	// GNOMEDir guarda extensoes.txt, extensoes.dconf e atalhos.dconf.
-	GNOMEDir string
+	// ConfigDir é a pasta dos arquivos de configuração dos desktops (veja
+	// config.go); ConfigLegada diz que ela é a GNOME/ das versões até a
+	// 4.0.0, com os nomes antigos.
+	ConfigDir    string
+	ConfigLegada bool
 	// ForcarExtensoes são as extensões sem versão compatível que o usuário
 	// pediu para instalar mesmo assim.
 	ForcarExtensoes []string

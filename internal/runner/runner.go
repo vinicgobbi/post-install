@@ -43,6 +43,10 @@ type Runner struct {
 	// Box é a distrobox onde os comandos e as escritas de arquivo acontecem
 	// (vazio = o próprio host). Veja box.go.
 	Box string
+	// Travas reconhece o gerenciador de pacotes ocupado por outro programa:
+	// o comando espera a liberação, avisando no terminal (nil = não espera).
+	// Veja trava.go.
+	Travas Travas
 }
 
 // baseEnv é aplicado a todo comando: execução sem prompts do apt.
@@ -87,17 +91,39 @@ func (r *Runner) Run(name string, args ...string) error {
 }
 
 // RunEnv é Run com variáveis de ambiente extras (ex.: ACCEPT_EULA=Y).
+//
+// Com o gerenciador de pacotes ocupado por outro programa (veja Travas), o
+// comando espera a liberação antes de rodar; se ele falhar e a trava tiver
+// sido tomada nesse meio-tempo, espera de novo e roda outra vez.
 func (r *Runner) RunEnv(env []string, name string, args ...string) error {
 	desc := describe(name, args)
 	if len(env) > 0 {
 		desc = strings.Join(env, " ") + " " + desc
 	}
+	nome, argumentos := name, args
 	if r.Box != "" {
 		desc = r.descBox(desc)
 		name, args = r.comandoBox(env, true, name, args...)
 		env = nil
 	}
-	return r.executar(env, desc, name, args...)
+	var e esperaTrava
+	for {
+		if _, err := r.esperarTrava(&e, nome, argumentos); err != nil {
+			return err
+		}
+		err := r.executar(env, desc, name, args...)
+		if err == nil || r.Ctx.Err() != nil {
+			return err
+		}
+		esperou, errTrava := r.esperarTrava(&e, nome, argumentos)
+		if errTrava != nil {
+			return errTrava
+		}
+		if !esperou {
+			return err
+		}
+		r.Log.Infof("Executando de novo: %s", desc)
+	}
 }
 
 // executar roda o comando já montado; desc é a linha mostrada no log.
@@ -111,14 +137,49 @@ func (r *Runner) executar(env []string, desc, name string, args ...string) error
 	fmt.Fprintf(w, "$ %s\n", desc)
 
 	cmd := r.command(env, name, args...)
-	cmd.Stdout, cmd.Stderr = w, w
+	// O mesmo writer nas duas saídas: o exec usa um só pipe, e a ordem das
+	// linhas se mantém.
+	fim := &fimSaida{limite: limiteFimSaida}
+	saida := io.MultiWriter(w, fim)
+	cmd.Stdout, cmd.Stderr = saida, saida
 	if err := cmd.Run(); err != nil {
 		if r.Ctx.Err() != nil {
 			return r.Ctx.Err()
 		}
-		return fmt.Errorf("%s: %w", desc, err)
+		return &ErroComando{Desc: desc, Err: err, Saida: string(fim.buf)}
 	}
 	return nil
+}
+
+// ErroComando é o erro de um comando que saiu com código diferente de zero.
+// A mensagem é "desc: causa"; Saida guarda o fim da saída do comando (stdout
+// e stderr juntos), para quem precisa reconhecer o motivo da falha (ex.: o
+// apt-get update com um espelho no meio da sincronização).
+type ErroComando struct {
+	Desc  string
+	Err   error
+	Saida string
+}
+
+func (e *ErroComando) Error() string { return e.Desc + ": " + e.Err.Error() }
+func (e *ErroComando) Unwrap() error { return e.Err }
+
+// limiteFimSaida é quanto do fim da saída o ErroComando guarda: o bastante
+// para as mensagens de erro, que vêm no fim, sem guardar um log inteiro.
+const limiteFimSaida = 8 << 10
+
+// fimSaida guarda os últimos limite bytes escritos nele.
+type fimSaida struct {
+	buf    []byte
+	limite int
+}
+
+func (f *fimSaida) Write(p []byte) (int, error) {
+	f.buf = append(f.buf, p...)
+	if excesso := len(f.buf) - f.limite; excesso > 0 {
+		f.buf = f.buf[:copy(f.buf, f.buf[excesso:])]
+	}
+	return len(p), nil
 }
 
 // Try executa um comando que altera o sistema sem mostrar a saída na tela

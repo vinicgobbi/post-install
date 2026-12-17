@@ -22,11 +22,11 @@ func TestIdPasta(t *testing.T) {
 	}
 }
 
-// A lista real (GNOME/extensoes.txt) resolvida numa máquina falsa com as
+// A lista real (Config/gnome/extensoes.txt) resolvida numa máquina falsa com as
 // extensões que o Ubuntu traz, e numa sem nenhuma (o Fedora): o resultado
 // não pode depender de onde o teste roda.
 func TestLerListaExtensoes(t *testing.T) {
-	real, err := os.ReadFile("../../../GNOME/extensoes.txt")
+	real, err := os.ReadFile("../../../Config/gnome/extensoes.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestLerListaExtensoes(t *testing.T) {
 }
 
 func TestOrganizarPastas(t *testing.T) {
-	pastas, err := menu.LerPastas(maquinaReal, "../../../GNOME/pastas.txt")
+	pastas, err := menu.LerPastas(maquinaReal, "../../../Config/comum/pastas.txt")
 	if err != nil {
 		t.Fatal(err)
 	}

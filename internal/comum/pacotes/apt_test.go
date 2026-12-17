@@ -5,16 +5,19 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
-// hostLocks é uma máquina falsa em que o lslocks devolve saida.
+// hostLocks é uma máquina falsa sem comandos.
 type hostLocks struct{ saida string }
 
 func (h hostLocks) Consultar(name string, args []string) ([]byte, []byte, error) {
@@ -56,43 +59,81 @@ func TestAptGet(t *testing.T) {
 	}
 }
 
-// O update é repetido só enquanto o lock das listas estiver ocupado.
+// O update é repetido só enquanto um espelho estiver sincronizando.
 func TestAtualizarListas(t *testing.T) {
-	falha := errors.New("apt-get update: exit status 100")
+	comum := &runner.ErroComando{Desc: "apt-get update", Err: errors.New("exit status 100"),
+		Saida: "E: The repository 'http://exemplo.com x Release' does not have a Release file.\n"}
+	espelho := &runner.ErroComando{Desc: "apt-get update", Err: errors.New("exit status 100"),
+		Saida: "E: Failed to fetch http://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/Packages.gz  File has unexpected size (1221532 != 1221553). Mirror sync in progress? [IP: 91.189.91.81 80]\n"}
+	hash := &runner.ErroComando{Desc: "apt-get update", Err: errors.New("exit status 100"),
+		Saida: "E: Failed to fetch http://br.archive.ubuntu.com/ubuntu/dists/noble/InRelease  Hash Sum mismatch\n"}
 	casos := []struct {
 		nome       string
+		falha      error
 		falhas     int  // quantas vezes o update falha antes de passar
-		travadas   bool // se o lock das listas está ocupado
 		tentativas int
+		espera     time.Duration
 		erro       bool
 	}{
-		{"passa de primeira", 0, false, 1, false},
-		{"falha sem lock: não repete", 5, false, 1, true},
-		{"lock liberado na terceira", 2, true, 3, false},
-		{"lock que não sai: desiste", tentativasListas + 5, true, tentativasListas, true},
+		{"passa de primeira", comum, 0, 1, 0, false},
+		{"falha comum: não repete", comum, 5, 1, 0, true},
+		{"espelho sincronizado na terceira", espelho, 2, 3, esperaEspelho, false},
+		{"hash que não bate na segunda", hash, 1, 2, esperaEspelho, false},
+		{"espelho que não termina: desiste", espelho, tentativasEspelho + 5, tentativasEspelho, esperaEspelho, true},
+		{"erro sem a saída: não repete", errors.New("exit status 100"), 5, 1, 0, true},
 	}
 	for _, cc := range casos {
 		t.Run(cc.nome, func(t *testing.T) {
 			c, _ := ctxTeste(t, context.Background(), hostLocks{})
-			n, esperas := 0, 0
+			n := 0
+			var esperas []time.Duration
 			err := atualizarListas(c,
 				func() error {
 					n++
 					if n <= cc.falhas {
-						return falha
+						return cc.falha
 					}
 					return nil
 				},
-				func() bool { return cc.travadas },
-				func() error { esperas++; return nil },
+				func(d time.Duration) error { esperas = append(esperas, d); return nil },
 			)
 			if n != cc.tentativas || (err != nil) != cc.erro {
 				t.Errorf("tentativas = %d, erro = %v; esperado %d, erro %v", n, err, cc.tentativas, cc.erro)
 			}
-			if esperas != n-1 { // uma espera entre cada tentativa
-				t.Errorf("esperas = %d com %d tentativas", esperas, n)
+			if len(esperas) != n-1 { // uma espera entre cada tentativa
+				t.Errorf("esperas = %d com %d tentativas", len(esperas), n)
+			}
+			for _, d := range esperas {
+				if d != cc.espera {
+					t.Errorf("espera de %v, esperado %v", d, cc.espera)
+				}
 			}
 		})
+	}
+}
+
+// O erro do apt-get mostra o comando sem as opções fixas e guarda o fim da
+// saída, que o AtualizarListas usa para reconhecer o espelho sincronizando.
+func TestAptGetErroCurto(t *testing.T) {
+	dir := t.TempDir()
+	falso := "#!/bin/sh\necho 'Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease'\necho 'E: Failed to fetch x  File has unexpected size (1 != 2). Mirror sync in progress?' >&2\nexit 100\n"
+	if err := os.WriteFile(filepath.Join(dir, "apt-get"), []byte(falso), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+	c, _ := ctxTeste(t, context.Background(), hostLocks{})
+	c.DryRun = false
+
+	err := AptGetEnv(c, []string{"LC_ALL=C"}, "update")
+	if err == nil || err.Error() != "apt-get update: exit status 100" {
+		t.Fatalf("erro = %v, esperado \"apt-get update: exit status 100\"", err)
+	}
+	var ec *runner.ErroComando
+	if !errors.As(err, &ec) || !strings.Contains(ec.Saida, "Hit:1") || !strings.Contains(ec.Saida, "Mirror sync in progress?") {
+		t.Errorf("a saída não chegou ao erro: %#v", err)
+	}
+	if !espelhoSincronizando(err) {
+		t.Error("espelhoSincronizando = false com a mensagem do apt")
 	}
 }
 
@@ -102,26 +143,14 @@ func TestAtualizarListasCancelado(t *testing.T) {
 	c, _ := ctxTeste(t, ctx, hostLocks{})
 	n := 0
 	err := atualizarListas(c,
-		func() error { n++; return errors.New("falhou") },
-		func() bool { return true },
-		func() error { cancel(); return esperar(c, esperaListas) },
+		func() error {
+			n++
+			return &runner.ErroComando{Desc: "apt-get update", Err: errors.New("exit status 100"), Saida: "Mirror sync in progress?"}
+		},
+		func(d time.Duration) error { cancel(); return esperar(c, d) },
 	)
 	if !errors.Is(err, context.Canceled) || n != 1 {
 		t.Errorf("err = %v depois de %d tentativas; esperado o cancelamento depois de 1", err, n)
 	}
 }
 
-// O lslocks lista um caminho por linha; só o lock das listas conta.
-func TestListasTravadas(t *testing.T) {
-	for saida, want := range map[string]bool{
-		"":                                  false,
-		"/var/lib/dpkg/lock-frontend\n":     false,
-		"/run/x\n/var/lib/apt/lists/lock\n": true,
-		"/var/lib/apt/lists/lock.bak\n":     false,
-	} {
-		c, _ := ctxTeste(t, context.Background(), hostLocks{saida})
-		if got := listasTravadas(c); got != want {
-			t.Errorf("listasTravadas com %q = %v, esperado %v", saida, got, want)
-		}
-	}
-}

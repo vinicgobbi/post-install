@@ -218,7 +218,7 @@ Cinnamon, com os mesmos IDs:
 |----|---------|
 | `flatpaks` | só o Flathub e a lista de apps (o Mint já traz o Flatpak, e a loja dele mostra os Flatpaks); sem o GNOME Software com o plugin snap, que puxaria o snapd que o Mint bloqueia; sem o Gradia, já que a captura de tela no Cinnamon é do Flameshot |
 | `papel_parede` | `org.cinnamon.desktop.background` |
-| `atalhos` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
+| `atalhos` | **Atalhos do Cinnamon**: `Config/cinnamon/atalhos.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
 | `nautilus` | **Nemo**: ações do Nemo (`~/.local/share/nemo/actions`) "Abrir com o VSCode" (na seleção ou no fundo da pasta) e "Copiar caminho", e a pasta Projetos |
 | `menu_apps` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
 | `extensoes` | **Applets do Cinnamon**, no lugar das extensões de lock keys e do GSConnect: o `kdeconnect` (apt) e os applets da [Cinnamon Spices](https://cinnamon-spices.linuxmint.com/) `betterlock` (Caps Lock e Num Lock no painel; só funciona na sessão X11) e `kdecapplet@joejoetv` (dispositivos do KDE Connect), baixados do repositório oficial no commit fixado em `pins.go` e colocados no painel à esquerda do applet de teclado (sem duplicar). Também adiciona ao Nemo a ação "Enviar pelo KDE Connect" (com o `zenity` ou o `xenity`) e, se o ufw estiver ativo, libera as portas 1714 a 1764 (TCP e UDP) do KDE Connect |
@@ -285,7 +285,7 @@ uma variante do KDE, com os mesmos IDs (e o tema da distribuição não muda):
 | `papel_parede` | `plasma-apply-wallpaperimage` (precisa da sessão do Plasma aberta), e a mesma imagem na tela de bloqueio e na tela de login (Plasma Login ou SDDM; veja [Papel de parede](#papel-de-parede)) |
 | `atalhos` | **Atalhos do KDE**: o Print continua com o Spectacle; Meta+Shift+S captura uma região (junto do padrão Meta+Shift+Print) e Meta+Shift+R grava uma região, no `kglobalshortcutsrc`, e o volume muda de 2 em 2% (`VolumeStep` no `plasmaparc`, como o `volume-step` do GNOME); Meta+. abre o seletor de emojis (`plasma-emojier`) e as bordas da tela ficam desativadas (o canto superior esquerdo deixa de abrir a Visão geral: `BorderActivate=9` no `kwinrc`); valem a partir do próximo login |
 | `nautilus` | **Dolphin**: service menus (`~/.local/share/kio/servicemenus`) "Abrir com o VSCode" e "Copiar caminho", e a pasta Projetos (diretório XDG) |
-| `menu_apps` | **Painéis do Plasma**: troca os painéis da máquina pelos de `GNOME/painel-kde.appletsrc` e `GNOME/painel-kde.plasmashellrc`, exatamente como na máquina de referência (veja abaixo) |
+| `menu_apps` | **Painéis do Plasma**: troca os painéis da máquina pelos de `Config/kde/painel.appletsrc` e `Config/kde/painel.plasmashellrc`, exatamente como na máquina de referência (veja abaixo) |
 | `extensoes` | **indisponível**: as extensões do GNOME não rodam no Plasma |
 
 No Kubuntu, o que muda fora do desktop: o `flatpaks` instala o backend de
@@ -354,8 +354,8 @@ desmarcado sozinho.
 | | `virt_manager` | QEMU/KVM, libvirt e virt-manager |
 | Desktop e aparência | `temas_yaru` | temas e ícones Yaru, sincronizados com os apps Flatpak |
 | | `papel_parede` | aplica o papel de parede escolhido |
-| | `extensoes` | extensões de `GNOME/extensoes.txt` e as preferências delas |
-| | `atalhos` | atalhos de `GNOME/atalhos.dconf` |
+| | `extensoes` | extensões de `Config/gnome/extensoes.txt` e as preferências delas |
+| | `atalhos` | atalhos de `Config/gnome/atalhos.dconf` |
 | | `nautilus` | "Abrir com o VSCode", "Copiar caminho" e a pasta Projetos |
 | | `menu_apps` | favoritos e pastas do menu de apps |
 | Finalização | `limpeza` | `apt-get autoremove` + `apt-get clean` |
@@ -370,12 +370,20 @@ Os IDs `atalhos`, `menu_apps` e `extensoes` se chamavam `atalhos_gnome`,
 havia o GNOME. Os nomes antigos continuam valendo em `--modules` e
 `--skip`, com um aviso.
 
-No Ubuntu e derivados, todo `apt-get` espera até 10 minutos pelo lock do
-dpkg, em vez de falhar logo depois da instalação do sistema, quando a
-atualização automática costuma estar rodando. O `apt-get update` faz o
-mesmo com o lock das listas: tenta de novo enquanto outro programa o
-segura. Numa atualização, o arquivo de configuração que você alterou é
-mantido sem pergunta (`--force-confold`).
+Se outro programa estiver usando o gerenciador de pacotes (a atualização
+automática, logo depois da instalação do sistema, a loja de aplicativos ou
+outro terminal), o post-install avisa quem é e espera a liberação antes de
+rodar a etapa, em qualquer distribuição: o apt e o dpkg, o dnf e o rpm, o
+pacman e o rpm-ostree. A espera vai até 30 minutos, e o Ctrl+C cancela. Se
+a etapa falhar porque a trava foi tomada no meio do caminho, ela roda de
+novo depois da liberação. No pacman, um `db.lck` sem nenhum programa
+rodando sobrou de uma execução interrompida: aí não adianta esperar, e o
+aviso diz como apagá-lo.
+
+No Ubuntu e derivados, o `apt-get update` também tenta de novo, até 6
+vezes, com 1 minuto entre elas, quando um espelho está no meio da
+sincronização ("Mirror sync in progress?"). Numa atualização, o arquivo de
+configuração que você alterou é mantido sem pergunta (`--force-confold`).
 
 ### Perfis
 
@@ -427,7 +435,11 @@ post-install-linux-amd64.tar.gz
     ├── OVPN/README.md    # coloque aqui os .ovpn a importar
     ├── Claude/README.md  # coloque aqui o CLAUDE.md (e o resto do ~/.claude)
     ├── Wallpapers/       # papéis de parede oferecidos na TUI
-    ├── GNOME/            # extensões, atalhos, favoritos e pastas do GNOME e o painel do KDE
+    ├── Config/           # configuração dos desktops (veja abaixo)
+    │   ├── comum/        #   favoritos.txt e pastas.txt (menu de apps do GNOME e do Cinnamon)
+    │   ├── gnome/        #   atalhos.dconf, extensoes.txt e extensoes.dconf
+    │   ├── cinnamon/     #   atalhos.dconf
+    │   └── kde/          #   painel.appletsrc e painel.plasmashellrc (modelo do painel)
     ├── logs/             # logs de cada execução
     └── README.md
 ```
@@ -438,6 +450,13 @@ cp ~/meus-perfis/*.ovpn post-install/OVPN/   # opcional
 cp ~/.claude/CLAUDE.md post-install/Claude/   # opcional
 sudo ./post-install/post-install
 ```
+
+Até a 4.0.0, esses arquivos ficavam todos na pasta `GNOME/`. Quem atualiza
+a partir de uma dessas versões recebe o binário novo, mas não a `Config/`:
+as versões antigas só atualizam a `GNOME/` e a `Wallpapers/`. Até a
+próxima atualização, feita pelo binário novo, o post-install lê os arquivos
+da `GNOME/`, com um aviso; quando a `Config/` chega, ele apaga da `GNOME/`
+os arquivos que o pacote punha lá (um arquivo seu fica, com a pasta).
 
 Por padrão o binário procura `OVPN/`, `Claude/` e `Wallpapers/` e grava em `logs/`
 **ao lado dele mesmo**, então funciona a partir de qualquer diretório. A release também
@@ -472,7 +491,7 @@ Releases anteriores a essa mudança não têm atestado.
    (com resolução e tamanho), ou "Não alterar", que desmarca o módulo
    `papel_parede`. A tela é pulada se a pasta estiver vazia ou se vier
    `--wallpaper`.
-4. Se alguma extensão do GNOME de `GNOME/extensoes.txt` não tiver versão
+4. Se alguma extensão do GNOME de `Config/gnome/extensoes.txt` não tiver versão
    compatível com o GNOME Shell da máquina, lista essas extensões
    (desmarcadas) para instalar mesmo assim, se quiser — veja
    [Extensões do GNOME](#extensões-do-gnome).
@@ -513,7 +532,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--list` | lista os módulos e sai |
 | `--force-extensions a,b` | extensões do GNOME sem versão compatível a instalar mesmo assim (ou `none`); sem ela, pergunta |
 | `--wallpaper NOME` | papel de parede a aplicar (nome do arquivo, ou `none` para não alterar); sem ela, a TUI pergunta |
-| `--ovpn-dir` / `--claude-dir` / `--wallpapers-dir` / `--gnome-dir` / `--log-dir` | pastas de `.ovpn`, configuração do Claude Code, papéis de parede, configurações do GNOME e logs (padrão: `OVPN/`, `Claude/`, `Wallpapers/`, `GNOME/` e `logs/` ao lado do binário) |
+| `--ovpn-dir` / `--claude-dir` / `--wallpapers-dir` / `--config-dir` / `--log-dir` | pastas de `.ovpn`, configuração do Claude Code, papéis de parede, configuração dos desktops e logs (padrão: `OVPN/`, `Claude/`, `Wallpapers/`, `Config/` e `logs/` ao lado do binário). `--gnome-dir` é o nome antigo de `--config-dir` e continua valendo; uma pasta no formato antigo, com os arquivos soltos, também |
 | `--no-update-check` | não verifica se há versão nova do post-install |
 | `--allow-untested-version` | segue, sem perguntar, numa versão da distribuição mais nova que as testadas (por sua conta e risco) |
 | `--version` | mostra a versão |
@@ -552,8 +571,9 @@ embutida no binário, cobrindo a tag e o SHA-256) e substitui o binário. O
 SHA-256 sozinho vem da mesma origem que o pacote; a assinatura é o que
 impede quem conseguir trocar os arquivos da release de fazer a atualização
 aceitar outro pacote. Quando
-ele roda de dentro do pacote da release (com `GNOME/` ao lado), atualiza
-também `GNOME/`, `Wallpapers/`, `README.md`, `OVPN/README.md` e
+ele roda de dentro do pacote da release (com `Config/` ao lado, ou a
+`GNOME/` das versões até a 4.0.0), atualiza também `Config/`,
+`Wallpapers/`, `README.md`, `OVPN/README.md` e
 `Claude/README.md` — os seus `.ovpn`, a sua configuração do Claude e os
 `logs/` nunca são tocados. Os arquivos ficam com o dono do
 binário atual. A execução em andamento continua sendo a versão antiga: ao
@@ -642,7 +662,7 @@ internal/
     projetos/               #   pasta de projetos (Nautilus, Nemo e Dolphin)
   desktop/                  # o que é de um desktop só, sem saber a distribuição
     gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
-    kde/                    #   painéis do Plasma (modelo de GNOME/painel-kde.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
+    kde/                    #   painéis do Plasma (modelo de Config/kde/painel.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
     cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
   distro/                   # cada distribuição: como reconhecê-la, a lista de módulos (modulos.go) e o código deles
     silverblue/             #   camadas do rpm-ostree, distrobox de desenvolvimento e o que roda no host
@@ -870,8 +890,8 @@ git diff internal/plataforma/testdata/golden/
 
 Os commits e versões fixados pelo `pins.yml` aparecem normalizados (ex.:
 `<dotfilesCommit>`), então os PRs de atualização dos pins não mexem nos
-golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
-`internal/plataforma/testdata/gnome/`.
+golden. Os arquivos de `Config/` usados nos testes são fixtures próprias, em
+`internal/plataforma/testdata/config/`, com as mesmas subpastas.
 
 ## Detecção de sistema (`internal/sysinfo`)
 
@@ -965,9 +985,10 @@ alterações sem erro.
 
 ## Extensões do GNOME
 
-A pasta `GNOME/` define as extensões (editável sem recompilar):
+A pasta `Config/` define as extensões e os atalhos (editável sem
+recompilar):
 
-- `extensoes.txt` — uma extensão (UUID) por linha; `#` comenta, o prefixo
+- `gnome/extensoes.txt` — uma extensão (UUID) por linha; `#` comenta, o prefixo
   `-` mantém a extensão desativada (ex.: `-ding@rastersoft.com`) e uma URL
   git depois do UUID instala a extensão do repositório em vez do
   extensions.gnome.org (ex.: a Now Pill). Depois da URL, opcionalmente, vem o
@@ -981,10 +1002,10 @@ A pasta `GNOME/` define as extensões (editável sem recompilar):
     o Dash to Dock, que usa as mesmas preferências de `extensoes.dconf`);
   - `uuid sistema` — só é ativada se vier com o sistema, nunca é baixada
     (ex.: as do snapd, que só existem no Ubuntu);
-- `extensoes.dconf` — as preferências delas, no formato do `dconf dump`;
-- `atalhos.dconf` — os atalhos de teclado, aplicados pelo módulo
+- `gnome/extensoes.dconf` — as preferências delas, no formato do `dconf dump`;
+- `gnome/atalhos.dconf` — os atalhos de teclado, aplicados pelo módulo
   `atalhos` (veja [Atalhos do GNOME](#atalhos-do-gnome));
-- `atalhos-cinnamon.dconf` — os atalhos no Linux Mint (Cinnamon), no formato
+- `cinnamon/atalhos.dconf` — os atalhos no Linux Mint (Cinnamon), no formato
   do Cinnamon (o `binding` é uma lista).
 
 O módulo `extensoes`, como o usuário alvo:
@@ -1015,13 +1036,13 @@ a pergunta é feita por extensão (`[s/N]`); sem terminal, use
 `--force-extensions uuid1,uuid2` (ou `none`).
 
 Para atualizar as preferências a partir de uma máquina já configurada:
-`dconf dump /org/gnome/shell/extensions/ > GNOME/extensoes.dconf` — e tire
+`dconf dump /org/gnome/shell/extensions/ > Config/gnome/extensoes.dconf` — e tire
 o que for estado da máquina (dispositivos pareados, monitor, tamanho de
 janela).
 
 ## Atalhos do GNOME
 
-O módulo `atalhos` aplica `GNOME/atalhos.dconf` com
+O módulo `atalhos` aplica `Config/gnome/atalhos.dconf` com
 `dconf load /org/gnome/`:
 
 - `Print` e `Shift+Super+S` abrem a captura interativa do Gradia (Flatpak,
@@ -1042,11 +1063,11 @@ o que existir de fato na máquina — por isso funciona mesmo com módulos
 desmarcados ou apps instalados à mão:
 
 - **Favoritos** — fixa na barra de favoritos os apps de
-  `GNOME/favoritos.txt`, na ordem do arquivo. Cada linha aceita alternativas
+  `Config/comum/favoritos.txt`, na ordem do arquivo. Cada linha aceita alternativas
   separadas por `|` (ex.: `org.gnome.Ptyxis.desktop | org.gnome.Terminal.desktop`),
   e entra a primeira instalada; o que não existir é pulado.
 - **Pastas** — apaga as pastas atuais do menu de apps (inclusive as do Ubuntu,
-  como System/Utilities) e recria as de `GNOME/pastas.txt`: Games,
+  como System/Utilities) e recria as de `Config/comum/pastas.txt`: Games,
   Development, Office, Communication, Internet, Multimedia, System e
   Utilities. Os nomes seguem o idioma do sistema: cada pasta aponta um
   `.directory` padrão (`Game.directory`, `Office.directory`...), cuja tradução
@@ -1181,7 +1202,7 @@ Requer Go (versão em `go.mod`).
 go test ./...
 go build -o post-install ./cmd/post-install
 ./post-install --dry-run                       # testa a TUI sem root e sem alterar nada
-sudo ./post-install                            # usa OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ do repositório
+sudo ./post-install                            # usa OVPN/, Claude/, Wallpapers/, Config/ e logs/ do repositório
 ```
 
 O `go test` cobre o dry-run (os [golden](#testes-golden)). Para rodar os
@@ -1209,7 +1230,7 @@ Os commits seguem [Conventional Commits](https://www.conventionalcommits.org/)
    CHANGE` → major), atualizar o `CHANGELOG.md`, criar o commit `bump: ...` e a
    tag `vX.Y.Z` — sem commit `feat`/`fix`/breaking desde a última tag, para aqui;
 3. compila o binário estático (`CGO_ENABLED=0`) para `amd64`, com a
-   versão embutida, empacota o `.tar.gz` com o binário + `OVPN/` + `Claude/` + `Wallpapers/` + `GNOME/` + `logs/`,
+   versão embutida, empacota o `.tar.gz` com o binário + `OVPN/` + `Claude/` + `Wallpapers/` + `Config/` + `logs/`,
    gera o atestado de proveniência dos dois e sobe tudo como artefato;
 4. publica a release da tag com os binários soltos, os pacotes `.tar.gz` e os
    `.sha256`, e apaga os artefatos da action.
@@ -1263,7 +1284,7 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 - **A pasta do pacote.** O `sudo` roda como root o binário da pasta onde
   ele está, então quem pode escrever nessa pasta (o dono dela) pode trocar
   o binário. Instale o pacote numa pasta só sua, ou do root. A atualização
-  automática não segue links nas pastas do pacote (`GNOME/`, `Wallpapers/`):
+  automática não segue links nas pastas do pacote (`Config/`, `Wallpapers/`):
   com um link no caminho, ela recusa.
 
 ## Requisitos

@@ -22,7 +22,7 @@
 
 == atualizacao (Atualizar sistema)
 [INFO] Atualizando pacotes do sistema...
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -y --with-new-pkgs
 [OK] Sistema atualizado.
 
@@ -33,7 +33,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/github-cli.list (119 bytes)
   | deb [arch=amd64 signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] Instalando ferramentas de terminal (gh, gt, nmap, pipx, ffmpeg, bashtop, FUSE 2)...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y gh nmap pipx ffmpeg bashtop libfuse2t64
 [INFO] Instalando o Gitea CLI (gt)...
@@ -65,7 +65,7 @@
   | Package: *
   | Pin: origin packages.mozilla.org
   | Pin-Priority: 1000
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] Instalando Firefox e Thunderbird (.deb da Mozilla)...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y --allow-downgrades firefox thunderbird
 [OK] Firefox e Thunderbird instalados pelos .deb da Mozilla.
@@ -109,7 +109,7 @@
 == solaar (Solaar (Logitech))
 [INFO] Instalando Solaar pela PPA solaar-unifying/stable (sempre atualizada)...
 [INFO] [dry-run] add-apt-repository -y ppa:solaar-unifying/stable
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y solaar
 [OK] Solaar instalado via PPA solaar-unifying/stable.
 [INFO] [dry-run] usermod -aG plugdev ana
@@ -146,7 +146,7 @@
 [INFO] [dry-run] gpg --batch --yes --dearmor -o /etc/apt/keyrings/packages.microsoft.gpg /tmp/post-install-teste/microsoft.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/vscode.list (134 bytes)
   | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y code
 [OK] VSCode instalado.
 
@@ -158,7 +158,7 @@
 == mise (mise)
 [INFO] Instalando o mise pela PPA jdxcode/mise...
 [INFO] [dry-run] add-apt-repository -y ppa:jdxcode/mise
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y mise
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sh=$(basename "$rc" rc | tr -d .); grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Ruby, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"; done'
 [OK] mise instalado e ativado no shell de ana.
@@ -174,7 +174,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/microsoft-prod.asc /etc/apt/keyrings/microsoft-prod.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/microsoft-prod.list (139 bytes)
   | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/microsoft-prod.asc] https://packages.microsoft.com/ubuntu/26.04/prod resolute main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y php composer php-dev php-xml php-pear g++ make
 [INFO] [dry-run] ACCEPT_EULA=Y apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y msodbcsql18 mssql-tools18 unixodbc-dev
 [INFO] [dry-run] escrever /etc/profile.d/mssql-tools.sh (43 bytes)
@@ -202,7 +202,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/claude-code.asc /etc/apt/keyrings/claude-code.asc
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/claude-code.list (113 bytes)
   | deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y claude-code
 [OK] Claude Code instalado para ana.
 [AVISO] Nenhum arquivo em /opt/post-install/Claude — pulando a configuração do Claude Code.
@@ -219,7 +219,7 @@
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/tailscale-archive-keyring.gpg /usr/share/keyrings/tailscale-archive-keyring.gpg
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/tailscale.list (121 bytes)
   | deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu resolute main
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y tailscale
 [INFO] [dry-run] systemctl enable --now tailscaled
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
@@ -253,7 +253,7 @@
 [INFO] Instalando o KDE Connect e os applets do Cinnamon...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y kdeconnect
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; git clone --quiet --filter=blob:none --no-checkout --depth 1 'https://github.com/linuxmint/cinnamon-spices-applets.git' "$tmp"; git -C "$tmp" sparse-checkout set --no-cone '/betterlock/files/' '/kdecapplet@joejoetv/files/'; git -C "$tmp" fetch --quiet --depth 1 --filter=blob:none origin '099ad17cffe2891d2c9b81e92055e17311f880a1'; git -C "$tmp" -c advice.detachedHead=false checkout --quiet '099ad17cffe2891d2c9b81e92055e17311f880a1'; dest="$HOME/.local/share/cinnamon/applets"; mkdir -p "$dest"; rm -rf "$dest"/'betterlock'; cp -r "$tmp"/'betterlock/files/betterlock' "$dest"/; rm -rf "$dest"/'kdecapplet@joejoetv'; cp -r "$tmp"/'kdecapplet@joejoetv/files/kdecapplet@joejoetv' "$dest"/'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; git clone --quiet --filter=blob:none --no-checkout --depth 1 'https://github.com/linuxmint/cinnamon-spices-applets.git' "$tmp"; git -C "$tmp" sparse-checkout set --no-cone '/betterlock/files/' '/kdecapplet@joejoetv/files/'; git -C "$tmp" fetch --quiet --depth 1 --filter=blob:none origin 'f27d33bbc094ef1e67a79c25f7ad189532b770da'; git -C "$tmp" -c advice.detachedHead=false checkout --quiet 'f27d33bbc094ef1e67a79c25f7ad189532b770da'; dest="$HOME/.local/share/cinnamon/applets"; mkdir -p "$dest"; rm -rf "$dest"/'betterlock'; cp -r "$tmp"/'betterlock/files/betterlock' "$dest"/; rm -rf "$dest"/'kdecapplet@joejoetv'; cp -r "$tmp"/'kdecapplet@joejoetv/files/kdecapplet@joejoetv' "$dest"/'
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir="$HOME/.local/share/nemo/actions"; mkdir -p "$dir"; cat > "$dir/post-install-kdeconnect.sh" <<'ACAO'; dialogo=$(command -v xenity || command -v zenity) || exit 1; declare -A ids; while read -r id nome; do; [ -n "$id" ] && ids["$nome"]=$id; done < <(kdeconnect-cli --id-name-only --list-available 2>/dev/null); if [ ${#ids[@]} -eq 0 ]; then; "$dialogo" --error --text="Nenhum dispositivo disponível.\n\nConfira o KDE Connect no celular e tente de novo."; exit 1; fi; if [ ${#ids[@]} -eq 1 ]; then; escolhido="${!ids[*]}"; else; escolhido=$("$dialogo" --list --title="Enviar pelo KDE Connect" --text="Escolha o dispositivo:" --column="Dispositivo" "${!ids[@]}") || exit 0; fi; [ -n "$escolhido" ] || exit 0; for arquivo in "$@"; do; kdeconnect-cli --device "${ids[$escolhido]}" --share "$arquivo"; done; ACAO; chmod 0755 "$dir/post-install-kdeconnect.sh"; cat > "$dir/post-install-kdeconnect.nemo_action" <<ACAO; [Nemo Action]; Name=Enviar pelo KDE Connect; Comment=Envia os arquivos selecionados para um dispositivo pareado no KDE Connect; Exec=$dir/post-install-kdeconnect.sh %F; Icon-Name=kdeconnect; Selection=notnone; Extensions=nodirs;; Quote=double; Dependencies=kdeconnect-cli;; ACAO'
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gsettings set org.cinnamon enabled-applets '['\''panel1:left:0:menu@cinnamon.org:0'\'', '\''panel1:left:1:separator@cinnamon.org:1'\'', '\''panel1:left:2:grouped-window-list@cinnamon.org:2'\'', '\''panel1:right:0:systray@cinnamon.org:3'\'', '\''panel1:right:1:xapp-status@cinnamon.org:4'\'', '\''panel1:right:2:notifications@cinnamon.org:5'\'', '\''panel1:right:5:keyboard@cinnamon.org:6'\'', '\''panel1:right:6:network@cinnamon.org:7'\'', '\''panel1:right:7:sound@cinnamon.org:8'\'', '\''panel1:right:8:calendar@cinnamon.org:9'\'', '\''panel1:right:3:betterlock:10'\'', '\''panel1:right:4:kdecapplet@joejoetv:11'\'']''
 [INFO] Applets colocados no painel.
@@ -264,7 +264,7 @@
 
 == atalhos (Atalhos do Cinnamon)
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y flameshot
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf ] || dconf dump '/org/cinnamon/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf; dconf load /org/cinnamon/ < '/opt/post-install/GNOME/atalhos-cinnamon.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf ] || dconf dump '/org/cinnamon/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_cinnamon.dconf; dconf load /org/cinnamon/ < '/opt/post-install/Config/cinnamon/atalhos.dconf''
 [OK] Atalhos do Cinnamon aplicados.
 
 == nautilus (Nemo: VSCode, copiar caminho e Projetos)
