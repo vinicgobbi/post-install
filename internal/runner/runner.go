@@ -43,6 +43,10 @@ type Runner struct {
 	// Box é a distrobox onde os comandos e as escritas de arquivo acontecem
 	// (vazio = o próprio host). Veja box.go.
 	Box string
+	// Travas reconhece o gerenciador de pacotes ocupado por outro programa:
+	// o comando espera a liberação, avisando no terminal (nil = não espera).
+	// Veja trava.go.
+	Travas Travas
 }
 
 // baseEnv é aplicado a todo comando: execução sem prompts do apt.
@@ -87,17 +91,39 @@ func (r *Runner) Run(name string, args ...string) error {
 }
 
 // RunEnv é Run com variáveis de ambiente extras (ex.: ACCEPT_EULA=Y).
+//
+// Com o gerenciador de pacotes ocupado por outro programa (veja Travas), o
+// comando espera a liberação antes de rodar; se ele falhar e a trava tiver
+// sido tomada nesse meio-tempo, espera de novo e roda outra vez.
 func (r *Runner) RunEnv(env []string, name string, args ...string) error {
 	desc := describe(name, args)
 	if len(env) > 0 {
 		desc = strings.Join(env, " ") + " " + desc
 	}
+	nome, argumentos := name, args
 	if r.Box != "" {
 		desc = r.descBox(desc)
 		name, args = r.comandoBox(env, true, name, args...)
 		env = nil
 	}
-	return r.executar(env, desc, name, args...)
+	var e esperaTrava
+	for {
+		if _, err := r.esperarTrava(&e, nome, argumentos); err != nil {
+			return err
+		}
+		err := r.executar(env, desc, name, args...)
+		if err == nil || r.Ctx.Err() != nil {
+			return err
+		}
+		esperou, errTrava := r.esperarTrava(&e, nome, argumentos)
+		if errTrava != nil {
+			return errTrava
+		}
+		if !esperou {
+			return err
+		}
+		r.Log.Infof("Executando de novo: %s", desc)
+	}
 }
 
 // executar roda o comando já montado; desc é a linha mostrada no log.
