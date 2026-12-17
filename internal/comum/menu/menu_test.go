@@ -72,7 +72,7 @@ func TestLerDesktop(t *testing.T) {
 }
 
 func TestEscolherFavoritos(t *testing.T) {
-	favs, err := LerFavoritos(&runner.Runner{}, "../../../GNOME/favoritos.txt")
+	favs, err := LerFavoritos(&runner.Runner{}, "../../../Config/comum/favoritos.txt")
 	if err != nil {
 		t.Fatal(err)
 	}

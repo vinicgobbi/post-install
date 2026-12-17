@@ -18,14 +18,14 @@ import (
 // Favoritos separa o que no GNOME é uma coisa só: os favoritos do menu do
 // Cinnamon (org.cinnamon favorite-apps) ficam com os apps de programação, em
 // ordem alfabética, e a barra de tarefas do painel, com os apps de
-// GNOME/favoritos.txt. O menu do Cinnamon já separa os apps pelas
+// Config/comum/favoritos.txt. O menu do Cinnamon já separa os apps pelas
 // categorias e não tem pastas configuráveis. É o menu_apps do Cinnamon.
 func Favoritos() core.Module {
 	return core.Module{
 		ID:    "menu_apps",
 		Grupo: core.GrupoDesktop,
 		Title: "Favoritos do menu e da barra de tarefas",
-		Desc:  "Põe os apps de programação (pasta Development de GNOME/pastas.txt), em ordem alfabética, nos favoritos do menu do Cinnamon e fixa os de GNOME/favoritos.txt na barra de tarefas do painel",
+		Desc:  "Põe os apps de programação (pasta Development de Config/comum/pastas.txt), em ordem alfabética, nos favoritos do menu do Cinnamon e fixa os de Config/comum/favoritos.txt na barra de tarefas do painel",
 		Run:   aplicarFavoritos,
 	}
 }
@@ -35,13 +35,13 @@ func Favoritos() core.Module {
 // instância dele (uma por painel).
 const appletBarra = "grouped-window-list@cinnamon.org"
 
-// pastaProgramacao é a seção de GNOME/pastas.txt cujos apps vão para os
+// pastaProgramacao é a seção de Config/comum/pastas.txt cujos apps vão para os
 // favoritos do menu do Cinnamon.
 const pastaProgramacao = "Development"
 
 // aplicarFavoritos separa o que no GNOME é uma coisa só: os favoritos
 // do menu do Cinnamon ficam com os apps de programação, em ordem alfabética,
-// e a barra de tarefas do painel, com os apps de GNOME/favoritos.txt.
+// e a barra de tarefas do painel, com os apps de Config/comum/favoritos.txt.
 func aplicarFavoritos(c *core.Ctx) error {
 	home, err := usuario.Home(c)
 	if err != nil {
@@ -57,12 +57,12 @@ func aplicarFavoritos(c *core.Ctx) error {
 }
 
 // favoritosMenu põe nos favoritos do menu os apps que no GNOME
-// ficariam na pasta de programação (pelas mesmas regras de GNOME/pastas.txt),
+// ficariam na pasta de programação (pelas mesmas regras de Config/comum/pastas.txt),
 // em ordem alfabética do nome exibido.
 func favoritosMenu(c *core.Ctx, dirs []string, apps map[string][]string) error {
-	pastas, err := menu.LerPastas(c, filepath.Join(c.GNOMEDir, "pastas.txt"))
+	pastas, err := menu.LerPastas(c, c.Config(core.ArqPastas))
 	if errors.Is(err, os.ErrNotExist) {
-		c.Log.Warnf("GNOME/pastas.txt não encontrado: mantendo os favoritos atuais do menu.")
+		c.Log.Warnf("Config/comum/pastas.txt não encontrado: mantendo os favoritos atuais do menu.")
 		return nil
 	}
 	if err != nil {
@@ -70,7 +70,7 @@ func favoritosMenu(c *core.Ctx, dirs []string, apps map[string][]string) error {
 	}
 	i := slices.IndexFunc(pastas, func(p menu.Pasta) bool { return p.Nome == pastaProgramacao })
 	if i < 0 {
-		c.Log.Warnf("Pasta [%s] não encontrada em GNOME/pastas.txt: mantendo os favoritos atuais do menu.", pastaProgramacao)
+		c.Log.Warnf("Pasta [%s] não encontrada em Config/comum/pastas.txt: mantendo os favoritos atuais do menu.", pastaProgramacao)
 		return nil
 	}
 	escolhidos := menu.OrdenarPorNome(c, dirs, menu.Organizar(pastas, apps)[i].Membros)
@@ -90,11 +90,11 @@ func favoritosMenu(c *core.Ctx, dirs []string, apps map[string][]string) error {
 	return nil
 }
 
-// fixarBarra fixa na barra de tarefas os apps de GNOME/favoritos.txt.
+// fixarBarra fixa na barra de tarefas os apps de Config/comum/favoritos.txt.
 func fixarBarra(c *core.Ctx, home string, dirs []string, apps map[string][]string) error {
-	favs, err := menu.LerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt"))
+	favs, err := menu.LerFavoritos(c, c.Config(core.ArqFavoritos))
 	if errors.Is(err, os.ErrNotExist) {
-		c.Log.Warnf("GNOME/favoritos.txt não encontrado: mantendo os apps fixados na barra de tarefas.")
+		c.Log.Warnf("Config/comum/favoritos.txt não encontrado: mantendo os apps fixados na barra de tarefas.")
 		return nil
 	}
 	if err != nil {

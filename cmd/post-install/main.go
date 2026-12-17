@@ -64,9 +64,13 @@ type options struct {
 	logDir    string
 	wallDir   string
 	wall      string
-	gnomeDir  string
-	forceExt  string
-	noUpdate  bool
+	configDir string
+	// configLegada: a pasta é a GNOME/ das versões até a 4.0.0 (veja
+	// pastaConfig).
+	configLegada bool
+	configDada   bool // a pasta veio de --config-dir (ou --gnome-dir)
+	forceExt     string
+	noUpdate     bool
 	// allowUntested aceita rodar numa versão da distro mais nova que as
 	// testadas, sem perguntar.
 	allowUntested bool
@@ -88,7 +92,8 @@ func parseFlags() options {
 	flag.StringVar(&o.claudeDir, "claude-dir", "", "pasta com a configuração do Claude Code a copiar para ~/.claude (padrão: Claude/ ao lado do binário)")
 	flag.StringVar(&o.wallDir, "wallpapers-dir", "", "pasta com as imagens de papel de parede (padrão: Wallpapers/ ao lado do binário)")
 	flag.StringVar(&o.wall, "wallpaper", "", "papel de parede a aplicar: nome do arquivo em --wallpapers-dir, ou \"none\" para não alterar (padrão: perguntar)")
-	flag.StringVar(&o.gnomeDir, "gnome-dir", "", "pasta com extensoes.txt e extensoes.dconf (padrão: GNOME/ ao lado do binário)")
+	flag.StringVar(&o.configDir, "config-dir", "", "pasta com os arquivos de configuração dos desktops: atalhos, extensões, favoritos e pastas do menu, painel do KDE (padrão: Config/ ao lado do binário)")
+	flag.StringVar(&o.configDir, "gnome-dir", "", "nome antigo de --config-dir")
 	flag.StringVar(&o.forceExt, "force-extensions", "", "extensões do GNOME sem versão compatível a instalar mesmo assim (UUIDs separados por vírgula, ou \"none\"); sem ela, pergunta")
 	flag.BoolVar(&o.noUpdate, "no-update-check", false, "não verificar se há uma versão mais nova do post-install")
 	flag.BoolVar(&o.allowUntested, "allow-untested-version", false, "aceitar, sem perguntar, rodar numa versão da distribuição mais nova que as testadas (por sua conta e risco)")
@@ -99,7 +104,7 @@ func parseFlags() options {
 	}
 	flag.Parse()
 
-	// Por padrão, OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ ficam ao lado do binário (estrutura do
+	// Por padrão, OVPN/, Claude/, Wallpapers/, Config/ e logs/ ficam ao lado do binário (estrutura do
 	// pacote .tar.gz da release), para funcionar de qualquer diretório.
 	base := exeDir()
 	if o.ovpnDir == "" {
@@ -114,17 +119,39 @@ func parseFlags() options {
 	if o.wallDir == "" {
 		o.wallDir = filepath.Join(base, "Wallpapers")
 	}
-	if o.gnomeDir == "" {
-		o.gnomeDir = filepath.Join(base, "GNOME")
-	}
+	o.configDada = o.configDir != ""
+	o.configDir, o.configLegada = pastaConfig(base, o.configDir, isDir)
 	// Absolutos: os scripts como usuário rodam via "su -", que muda o
 	// diretório atual para a home dele.
-	for _, d := range []*string{&o.ovpnDir, &o.claudeDir, &o.wallDir, &o.gnomeDir, &o.logDir} {
+	for _, d := range []*string{&o.ovpnDir, &o.claudeDir, &o.wallDir, &o.configDir, &o.logDir} {
 		if abs, err := filepath.Abs(*d); err == nil {
 			*d = abs
 		}
 	}
 	return o
+}
+
+// pastaConfig escolhe a pasta dos arquivos de configuração dos desktops: a
+// dada (--config-dir) ou, por padrão, a Config/ ao lado do binário. Sem a
+// Config/ e com a GNOME/ das versões até a 4.0.0, usa a GNOME/ (legada, com
+// os nomes antigos): quem atualiza a partir delas recebe o binário novo, mas
+// não a pasta nova, que só chega na próxima atualização. Uma pasta dada com
+// os arquivos soltos, sem as subpastas, também é a do formato antigo.
+func pastaConfig(base, dada string, ehPasta func(string) bool) (string, bool) {
+	if dada != "" {
+		novo := false
+		for _, sub := range []string{"comum", "gnome", "cinnamon", "kde"} {
+			novo = novo || ehPasta(filepath.Join(dada, sub))
+		}
+		return dada, !novo && ehPasta(dada)
+	}
+	if config := filepath.Join(base, "Config"); ehPasta(config) {
+		return config, false
+	}
+	if antiga := filepath.Join(base, "GNOME"); ehPasta(antiga) {
+		return antiga, true
+	}
+	return filepath.Join(base, "Config"), false
 }
 
 // resolveWallpaper converte o valor de --wallpaper no caminho da imagem.
@@ -340,6 +367,12 @@ func run() int {
 		previos = append(previos, "Pouco espaço em disco: "+err.Error())
 	}
 	sys.Warnings = append(sys.Warnings, previos...)
+	switch {
+	case o.configLegada && o.configDada:
+		sys.Warnings = append(sys.Warnings, "A pasta "+o.configDir+" está no formato antigo, com os arquivos soltos: os nomes antigos continuam valendo, mas o formato novo os separa em comum/, gnome/, cinnamon/ e kde/ (veja o README).")
+	case o.configLegada:
+		sys.Warnings = append(sys.Warnings, "Usando os arquivos de configuração da pasta GNOME/ antiga ("+o.configDir+"); a pasta Config/ chega na próxima atualização do post-install.")
+	}
 
 	if o.user != "" {
 		if err := validateUser(o.user); err != nil {
@@ -379,7 +412,7 @@ func run() int {
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
 	if !p.extChosen && isSelected(all, sel, "extensoes") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
-		p.shell, p.incompat = gnome.VerificarExtensoes(o.gnomeDir)
+		p.shell, p.incompat = gnome.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
 	}
 
 	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
@@ -405,7 +438,8 @@ func run() int {
 			OVPNDir:         o.ovpnDir,
 			ClaudeDir:       o.claudeDir,
 			Wallpaper:       esc.Wallpaper,
-			GNOMEDir:        o.gnomeDir,
+			ConfigDir:       o.configDir,
+			ConfigLegada:    o.configLegada,
 			ForcarExtensoes: esc.ForcarExtensoes,
 			Selecionados:    mods,
 		}
@@ -925,4 +959,10 @@ func confirm(question string) bool {
 		return true
 	}
 	return false
+}
+
+// isDir diz se p é uma pasta (seguindo links, como o resto do pacote).
+func isDir(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && fi.IsDir()
 }

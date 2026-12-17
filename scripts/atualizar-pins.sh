@@ -7,7 +7,7 @@
 # Pins conferidos:
 #   - internal/pins/pins.go: pares <nome>Repo/<nome>Commit (último
 #     commit da branch principal), inclusive os PKGBUILDs do AUR (aur<Nome>)
-#   - GNOME/extensoes.txt: linhas "uuid url commit" (último commit)
+#   - Config/gnome/extensoes.txt: linhas "uuid url commit" (último commit)
 #   - internal/comum/solaar/solaar.go + 42-logitech-unify-permissions.rules: regra
 #     UDEV do Solaar (última tag estável)
 #
@@ -17,7 +17,7 @@ set -euo pipefail
 
 PINS="internal/pins/pins.go"
 APPS="internal/comum/solaar/solaar.go"
-EXTENSOES="GNOME/extensoes.txt"
+EXTENSOES="Config/gnome/extensoes.txt"
 REGRA="internal/comum/solaar/42-logitech-unify-permissions.rules"
 RESUMO="${PINS_RESUMO:-pins-resumo.md}"
 

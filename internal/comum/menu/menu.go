@@ -1,5 +1,5 @@
 // Package menu lê os apps instalados (os .desktop visíveis no menu) e os
-// arquivos de favoritos e de pastas (GNOME/favoritos.txt e GNOME/pastas.txt),
+// arquivos de favoritos e de pastas (Config/comum/favoritos.txt e Config/comum/pastas.txt),
 // e decide em que pasta cada app fica. Serve ao GNOME e ao Cinnamon.
 package menu
 
@@ -59,7 +59,7 @@ func nomeDesktop(a arquivos, dirs []string, id string) string {
 	return id
 }
 
-// Pasta é uma seção de GNOME/pastas.txt.
+// Pasta é uma seção de Config/comum/pastas.txt.
 type Pasta struct {
 	Nome       string
 	Diretorio  string // .directory com o nome traduzido (opcional)
