@@ -9,7 +9,7 @@
 #                (se não houver commit feat/fix/BREAKING, não há release)
 #   3. build   — compila o binário estático para amd64, empacota um
 #                .tar.gz com o binário + estrutura de pastas (OVPN/, Claude/,
-#                Wallpapers/, GNOME/, logs/), assina o pacote com a chave
+#                Wallpapers/, Config/, logs/), assina o pacote com a chave
 #                do secret POST_INSTALL_CHAVE_ASSINATURA (o .sig que a
 #                atualização automática confere), gera o atestado de
 #                proveniência (verificável com
@@ -116,16 +116,18 @@ jobs:
           #   OVPN/README.md    pasta onde ficam os .ovpn a importar
           #   Claude/README.md  pasta com a configuração do Claude Code
           #   Wallpapers/       papéis de parede oferecidos na TUI
-          #   GNOME/            extensões, atalhos, favoritos e pastas do GNOME
+          #   Config/           atalhos, extensões, favoritos e pastas do menu e
+          #                     painel do KDE, por desktop (comum/, gnome/,
+          #                     cinnamon/, kde/)
           #   logs/             logs de cada execução
           #   README.md
           pkg="pkg/post-install"
-          mkdir -p "$pkg/OVPN" "$pkg/Claude" "$pkg/Wallpapers" "$pkg/GNOME" "$pkg/logs"
+          mkdir -p "$pkg/OVPN" "$pkg/Claude" "$pkg/Wallpapers" "$pkg/Config" "$pkg/logs"
           install -m 0755 "dist/post-install-linux-$GOARCH" "$pkg/post-install"
           install -m 0644 OVPN/README.md "$pkg/OVPN/README.md"
           install -m 0644 Claude/README.md "$pkg/Claude/README.md"
           install -m 0644 Wallpapers/* "$pkg/Wallpapers/"
-          install -m 0644 GNOME/* "$pkg/GNOME/"
+          find Config -type f -exec install -D -m 0644 {} "$pkg/{}" \;
           install -m 0644 README.md "$pkg/README.md"
           tar -C pkg --owner=0 --group=0 -czf "dist/post-install-linux-$GOARCH.tar.gz" post-install
           cd dist

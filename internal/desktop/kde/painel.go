@@ -13,8 +13,8 @@ import (
 )
 
 // Paineis deixa os painéis do Plasma exatamente como os da máquina de
-// referência: aplica o modelo GNOME/painel-kde.appletsrc e
-// GNOME/painel-kde.plasmashellrc (exportados por
+// referência: aplica o modelo Config/kde/painel.appletsrc e
+// Config/kde/painel.plasmashellrc (exportados por
 // scripts/exportar-painel-kde.sh), com um painel por monitor, inclusive os
 // de monitores que não estejam conectados agora (aparecem quando o monitor
 // for ligado). O scripting do plasmashell não cria painel em monitor
@@ -25,7 +25,7 @@ func Paineis() core.Module {
 		ID:    "menu_apps",
 		Grupo: core.GrupoDesktop,
 		Title: "Painéis do Plasma",
-		Desc:  "Substitui os painéis do Plasma pelos de GNOME/painel-kde.appletsrc (um por monitor, com os mesmos widgets, apps fixados, bandeja e configurações), reiniciando o plasmashell",
+		Desc:  "Substitui os painéis do Plasma pelos de Config/kde/painel.appletsrc (um por monitor, com os mesmos widgets, apps fixados, bandeja e configurações), reiniciando o plasmashell",
 		Run:   aplicarPainel,
 	}
 }
@@ -66,15 +66,15 @@ func aplicarPainel(c *core.Ctx) error {
 		c.Log.Warnf("KDE Plasma não instalado: pulando os painéis.")
 		return nil
 	}
-	modeloApplets, err := c.ReadFile(filepath.Join(c.GNOMEDir, "painel-kde.appletsrc"))
+	modeloApplets, err := c.ReadFile(c.Config(core.ArqPainelKDE))
 	if errors.Is(err, fs.ErrNotExist) {
-		c.Log.Warnf("GNOME/painel-kde.appletsrc não encontrado: mantendo os painéis atuais.")
+		c.Log.Warnf("Config/kde/painel.appletsrc não encontrado: mantendo os painéis atuais.")
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	modeloViews, err := c.ReadFile(filepath.Join(c.GNOMEDir, "painel-kde.plasmashellrc"))
+	modeloViews, err := c.ReadFile(c.Config(core.ArqPainelKDEViews))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

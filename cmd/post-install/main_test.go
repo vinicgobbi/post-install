@@ -155,3 +155,28 @@ func TestInitialSelectionPerfil(t *testing.T) {
 		t.Errorf("--modules ignora o perfil: %v", ids)
 	}
 }
+
+// A pasta de configuração: a dada, a Config/ ao lado do binário ou, sem
+// ela, a GNOME/ das versões até a 4.0.0.
+func TestPastaConfig(t *testing.T) {
+	for _, cc := range []struct {
+		nome   string
+		dada   string
+		pastas []string
+		want   string
+		legada bool
+	}{
+		{"pacote novo", "", []string{"/p/Config", "/p/GNOME"}, "/p/Config", false},
+		{"atualizado por uma versão antiga", "", []string{"/p/GNOME"}, "/p/GNOME", true},
+		{"sem nenhuma", "", nil, "/p/Config", false},
+		{"dada no formato novo", "/x", []string{"/x", "/x/gnome"}, "/x", false},
+		{"dada no formato antigo", "/x", []string{"/x"}, "/x", true},
+		{"dada que não existe", "/x", nil, "/x", false},
+	} {
+		ehPasta := func(p string) bool { return slices.Contains(cc.pastas, p) }
+		dir, legada := pastaConfig("/p", cc.dada, ehPasta)
+		if dir != cc.want || legada != cc.legada {
+			t.Errorf("%s: (%q, %v), esperado (%q, %v)", cc.nome, dir, legada, cc.want, cc.legada)
+		}
+	}
+}

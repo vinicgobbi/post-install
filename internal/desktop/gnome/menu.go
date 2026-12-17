@@ -84,7 +84,7 @@ func Menu(desktops []string) core.Module {
 		ID:    "menu_apps",
 		Grupo: core.GrupoDesktop,
 		Title: "Favoritos e pastas do menu de apps",
-		Desc:  "Fixa os apps de GNOME/favoritos.txt na barra de favoritos e recria as pastas do menu de apps por categoria (GNOME/pastas.txt), conforme os apps instalados na máquina",
+		Desc:  "Fixa os apps de Config/comum/favoritos.txt na barra de favoritos e recria as pastas do menu de apps por categoria (Config/comum/pastas.txt), conforme os apps instalados na máquina",
 		Run: func(c *core.Ctx) error {
 			if _, err := c.LookPath("gnome-shell"); err != nil {
 				c.Log.Warnf("GNOME Shell não instalado: pulando favoritos e pastas.")
@@ -102,8 +102,8 @@ func Menu(desktops []string) core.Module {
 			script.WriteString(usuario.BackupDconf("/org/gnome/shell/"))
 			script.WriteString(usuario.BackupDconf("/org/gnome/desktop/app-folders/"))
 
-			if favs, err := menu.LerFavoritos(c, filepath.Join(c.GNOMEDir, "favoritos.txt")); errors.Is(err, os.ErrNotExist) {
-				c.Log.Warnf("GNOME/favoritos.txt não encontrado: mantendo os favoritos atuais.")
+			if favs, err := menu.LerFavoritos(c, c.Config(core.ArqFavoritos)); errors.Is(err, os.ErrNotExist) {
+				c.Log.Warnf("Config/comum/favoritos.txt não encontrado: mantendo os favoritos atuais.")
 			} else if err != nil {
 				return err
 			} else {
@@ -112,9 +112,9 @@ func Menu(desktops []string) core.Module {
 				script.WriteString("gsettings set org.gnome.shell favorite-apps " + shQuote(gvariant.Strv(escolhidos)) + "\n")
 			}
 
-			pastas, err := menu.LerPastas(c, filepath.Join(c.GNOMEDir, "pastas.txt"))
+			pastas, err := menu.LerPastas(c, c.Config(core.ArqPastas))
 			if errors.Is(err, os.ErrNotExist) {
-				c.Log.Warnf("GNOME/pastas.txt não encontrado: mantendo as pastas atuais.")
+				c.Log.Warnf("Config/comum/pastas.txt não encontrado: mantendo as pastas atuais.")
 			} else if err != nil {
 				return err
 			} else {

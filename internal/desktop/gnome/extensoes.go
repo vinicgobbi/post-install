@@ -251,9 +251,10 @@ func getExtensoes(transporte http.RoundTripper) func(u string) ([]byte, error) {
 
 // VerificarExtensoes roda antes da execução (sem root, sem o Ctx) para a
 // interface perguntar sobre as extensões sem versão compatível. Devolve a
-// versão do GNOME Shell e as incompatíveis; sem GNOME ou sem a lista, nada.
-func VerificarExtensoes(gnomeDir string) (string, []ExtInfo) {
-	ativar, _, git, err := lerListaExtensoes(maquinaReal, filepath.Join(gnomeDir, "extensoes.txt"))
+// versão do GNOME Shell e as incompatíveis; sem GNOME ou sem a lista (o
+// extensoes.txt), nada.
+func VerificarExtensoes(lista string) (string, []ExtInfo) {
+	ativar, _, git, err := lerListaExtensoes(maquinaReal, lista)
 	if err != nil || !runner.Exists("gnome-shell") {
 		return "", nil
 	}
@@ -323,19 +324,19 @@ func mesclar(base, incluir, remover []string) []string {
 	return out
 }
 
-// Extensoes instala, ativa e configura as extensões de GNOME/extensoes.txt.
+// Extensoes instala, ativa e configura as extensões de Config/gnome/extensoes.txt.
 func Extensoes() core.Module {
 	return core.Module{
 		ID:    "extensoes",
 		Grupo: core.GrupoDesktop,
 		Title: "Extensões do GNOME",
-		Desc:  "Instala (extensions.gnome.org ou repositório git), ativa e configura as extensões de GNOME/extensoes.txt e GNOME/extensoes.dconf",
+		Desc:  "Instala (extensions.gnome.org ou repositório git), ativa e configura as extensões de Config/gnome/extensoes.txt e Config/gnome/extensoes.dconf",
 		Run: func(c *core.Ctx) error {
 			if !c.Exists("gnome-extensions") {
 				c.Log.Warnf("gnome-extensions não encontrado (GNOME Shell não instalado?): pulando extensões.")
 				return nil
 			}
-			lista := filepath.Join(c.GNOMEDir, "extensoes.txt")
+			lista := c.Config(core.ArqExtensoes)
 			ativar, desativar, git, err := lerListaExtensoes(c, lista)
 			if errors.Is(err, os.ErrNotExist) {
 				c.Log.Warnf("%s não encontrado: pulando extensões.", lista)
@@ -410,7 +411,7 @@ func Extensoes() core.Module {
 				c.Log.Warnf("Desativando a checagem de versão das extensões (disable-extension-version-validation) para carregar as instaladas mesmo assim. Isso vale para todas as extensões, inclusive as instaladas no futuro; para reverter: gsettings reset org.gnome.shell disable-extension-version-validation")
 				script += "gsettings set org.gnome.shell disable-extension-version-validation true\n"
 			}
-			if conf := filepath.Join(c.GNOMEDir, "extensoes.dconf"); c.FileExists(conf) {
+			if conf := c.Config(core.ArqExtensoesDconf); c.FileExists(conf) {
 				script += "dconf load /org/gnome/shell/extensions/ < " + shQuote(conf) + "\n"
 			}
 			if err := c.AsUser(script); err != nil {
