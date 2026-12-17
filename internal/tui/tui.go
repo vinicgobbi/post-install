@@ -17,8 +17,9 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
-	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
@@ -27,7 +28,7 @@ type Config struct {
 	Sys      *sysinfo.Info
 	Version  string
 	DryRun   bool
-	Modules  []modules.Module
+	Modules  []core.Module
 	Selected []bool // seleção inicial
 	// User já validado (pula a tela de usuário quando preenchido).
 	User string
@@ -44,13 +45,24 @@ type Config struct {
 	// usuário quer instalar mesmo assim. Com ExtChosen (veio de
 	// --force-extensions), não pergunta.
 	ShellVersion     string
-	ExtIncompativeis []modules.ExtInfo
+	ExtIncompativeis []gnome.ExtInfo
 	ForcarExtensoes  []string
 	ExtChosen        bool
 	// Start roda a execução dos módulos escolhidos, enviando eventos do
 	// engine (e entradas de log) para emit. Bloqueia até terminar.
-	Start    func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any))
+	Start    func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any))
 	LogPaths []string
+	// Repetir monta o comando que roda de novo só os módulos ids para o
+	// usuário user, mostrado no resumo quando algum não terminou (nil = não
+	// mostra).
+	Repetir func(user string, ids []string) string
+	// Ctx é o contexto de onde sai o da execução (nil = context.Background):
+	// cancelado, a execução para como no Ctrl+C confirmado.
+	Ctx context.Context
+	// Saiu é fechado quando a interface já saiu (nil = nunca): daí em
+	// diante os eventos da execução são descartados em vez de travar o
+	// engine num canal que ninguém mais lê.
+	Saiu <-chan struct{}
 	// UpdateVersion é a release mais nova disponível (vazio = nenhuma).
 	// Fora do dry-run, a primeira tela oferece rodar ApplyUpdate; depois de
 	// atualizar, mostra RerunCommand e sai. No dry-run, só avisa no topo.
@@ -105,7 +117,7 @@ type Model struct {
 	status string
 
 	// Execução.
-	runMods   []modules.Module
+	runMods   []core.Module
 	results   []engine.Result
 	current   int
 	started   time.Time
@@ -114,6 +126,7 @@ type Model struct {
 	cancel    context.CancelFunc
 	cancelAsk bool
 	canceling bool
+	sinal     bool // a execução foi cancelada por um sinal (SinalMsg)
 	logs      []runlog.Entry
 	vp        viewport.Model
 	follow    bool
@@ -128,6 +141,9 @@ func (m Model) Result() *engine.FinishedEvent { return m.finished }
 // Updated diz se o post-install foi atualizado nesta sessão (é preciso
 // executar de novo).
 func (m Model) Updated() bool { return m.atualizado }
+
+// User é o usuário alvo escolhido (pela flag ou na tela de usuário).
+func (m Model) User() string { return m.cfg.User }
 
 func New(cfg Config) Model {
 	in := textinput.New()
@@ -187,7 +203,7 @@ func (m *Model) proxima(atual state) state {
 		switch {
 		case s == stateWallpaper && !m.cfg.WallChosen && len(m.cfg.Wallpapers) > 0 && m.marcado("papel_parede"):
 			return s
-		case s == stateExtensoes && !m.cfg.ExtChosen && len(m.cfg.ExtIncompativeis) > 0 && m.marcado("extensoes_gnome"):
+		case s == stateExtensoes && !m.cfg.ExtChosen && len(m.cfg.ExtIncompativeis) > 0 && m.marcado("extensoes"):
 			return s
 		}
 	}
@@ -265,6 +281,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case eventsMsg:
 		return m.handleEvents(msg)
+
+	case SinalMsg:
+		return m.sinalRecebido()
 
 	case atualizadoMsg:
 		m.atualizando = false
@@ -502,6 +521,9 @@ func (m Model) viewSelect() string {
 			pointer = cursorStyle.Render("› ")
 			title = cursorStyle.Render(title)
 		}
+		if _, ok := core.Cuidados[mods[i].ID]; ok {
+			title += warnStyle.Render(" ⚠")
+		}
 		b.WriteString(pointer + check + " " + title + "\n")
 	}
 	restantes := 0
@@ -530,7 +552,7 @@ type linhaSelecao struct {
 }
 
 // linhasSelecao intercala os módulos com um cabeçalho antes de cada grupo.
-func linhasSelecao(mods []modules.Module) []linhaSelecao {
+func linhasSelecao(mods []core.Module) []linhaSelecao {
 	var out []linhaSelecao
 	for i, mod := range mods {
 		if i == 0 || mod.Grupo != mods[i-1].Grupo {
@@ -541,11 +563,14 @@ func linhasSelecao(mods []modules.Module) []linhaSelecao {
 	return out
 }
 
-func (m Model) moduleDetail(mod modules.Module) string {
+func (m Model) moduleDetail(mod core.Module) string {
 	width := max(30, min(m.w, 100)-4)
 	var lines []string
 	lines = append(lines, accentStyle.Render(mod.Title))
 	lines = append(lines, lipgloss.NewStyle().Width(width).Render(mod.Desc))
+	if motivo, ok := core.Cuidados[mod.ID]; ok {
+		lines = append(lines, warnStyle.Width(width).Render("⚠ "+motivo+": fica desmarcado, menos no perfil completo"))
+	}
 
 	var reqs, usedBy []string
 	for _, d := range mod.Deps {
@@ -633,7 +658,14 @@ func (m Model) viewConfirm() string {
 			b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
 		}
 	}
-	if m.marcado("extensoes_gnome") && len(m.cfg.ForcarExtensoes) > 0 {
+	if cuidados := cuidadosMarcados(m.cfg.Modules, m.sel); len(cuidados) > 0 {
+		b.WriteString(warnStyle.Render("⚠ Atenção, estes módulos:") + "\n")
+		for _, c := range cuidados {
+			b.WriteString(warnStyle.Width(max(20, m.w)).Render("  • "+c) + "\n")
+		}
+		b.WriteString("\n")
+	}
+	if m.marcado("extensoes") && len(m.cfg.ForcarExtensoes) > 0 {
 		b.WriteString(warnStyle.Render("Instalar mesmo sem versão compatível (podem não funcionar): "+strings.Join(m.cfg.ForcarExtensoes, ", ")) + "\n\n")
 	}
 	if m.cfg.DryRun {
@@ -661,12 +693,21 @@ func (m Model) startRun() (tea.Model, tea.Cmd) {
 	m.started = time.Now()
 	m.events = make(chan any, 2048)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	pai := m.cfg.Ctx
+	if pai == nil {
+		pai = context.Background()
+	}
+	ctx, cancel := context.WithCancel(pai)
 	m.cancel = cancel
-	ch, mods := m.events, m.runMods
-	esc := modules.Escolhas{User: m.cfg.User, Wallpaper: m.cfg.Wallpaper, ForcarExtensoes: m.cfg.ForcarExtensoes}
+	ch, mods, saiu := m.events, m.runMods, m.cfg.Saiu
+	esc := core.Escolhas{User: m.cfg.User, Wallpaper: m.cfg.Wallpaper, ForcarExtensoes: m.cfg.ForcarExtensoes}
 	go func() {
-		m.cfg.Start(ctx, esc, mods, func(ev any) { ch <- ev })
+		m.cfg.Start(ctx, esc, mods, func(ev any) {
+			select {
+			case ch <- ev:
+			case <-saiu:
+			}
+		})
 		close(ch)
 	}()
 	m.resize()
@@ -691,6 +732,9 @@ func (m Model) handleEvents(batch eventsMsg) (tea.Model, tea.Cmd) {
 			m.finished = &ev
 			m.elapsed = ev.Elapsed
 			m.state = stateDone
+			if m.sinal {
+				cmds = append(cmds, tea.Quit)
+			}
 		}
 	}
 	if len(m.logs) > maxLogLines {
@@ -703,6 +747,21 @@ func (m Model) handleEvents(batch eventsMsg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, listen(m.events))
 	}
 	return m, tea.Batch(cmds...)
+}
+
+// SinalMsg avisa que o programa recebeu SIGINT, SIGTERM ou SIGHUP (de fora:
+// o Ctrl+C na TUI chega como tecla). Durante a execução, cancela como o
+// Ctrl+C confirmado e sai quando o engine terminar, para nenhum comando ficar
+// rodando sem ninguém esperando por ele; nas demais telas, sai na hora.
+type SinalMsg struct{}
+
+func (m Model) sinalRecebido() (tea.Model, tea.Cmd) {
+	if m.state != stateRunning {
+		return m, tea.Quit
+	}
+	m.sinal, m.canceling, m.cancelAsk = true, true, false
+	m.cancel()
+	return m, nil
 }
 
 func (m *Model) progress() float64 {
@@ -884,15 +943,34 @@ func (m Model) viewDone() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	b.WriteString(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths))
+	var repetir string
+	if ids := NaoConcluidos(m.finished.Results); len(ids) > 0 && m.cfg.Repetir != nil {
+		repetir = m.cfg.Repetir(m.cfg.User, ids)
+	}
+	// O resumo quebra na largura da tela: as linhas de erro podem ser longas.
+	b.WriteString(lipgloss.NewStyle().Width(m.w).Render(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths, repetir)))
 	b.WriteString("\n\n")
 	b.WriteString(help("enter/q", "sair"))
 	return b.String()
 }
 
+// NaoConcluidos são os IDs dos módulos que falharam, foram pulados ou
+// cancelados: os que uma nova execução precisa rodar.
+func NaoConcluidos(results []engine.Result) []string {
+	var ids []string
+	for _, r := range results {
+		switch r.Status {
+		case engine.Failed, engine.Skipped, engine.Canceled:
+			ids = append(ids, r.Module.ID)
+		}
+	}
+	return ids
+}
+
 // Summary é o resumo final, usado pela TUI e impresso de novo no terminal
-// depois que ela fecha.
-func Summary(results []engine.Result, elapsed time.Duration, logPaths []string) string {
+// depois que ela fecha. repetir, se dado, é o comando que roda de novo o que
+// não terminou (veja NaoConcluidos).
+func Summary(results []engine.Result, elapsed time.Duration, logPaths []string, repetir string) string {
 	var b strings.Builder
 	counts := map[engine.Status]int{}
 	nameW := 0
@@ -928,6 +1006,12 @@ func Summary(results []engine.Result, elapsed time.Duration, logPaths []string) 
 		ok, counts[engine.Failed], counts[engine.Skipped], counts[engine.Canceled], fmtDuration(elapsed))))
 	if ok > 0 {
 		b.WriteString(infoStyle.Render("Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.") + "\n")
+	}
+	if counts[engine.Failed] > 0 {
+		b.WriteString(infoStyle.Render("O motivo de cada falha está no log, logo antes da linha \"falhou\" do módulo.") + "\n")
+	}
+	if repetir != "" {
+		b.WriteString(infoStyle.Render("Para tentar de novo só o que não terminou:") + "\n  " + repetir + "\n")
 	}
 	for _, p := range logPaths {
 		if p != "" {
@@ -969,9 +1053,20 @@ func (m Model) header() string {
 	return out + "\n"
 }
 
+// Tamanho mínimo do terminal para as telas caberem: abaixo dele, as linhas
+// quebram e a tela alternativa fica embaralhada.
+const (
+	larguraMinima = 80
+	alturaMinima  = 24
+)
+
 func (m Model) View() string {
 	if m.w == 0 {
 		return ""
+	}
+	// m.w e m.h já descontam o padding (veja o WindowSizeMsg).
+	if larg, alt := m.w+4, m.h+1; larg < larguraMinima || alt < alturaMinima {
+		return terminalPequeno(larg, alt, m.state == stateRunning)
 	}
 	var v string
 	switch m.state {
@@ -995,4 +1090,35 @@ func (m Model) View() string {
 		v = m.viewDone()
 	}
 	return lipgloss.NewStyle().Padding(1, 2, 0, 2).Render(v)
+}
+
+// terminalPequeno é a tela no lugar das outras quando o terminal é menor que
+// o mínimo. A execução, se já começou, continua.
+func terminalPequeno(larg, alt int, rodando bool) string {
+	msg := fmt.Sprintf("Terminal pequeno (%d×%d): a interface precisa de %d×%d. Aumente a janela ou use --no-tui.", larg, alt, larguraMinima, alturaMinima)
+	if rodando {
+		msg += " A execução continua."
+	}
+	return lipgloss.NewStyle().Width(max(10, larg-1)).Render(warnStyle.Render(msg) + "\n" + subtleStyle.Render("ctrl+c: cancelar"))
+}
+
+// cuidadosMarcados são as linhas "Título: motivo" dos módulos marcados que
+// têm cuidado (core.Cuidados), para a confirmação.
+func cuidadosMarcados(mods []core.Module, sel []bool) []string {
+	var out []string
+	for i, mod := range mods {
+		if motivo, ok := core.Cuidados[mod.ID]; ok && sel[i] {
+			out = append(out, mod.Title+": "+motivo)
+		}
+	}
+	return out
+}
+
+// CuidadosMarcados é o cuidadosMarcados para o modo texto.
+func CuidadosMarcados(mods []core.Module) []string {
+	sel := make([]bool, len(mods))
+	for i := range sel {
+		sel[i] = true
+	}
+	return cuidadosMarcados(mods, sel)
 }

@@ -38,6 +38,7 @@ type Release struct {
 	Tag    string
 	url    string // .tar.gz da release
 	sumURL string // .sha256 do .tar.gz
+	sigURL string // .sig do .tar.gz (assinatura ed25519, veja assinatura.go)
 	digest string // SHA-256 calculado pelo GitHub no upload (pode faltar)
 }
 
@@ -105,10 +106,12 @@ func Check(ctx context.Context, atual string) (*Release, error) {
 			r.digest, _ = strings.CutPrefix(a.Digest, "sha256:")
 		case pacote + ".sha256":
 			r.sumURL = a.URL
+		case pacote + ".sig":
+			r.sigURL = a.URL
 		}
 	}
-	if r.url == "" || r.sumURL == "" {
-		return nil, fmt.Errorf("a release %s não tem %s e o .sha256 dele", rel.Tag, pacote)
+	if r.url == "" || r.sumURL == "" || r.sigURL == "" {
+		return nil, fmt.Errorf("a release %s não tem %s, o .sha256 e a assinatura (.sig) dele", rel.Tag, pacote)
 	}
 	return r, nil
 }
@@ -176,7 +179,15 @@ func Apply(ctx context.Context, r *Release, exe string) error {
 	if err := baixar(ctx, r.url, tgz); err != nil {
 		return err
 	}
-	if err := conferir(ctx, r, tgz); err != nil {
+	sha, err := conferir(ctx, r, tgz)
+	if err != nil {
+		return err
+	}
+	sig, err := lerPequeno(ctx, r.sigURL)
+	if err != nil {
+		return fmt.Errorf("baixando a assinatura: %w", err)
+	}
+	if err := conferirAssinatura(chavePublica, r.Tag, sha, sig); err != nil {
 		return err
 	}
 	arquivos, err := extrair(tgz, filepath.Join(stage, "pacote"), completo)
@@ -191,16 +202,69 @@ func Apply(ctx context.Context, r *Release, exe string) error {
 		if rel == "post-install" {
 			continue
 		}
-		destino := filepath.Join(base, filepath.FromSlash(rel))
-		if err := criarDirs(base, filepath.Dir(destino), uid, gid); err != nil {
-			return err
-		}
-		if err := mover(origem, destino, 0o644, uid, gid); err != nil {
+		if err := moverPara(base, rel, origem, 0o644, uid, gid); err != nil {
 			return err
 		}
 	}
-	return mover(arquivos["post-install"], exe, 0o755, uid, gid)
+	return moverPara(base, filepath.Base(exe), arquivos["post-install"], 0o755, uid, gid)
 }
+
+// moverPara põe origem em base/rel. As pastas do caminho são abertas uma a
+// uma, a partir de base, sem seguir links (e criadas, com o dono uid/gid, se
+// faltarem): quem pode escrever na pasta do pacote (o dono dele) não
+// consegue, trocando GNOME/ por um link, fazer o root gravar em outro lugar.
+func moverPara(base, rel, origem string, perm os.FileMode, uid, gid int) error {
+	pastas := strings.Split(filepath.ToSlash(filepath.Dir(rel)), "/")
+	if pastas[0] == "." {
+		pastas = nil
+	}
+	fd, err := syscall.Open(base, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
+	if err != nil {
+		return &os.PathError{Op: "open", Path: base, Err: err}
+	}
+	defer func() { syscall.Close(fd) }()
+	atual := base
+	for _, p := range pastas {
+		atual = filepath.Join(atual, p)
+		if err := syscall.Mkdirat(fd, p, 0o755); err == nil {
+			if uid >= 0 {
+				if err := syscall.Fchownat(fd, p, uid, gid, atSymlinkNoFollow); err != nil {
+					return &os.PathError{Op: "chown", Path: atual, Err: err}
+				}
+			}
+		} else if err != syscall.EEXIST {
+			return &os.PathError{Op: "mkdir", Path: atual, Err: err}
+		}
+		proximo, err := syscall.Openat(fd, p, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
+		if err != nil {
+			if err == syscall.ELOOP || err == syscall.ENOTDIR {
+				return fmt.Errorf("%s não é uma pasta (um link?): atualização recusada", atual)
+			}
+			return &os.PathError{Op: "open", Path: atual, Err: err}
+		}
+		syscall.Close(fd)
+		fd = proximo
+	}
+	if err := os.Chmod(origem, perm); err != nil {
+		return err
+	}
+	if uid >= 0 {
+		if err := os.Chown(origem, uid, gid); err != nil {
+			return err
+		}
+	}
+	// O renameat troca o próprio destino, mesmo que ele seja um link.
+	if err := syscall.Renameat(atFDCWD, origem, fd, filepath.Base(rel)); err != nil {
+		return &os.LinkError{Op: "rename", Old: origem, New: filepath.Join(atual, filepath.Base(rel)), Err: err}
+	}
+	return nil
+}
+
+// Constantes do Linux que o pacote syscall não exporta com nome.
+const (
+	atFDCWD           = -0x64 // AT_FDCWD
+	atSymlinkNoFollow = 0x100 // AT_SYMLINK_NOFOLLOW
+)
 
 func baixar(ctx context.Context, url, dest string) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
@@ -221,41 +285,54 @@ func baixar(ctx context.Context, url, dest string) error {
 	return f.Close()
 }
 
-// conferir compara o SHA-256 do pacote com o .sha256 publicado na release e
-// com o digest que o GitHub calculou no upload.
-func conferir(ctx context.Context, r *Release, tgz string) error {
+// lerPequeno baixa um arquivo pequeno da release (.sha256, .sig).
+func lerPequeno(ctx context.Context, url string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	resp, err := get(ctx, r.sumURL)
+	resp, err := get(ctx, url)
 	if err != nil {
-		return err
+		return "", err
 	}
+	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
-	resp.Body.Close()
-	if err != nil {
-		return err
-	}
-	campos := strings.Fields(string(body))
-	if len(campos) == 0 {
-		return errors.New("arquivo .sha256 da release vazio")
-	}
+	return string(body), err
+}
 
-	f, err := os.Open(tgz)
+// conferir compara o SHA-256 do pacote com o .sha256 publicado na release e
+// com o digest que o GitHub calculou no upload, e devolve o SHA-256.
+func conferir(ctx context.Context, r *Release, tgz string) (string, error) {
+	body, err := lerPequeno(ctx, r.sumURL)
 	if err != nil {
-		return err
+		return "", err
+	}
+	campos := strings.Fields(body)
+	if len(campos) == 0 {
+		return "", errors.New("arquivo .sha256 da release vazio")
+	}
+	got, err := Sha256Arquivo(tgz)
+	if err != nil {
+		return "", err
+	}
+	for _, want := range []string{campos[0], r.digest} {
+		if want != "" && !strings.EqualFold(got, want) {
+			return "", fmt.Errorf("SHA-256 do pacote (%s) não confere com o da release (%s)", got, want)
+		}
+	}
+	return got, nil
+}
+
+// Sha256Arquivo devolve o SHA-256 (hex) de um arquivo.
+func Sha256Arquivo(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
 	}
 	defer f.Close()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
-		return err
+		return "", err
 	}
-	got := hex.EncodeToString(h.Sum(nil))
-	for _, want := range []string{campos[0], r.digest} {
-		if want != "" && !strings.EqualFold(got, want) {
-			return fmt.Errorf("SHA-256 do pacote (%s) não confere com o da release (%s)", got, want)
-		}
-	}
-	return nil
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 // permitido diz se um caminho do pacote (relativo a "post-install/") deve
@@ -323,44 +400,6 @@ func extrair(tgz, dir string, completo bool) (map[string]string, error) {
 		}
 		out[rel] = dest
 	}
-}
-
-// criarDirs cria as pastas que faltarem de base até dir, com o dono
-// uid/gid (as que já existem ficam como estão).
-func criarDirs(base, dir string, uid, gid int) error {
-	rel, err := filepath.Rel(base, dir)
-	if err != nil || rel == "." {
-		return err
-	}
-	atual := base
-	for _, parte := range strings.Split(rel, string(filepath.Separator)) {
-		atual = filepath.Join(atual, parte)
-		if err := os.Mkdir(atual, 0o755); errors.Is(err, os.ErrExist) {
-			continue
-		} else if err != nil {
-			return err
-		}
-		if uid >= 0 {
-			if err := os.Chown(atual, uid, gid); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// mover põe origem no lugar de destino (rename atômico), com a permissão e
-// o dono uid/gid dados.
-func mover(origem, destino string, perm os.FileMode, uid, gid int) error {
-	if err := os.Chmod(origem, perm); err != nil {
-		return err
-	}
-	if uid >= 0 {
-		if err := os.Chown(origem, uid, gid); err != nil {
-			return err
-		}
-	}
-	return os.Rename(origem, destino)
 }
 
 func isDir(p string) bool {

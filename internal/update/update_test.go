@@ -5,12 +5,15 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -115,10 +118,29 @@ func TestExtrair(t *testing.T) {
 	}
 }
 
+// chaveTeste troca a chave pública por uma gerada no teste e devolve a
+// privada.
+func chaveTeste(t *testing.T) string {
+	t.Helper()
+	privada, publica, err := GerarChave()
+	if err != nil {
+		t.Fatal(err)
+	}
+	antiga := chavePublica
+	chavePublica = publica
+	t.Cleanup(func() { chavePublica = antiga })
+	return privada
+}
+
 func TestApply(t *testing.T) {
 	tgz := montarPacote(t, pacoteTeste)
 	soma := sha256.Sum256(tgz)
 	hash := hex.EncodeToString(soma[:])
+	privada := chaveTeste(t)
+	assinatura, err := Assinar(privada, "v9.9.9", hash)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -126,6 +148,8 @@ func TestApply(t *testing.T) {
 			w.Write(tgz)
 		case "/sha256":
 			w.Write([]byte(hash + "  " + pacote + "\n"))
+		case "/sig":
+			w.Write([]byte(assinatura + "\n"))
 		default:
 			http.NotFound(w, r)
 		}
@@ -150,7 +174,7 @@ func TestApply(t *testing.T) {
 		}
 	}
 
-	rel := &Release{Tag: "v9.9.9", url: srv.URL + "/pacote", sumURL: srv.URL + "/sha256", digest: hash}
+	rel := &Release{Tag: "v9.9.9", url: srv.URL + "/pacote", sumURL: srv.URL + "/sha256", sigURL: srv.URL + "/sig", digest: hash}
 	if err := Apply(context.Background(), rel, filepath.Join(base, "post-install")); err != nil {
 		t.Fatal(err)
 	}
@@ -177,13 +201,91 @@ func TestApply(t *testing.T) {
 		t.Errorf("diretório temporário não removido: %v", sobras)
 	}
 
-	// SHA-256 que não confere: nada é alterado.
-	rel.digest = "00" + hash[2:]
-	os.WriteFile(filepath.Join(base, "post-install"), []byte("binário velho"), 0o755)
-	if err := Apply(context.Background(), rel, filepath.Join(base, "post-install")); err == nil {
-		t.Fatal("Apply aceitou um pacote com SHA-256 diferente")
+	// Nada é alterado quando: o SHA-256 não confere; a assinatura é de
+	// outra chave (pacote e .sha256 trocados juntos na release); é de outra
+	// tag (pacote antigo servido como novo); a versão não tem a chave.
+	recusar := func(caso string, mudar func(r *Release) func()) {
+		t.Helper()
+		r := *rel
+		desfazer := mudar(&r)
+		defer desfazer()
+		os.WriteFile(filepath.Join(base, "post-install"), []byte("binário velho"), 0o755)
+		if err := Apply(context.Background(), &r, filepath.Join(base, "post-install")); err == nil {
+			t.Errorf("%s: Apply aceitou o pacote", caso)
+		}
+		if got, _ := os.ReadFile(filepath.Join(base, "post-install")); string(got) != "binário velho" {
+			t.Errorf("%s: binário alterado: %q", caso, got)
+		}
 	}
-	if got, _ := os.ReadFile(filepath.Join(base, "post-install")); string(got) != "binário velho" {
-		t.Errorf("binário alterado mesmo com SHA-256 errado: %q", got)
+	nada := func() {}
+	recusar("SHA-256 diferente", func(r *Release) func() { r.digest = "00" + hash[2:]; return nada })
+	recusar("outra chave", func(*Release) func() {
+		outra, _, _ := GerarChave()
+		antiga := assinatura
+		assinatura, _ = Assinar(outra, "v9.9.9", hash)
+		return func() { assinatura = antiga }
+	})
+	recusar("outra tag", func(r *Release) func() { r.Tag = "v10.0.0"; return nada })
+	recusar("sem chave pública", func(*Release) func() {
+		antiga := chavePublica
+		chavePublica = ""
+		return func() { chavePublica = antiga }
+	})
+}
+
+// A chave embutida é uma chave pública ed25519 válida: vazia ou quebrada,
+// a atualização automática recusaria qualquer pacote.
+func TestChavePublica(t *testing.T) {
+	pub, err := base64.StdEncoding.DecodeString(chavePublica)
+	if err != nil || len(pub) != ed25519.PublicKeySize {
+		t.Fatalf("chavePublica inválida (%d bytes, %v)", len(pub), err)
+	}
+}
+
+// Com GNOME/ trocada por um link para outra pasta (o dono do pacote pode
+// fazer isso), a atualização recusa em vez de o root gravar lá; o binário
+// fica o velho.
+func TestApplyRecusaLink(t *testing.T) {
+	tgz := montarPacote(t, pacoteTeste)
+	soma := sha256.Sum256(tgz)
+	hash := hex.EncodeToString(soma[:])
+	assinatura, err := Assinar(chaveTeste(t), "v9.9.9", hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/pacote":
+			w.Write(tgz)
+		case "/sha256":
+			w.Write([]byte(hash + "  " + pacote + "\n"))
+		case "/sig":
+			w.Write([]byte(assinatura + "\n"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	antigo := client
+	client = srv.Client()
+	defer func() { client = antigo }()
+
+	base, alvo := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(base, "post-install"), []byte("binário velho"), 0o755)
+	os.WriteFile(filepath.Join(alvo, "extensoes.txt"), []byte("do alvo"), 0o644)
+	if err := os.Symlink(alvo, filepath.Join(base, "GNOME")); err != nil {
+		t.Fatal(err)
+	}
+
+	rel := &Release{Tag: "v9.9.9", url: srv.URL + "/pacote", sumURL: srv.URL + "/sha256", sigURL: srv.URL + "/sig", digest: hash}
+	err = Apply(context.Background(), rel, filepath.Join(base, "post-install"))
+	if err == nil || !strings.Contains(err.Error(), "não é uma pasta") {
+		t.Fatalf("Apply = %v, esperado a recusa do link", err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(alvo, "extensoes.txt")); string(b) != "do alvo" {
+		t.Errorf("o arquivo do alvo do link foi trocado: %q", b)
+	}
+	if b, _ := os.ReadFile(filepath.Join(base, "post-install")); string(b) != "binário velho" {
+		t.Errorf("o binário foi trocado: %q", b)
 	}
 }

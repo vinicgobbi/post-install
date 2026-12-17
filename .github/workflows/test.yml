@@ -1,6 +1,6 @@
 # Em cada PR (e push na development): as mesmas verificações do job "test"
 # do release.yml, para um problema — inclusive uma mudança nos testes golden
-# do dry-run (internal/modules/testdata/golden) — aparecer antes do merge, e
+# do dry-run (internal/plataforma/testdata/golden) — aparecer antes do merge, e
 # não só no push para a main.
 #
 # Actions fixadas pelo SHA do commit (a tag fica no comentário), como no
@@ -32,4 +32,4 @@ jobs:
       - run: go test -race ./...
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
-      - run: shellcheck scripts/*.sh internal/modules/*.sh
+      - run: shellcheck scripts/*.sh $(find internal -name '*.sh')

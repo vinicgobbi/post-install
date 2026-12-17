@@ -75,6 +75,10 @@ type Info struct {
 	// Fedora KDE e no CachyOS com Plasma, GNOME nas outras.
 	Desktop       Desktop
 	MSRepoVersion string // versão nas URLs do repositório da Microsoft (Ubuntu: 26.04...; Fedora: a do RHEL)
+	// MSRepoCodename é o codinome da versão MSRepoVersion do Ubuntu, a suíte
+	// do repositório (numa versão mais nova que as testadas, a da última
+	// LTS, não a do sistema). Vazio no Fedora.
+	MSRepoCodename string
 
 	// NaoTestada marca uma versão mais nova que todas as de versoes.go:
 	// pode funcionar, mas é preciso confirmar antes de seguir.
@@ -238,7 +242,7 @@ func fromUbuntu(info *Info, rel map[string]string) (*Info, error) {
 	info.UbuntuVersion = info.VersionID
 	for _, v := range ubuntuSuportadas {
 		if v.Codinome == info.Codename {
-			info.MSRepoVersion = v.MSRepo
+			info.MSRepoVersion, info.MSRepoCodename = v.MSRepo, v.Codinome
 			return info, nil
 		}
 	}
@@ -249,7 +253,7 @@ func fromUbuntu(info *Info, rel map[string]string) (*Info, error) {
 	}
 	// Versão ainda sem "prod.repo" publicado pela Microsoft. Os pacotes
 	// msodbcsql/mssql-tools da última LTS suportada são compatíveis na prática.
-	info.MSRepoVersion = ultima.MSRepo
+	info.MSRepoVersion, info.MSRepoCodename = ultima.MSRepo, ultima.Codinome
 	info.Warnings = append(info.Warnings, fmt.Sprintf(
 		"Ubuntu %s ainda não tem repositório oficial da Microsoft; usando o repositório do Ubuntu %s (compatível) para msodbcsql/mssql-tools.",
 		info.VersionID, ultima.MSRepo))
@@ -272,7 +276,7 @@ func fromDerivado(info *Info) (*Info, error) {
 	for _, v := range ubuntuSuportadas {
 		if v.Codinome == info.Codename {
 			info.UbuntuVersion = v.Versao
-			info.MSRepoVersion = v.MSRepo
+			info.MSRepoVersion, info.MSRepoCodename = v.MSRepo, v.Codinome
 			return info, nil
 		}
 	}

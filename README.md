@@ -110,10 +110,10 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 | `firewall` | a interface do firewalld, que o Fedora já traz ativo: `firewall-config` no GNOME e `plasma-firewall` no KDE (a zona padrão não muda) |
 | `virt_manager` | libvirt com os daemons modulares (`virtqemud`...), o padrão do Fedora |
 | `temas_yaru` | só os **ícones** Yaru-dark; o tema é o **adw-gtk3-dark** (o visual do libadwaita nos apps GTK 3), também nos Flatpaks; e os botões de **minimizar e maximizar** voltam às janelas (`button-layout` `appmenu:minimize,maximize,close`) |
-| `extensoes_gnome` | no lugar da dock, do AppIndicator e do Tiling Assistant do Ubuntu, as equivalentes do extensions.gnome.org (veja [Extensões do GNOME](#extensões-do-gnome)) |
+| `extensoes` | no lugar da dock, do AppIndicator e do Tiling Assistant do Ubuntu, as equivalentes do extensions.gnome.org (veja [Extensões do GNOME](#extensões-do-gnome)) |
 | `nautilus` | `nautilus-python` e `python3-gobject` |
 | `ovpn` | `NetworkManager-openvpn-gnome`; no KDE, `NetworkManager-openvpn` e `plasma-nm-openvpn` (o diálogo do Plasma) |
-| `go`, `node`, `claude_code`, `deploy_dev`, `papel_parede`, `atalhos_gnome`, `apps_gnome` | iguais |
+| `go`, `node`, `claude_code`, `deploy_dev`, `papel_parede`, `atalhos`, `menu_apps` | iguais |
 
 No **Fedora KDE Plasma**, os módulos do desktop seguem a variante do KDE
 (veja [No KDE Plasma](#no-kde-plasma)) e o `temas_yaru` fica indisponível:
@@ -181,10 +181,10 @@ não funciona por cima de um deployment com base nova. No host, o
 | `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
 | `virt_manager` | QEMU/KVM e libvirt nas camadas; o virt-manager pelo Flatpak. Os grupos `libvirt` e `kvm` são copiados de `/usr/lib/group` para o `/etc/group` antes do `usermod` |
-| `extensoes_gnome` | igual, com o `make` nas camadas (extensões instaladas do git) |
+| `extensoes` | igual, com o `make` nas camadas (extensões instaladas do git) |
 | `appimages` | igual, no host, com o FUSE 2 (`fuse-libs`) nas camadas |
 | `mirrors`, `remover_libreoffice` | indisponíveis |
-| `papel_parede`, `atalhos_gnome`, `apps_gnome` | iguais |
+| `papel_parede`, `atalhos`, `menu_apps` | iguais |
 
 O **Kinoite** (KDE) ainda não é suportado. As variantes do KDE já existem,
 então ele deve entrar como a mesma família, com `Desktop=KDE`.
@@ -206,7 +206,7 @@ Nos dois:
 | `mise` | com base anterior à 26.04, pelo repositório APT oficial (`mise.jdx.dev/deb`, chave conferida), já que o `extrepo` não reconhece a distribuição |
 | `temas_yaru` | **indisponível**: o tema e os ícones da distribuição (Mint-Y, temas do Zorin) ficam como estão |
 
-No **Zorin OS** (GNOME), o resto é igual ao Ubuntu; o `extensoes_gnome`
+No **Zorin OS** (GNOME), o resto é igual ao Ubuntu; o `extensoes`
 ativa a barra de tarefas e o AppIndicator que vêm com o Zorin no lugar da
 dock e do AppIndicator do Ubuntu, sem baixar o Dash to Dock por cima da
 barra (veja [Extensões do GNOME](#extensões-do-gnome)).
@@ -218,26 +218,36 @@ Cinnamon, com os mesmos IDs:
 |----|---------|
 | `flatpaks` | só o Flathub e a lista de apps (o Mint já traz o Flatpak, e a loja dele mostra os Flatpaks); sem o GNOME Software com o plugin snap, que puxaria o snapd que o Mint bloqueia; sem o Gradia, já que a captura de tela no Cinnamon é do Flameshot |
 | `papel_parede` | `org.cinnamon.desktop.background` |
-| `atalhos_gnome` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
+| `atalhos` | **Atalhos do Cinnamon**: `GNOME/atalhos-cinnamon.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
 | `nautilus` | **Nemo**: ações do Nemo (`~/.local/share/nemo/actions`) "Abrir com o VSCode" (na seleção ou no fundo da pasta) e "Copiar caminho", e a pasta Projetos |
-| `apps_gnome` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
-| `extensoes_gnome` | **Applets do Cinnamon**, no lugar das extensões de lock keys e do GSConnect: o `kdeconnect` (apt) e os applets da [Cinnamon Spices](https://cinnamon-spices.linuxmint.com/) `betterlock` (Caps Lock e Num Lock no painel; só funciona na sessão X11) e `kdecapplet@joejoetv` (dispositivos do KDE Connect), baixados do repositório oficial no commit fixado em `pins.go` e colocados no painel à esquerda do applet de teclado (sem duplicar). Também adiciona ao Nemo a ação "Enviar pelo KDE Connect" (com o `zenity` ou o `xenity`) e, se o ufw estiver ativo, libera as portas 1714 a 1764 (TCP e UDP) do KDE Connect |
+| `menu_apps` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
+| `extensoes` | **Applets do Cinnamon**, no lugar das extensões de lock keys e do GSConnect: o `kdeconnect` (apt) e os applets da [Cinnamon Spices](https://cinnamon-spices.linuxmint.com/) `betterlock` (Caps Lock e Num Lock no painel; só funciona na sessão X11) e `kdecapplet@joejoetv` (dispositivos do KDE Connect), baixados do repositório oficial no commit fixado em `pins.go` e colocados no painel à esquerda do applet de teclado (sem duplicar). Também adiciona ao Nemo a ação "Enviar pelo KDE Connect" (com o `zenity` ou o `xenity`) e, se o ufw estiver ativo, libera as portas 1714 a 1764 (TCP e UDP) do KDE Connect |
 
 ## No CachyOS
 
 O CachyOS é da família Arch: os módulos usam o `pacman` (`-S --needed
 --noconfirm`) e os repositórios oficiais (do Arch e do CachyOS). O que só
-existe no **AUR** é instalado com o `paru`, que o CachyOS traz, **como o
-usuário alvo** (o `makepkg` não roda como root): Google Chrome
-(`google-chrome`), o VSCode da Microsoft (`visual-studio-code-bin`) e, no
-`php_sqlserver`, o `msodbcsql`, o `mssql-tools` e o `php-sqlsrv`. O `paru`
-chama o `sudo pacman` no fim, então, só durante cada instalação do AUR, um
-arquivo em `/etc/sudoers.d/90-post-install-aur` libera **só o
-`/usr/bin/pacman`** sem senha para esse usuário: a regra é validada com
-`visudo -cf` antes de entrar no lugar e removida no fim, mesmo se a
-instalação falhar. O `--skipreview` pula a revisão interativa dos
-PKGBUILDs — os pacotes do AUR não têm a mesma revisão dos repositórios
-oficiais.
+existe no **AUR** — o Google Chrome (`google-chrome`), o VSCode da Microsoft
+(`visual-studio-code-bin`) e, no `php_sqlserver`, o `msodbcsql`, o
+`mssql-tools` e o `php-sqlsrv` — é compilado pelo `makepkg`, sem dar ao
+usuário nenhum poder de root:
+
+1. o PKGBUILD é clonado **como o usuário alvo**, no commit fixado em
+   [`pins.go`](internal/pins/pins.go). Quando o PKGBUILD muda, o workflow
+   `pins.yml` abre um PR com o link do diff no AUR: esse PR é a revisão do
+   PKGBUILD, que roda nas instalações;
+2. as dependências do `.SRCINFO` que faltarem entram como root, dos
+   repositórios oficiais (`pacman -S --needed --asdeps`);
+3. o `makepkg` compila como o usuário (ele não roda como root), numa pasta
+   que só ele acessa;
+4. o pacote gerado é copiado para o diretório de trabalho do root (sem
+   seguir links) e instalado de lá com o `pacman -U`.
+
+Se o pacote já estiver instalado na versão do commit fixado, nada é
+compilado. As versões anteriores liberavam o `pacman` sem senha num
+`/etc/sudoers.d/90-post-install-aur` durante o `paru`; se uma execução
+delas morreu no meio, o arquivo é removido no início da execução seguinte,
+em qualquer distribuição.
 
 O padrão do CachyOS é o fish; o módulo `shell` troca para o Zsh como nas
 outras distribuições, e os scripts como o usuário rodam sempre no bash (veja
@@ -273,10 +283,10 @@ uma variante do KDE, com os mesmos IDs (e o tema da distribuição não muda):
 | ID | No KDE |
 |----|--------|
 | `papel_parede` | `plasma-apply-wallpaperimage` (precisa da sessão do Plasma aberta), e a mesma imagem na tela de bloqueio e na tela de login (Plasma Login ou SDDM; veja [Papel de parede](#papel-de-parede)) |
-| `atalhos_gnome` | **Atalhos do KDE**: o Print continua com o Spectacle; Meta+Shift+S captura uma região (junto do padrão Meta+Shift+Print) e Meta+Shift+R grava uma região, no `kglobalshortcutsrc`, e o volume muda de 2 em 2% (`VolumeStep` no `plasmaparc`, como o `volume-step` do GNOME); Meta+. abre o seletor de emojis (`plasma-emojier`) e as bordas da tela ficam desativadas (o canto superior esquerdo deixa de abrir a Visão geral: `BorderActivate=9` no `kwinrc`); valem a partir do próximo login |
+| `atalhos` | **Atalhos do KDE**: o Print continua com o Spectacle; Meta+Shift+S captura uma região (junto do padrão Meta+Shift+Print) e Meta+Shift+R grava uma região, no `kglobalshortcutsrc`, e o volume muda de 2 em 2% (`VolumeStep` no `plasmaparc`, como o `volume-step` do GNOME); Meta+. abre o seletor de emojis (`plasma-emojier`) e as bordas da tela ficam desativadas (o canto superior esquerdo deixa de abrir a Visão geral: `BorderActivate=9` no `kwinrc`); valem a partir do próximo login |
 | `nautilus` | **Dolphin**: service menus (`~/.local/share/kio/servicemenus`) "Abrir com o VSCode" e "Copiar caminho", e a pasta Projetos (diretório XDG) |
-| `apps_gnome` | **Painéis do Plasma**: troca os painéis da máquina pelos de `GNOME/painel-kde.appletsrc` e `GNOME/painel-kde.plasmashellrc`, exatamente como na máquina de referência (veja abaixo) |
-| `extensoes_gnome` | **indisponível**: as extensões do GNOME não rodam no Plasma |
+| `menu_apps` | **Painéis do Plasma**: troca os painéis da máquina pelos de `GNOME/painel-kde.appletsrc` e `GNOME/painel-kde.plasmashellrc`, exatamente como na máquina de referência (veja abaixo) |
+| `extensoes` | **indisponível**: as extensões do GNOME não rodam no Plasma |
 
 No Kubuntu, o que muda fora do desktop: o `flatpaks` instala o backend de
 Flatpak do Discover (`plasma-discover-backend-flatpak`) no lugar do GNOME
@@ -313,9 +323,9 @@ desmarcado sozinho.
 
 | Grupo | ID | O que faz |
 |-------|----|-----------|
-| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede |
+| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede, preferindo os que atendem por HTTPS; o `security.ubuntu.com` fica (as atualizações de segurança saem dele primeiro) e, sem nenhum mirror respondendo, os repositórios ficam como estão |
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
-| | `atualizacao` | `apt update` + `apt upgrade` |
+| | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
 | | `shell` | Zsh como shell padrão e os dotfiles (Oh My Zsh, plugins, tema, fontes) |
@@ -336,24 +346,54 @@ desmarcado sozinho.
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
 | | `ruby` | Ruby pelo mise, Bundler e Jekyll |
-| | `claude_code` | Claude Code, com a configuração de `Claude/` copiada para `~/.claude` |
+| | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS, que não tem repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |
 | | `ovpn` | importa os `.ovpn` de `OVPN/` no NetworkManager |
 | | `virt_manager` | QEMU/KVM, libvirt e virt-manager |
-| GNOME e aparência | `temas_yaru` | temas e ícones Yaru, sincronizados com os apps Flatpak |
+| Desktop e aparência | `temas_yaru` | temas e ícones Yaru, sincronizados com os apps Flatpak |
 | | `papel_parede` | aplica o papel de parede escolhido |
-| | `extensoes_gnome` | extensões de `GNOME/extensoes.txt` e as preferências delas |
-| | `atalhos_gnome` | atalhos de `GNOME/atalhos.dconf` |
+| | `extensoes` | extensões de `GNOME/extensoes.txt` e as preferências delas |
+| | `atalhos` | atalhos de `GNOME/atalhos.dconf` |
 | | `nautilus` | "Abrir com o VSCode", "Copiar caminho" e a pasta Projetos |
-| | `apps_gnome` | favoritos e pastas do menu de apps |
-| Finalização | `limpeza` | `apt autoremove` + `apt clean` |
+| | `menu_apps` | favoritos e pastas do menu de apps |
+| Finalização | `limpeza` | `apt-get autoremove` + `apt-get clean` |
 
 O `shell` roda antes do `mise` porque o instalador do Oh My Zsh troca o
 `~/.zshrc`, e o `mise` acrescenta a ativação nele. Desmarcado o `shell`, ele
 escreve só nos arquivos que existirem (`.zshrc`/`.bashrc`). `node`, `rust` e
 `ruby` dependem do `mise` e o marcam junto.
+
+Os IDs `atalhos`, `menu_apps` e `extensoes` se chamavam `atalhos_gnome`,
+`apps_gnome` e `extensoes_gnome` (o grupo, "GNOME e aparência"), de quando só
+havia o GNOME. Os nomes antigos continuam valendo em `--modules` e
+`--skip`, com um aviso.
+
+No Ubuntu e derivados, todo `apt-get` espera até 10 minutos pelo lock do
+dpkg, em vez de falhar logo depois da instalação do sistema, quando a
+atualização automática costuma estar rodando. O `apt-get update` faz o
+mesmo com o lock das listas: tenta de novo enquanto outro programa o
+segura. Numa atualização, o arquivo de configuração que você alterou é
+mantido sem pergunta (`--force-confold`).
+
+### Perfis
+
+Sem `--modules`, os módulos marcados são os do perfil (`--perfil`):
+
+| Perfil | Marca |
+|--------|-------|
+| `essencial` (padrão) | Sistema, Terminal, Aplicativos, Desktop e aparência e Finalização |
+| `dev` | o essencial mais o Desenvolvimento |
+| `completo` | tudo, inclusive Rede e virtualização e os módulos com ⚠ |
+
+Os módulos com ⚠ removem algo, trocam uma configuração do usuário ou
+instalam algo pessoal do autor, e só vêm marcados no `completo`:
+`remover_libreoffice`, `flatpaks_jogos`, `shell` (os dotfiles do autor),
+`deploy_dev` e `menu_apps` (substitui os favoritos e as pastas do menu; no
+KDE, os painéis). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
+estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
+pelo `--modules`.
 
 ## mise (Node, pnpm, Rust, Ruby)
 
@@ -436,17 +476,22 @@ Releases anteriores a essa mudança não têm atestado.
    compatível com o GNOME Shell da máquina, lista essas extensões
    (desmarcadas) para instalar mesmo assim, se quiser — veja
    [Extensões do GNOME](#extensões-do-gnome).
-5. Checklist com todos os módulos, já marcados:
+5. Checklist com todos os módulos, com os do perfil (`--perfil`, padrão
+   `essencial`; veja [Perfis](#perfis)) já marcados:
    - `↑`/`↓` (ou `j`/`k`) — mover · `espaço` — marcar/desmarcar · `a` — todos
    - os módulos aparecem agrupados (veja [Módulos](#módulos)); o painel
      abaixo mostra a descrição do módulo e as dependências
    - marcar um módulo marca as dependências dele; desmarcar uma dependência
      desmarca quem depende dela (com aviso na tela)
-6. Confirmação com a lista do que vai rodar (e o papel de parede e as extensões forçadas).
+6. Confirmação com a lista do que vai rodar (e o papel de parede, as extensões forçadas
+   e, com o motivo, os módulos marcados com ⚠).
 7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
-   interrompe o comando em andamento.
+   interrompe o comando em andamento. Um `SIGTERM`, `SIGINT` ou `SIGHUP`
+   (terminal fechado) cancela do mesmo jeito, sem confirmação: o programa
+   espera o comando atual encerrar e os passos de limpeza (ex.: voltar o
+   plasmashell) antes de sair, para não deixar processos órfãos.
 8. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
    também fica impresso no terminal depois que a TUI fecha).
 
@@ -460,6 +505,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--user NOME` | usuário alvo (pula a pergunta) |
 | `--modules a,b` | seleciona só esses módulos (IDs de `--list`) |
 | `--skip a,b` | desmarca esses módulos |
+| `--perfil NOME` | módulos marcados: `essencial` (padrão), `dev` ou `completo` (veja [Perfis](#perfis)); `--modules` o ignora |
 | `--dry-run` | simula: lista comandos/arquivos sem alterar nada (não exige root) |
 | `--no-tui` | saída em texto simples |
 | `--yes` | não pede confirmação (modo texto) |
@@ -473,8 +519,22 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--version` | mostra a versão |
 
 Sem terminal interativo (pipe, CI), o programa usa o modo texto
-automaticamente e roda todos os módulos (menos os de `--skip`); nesse caso
+automaticamente e roda os módulos do perfil (menos os de `--skip`); nesse caso
 `--user` é obrigatório.
+
+Antes de começar, o programa confere o espaço livre em `/`, `/var` e
+`/home` (no Silverblue, `/sysroot` no lugar do `/`) e a rede. Com menos de
+5 GiB livres ou sem resposta do github.com, ele avisa; com menos de 1 GiB,
+não começa, porque um disco cheio no meio do dpkg deixa pacotes pela metade
+(no `--dry-run`, só avisa).
+
+A TUI precisa de um terminal de pelo menos 80×24; num menor, ela mostra só
+um aviso até a janela crescer (uma execução em andamento continua). Com a
+variável `NO_COLOR` definida ([no-color.org](https://no-color.org)), nem a
+TUI nem o modo texto usam cores.
+
+Se algum módulo falhar, o resumo final mostra o comando que roda de novo só
+o que falhou, foi pulado ou cancelado, com as mesmas opções.
 
 ## Atualização
 
@@ -486,7 +546,12 @@ Ao iniciar, o post-install consulta a última release no GitHub (com prazo de
 - **`--dry-run`, `--yes` ou sem terminal** — só avisa, sem atualizar.
 
 Atualizar baixa o `.tar.gz` da release, confere o SHA-256 (pelo `.sha256`
-publicado e pelo digest que o GitHub calcula) e substitui o binário. Quando
+publicado e pelo digest que o GitHub calcula) e a assinatura ed25519 do
+`.sig` (feita pelo workflow de release, conferida pela chave pública
+embutida no binário, cobrindo a tag e o SHA-256) e substitui o binário. O
+SHA-256 sozinho vem da mesma origem que o pacote; a assinatura é o que
+impede quem conseguir trocar os arquivos da release de fazer a atualização
+aceitar outro pacote. Quando
 ele roda de dentro do pacote da release (com `GNOME/` ao lado), atualiza
 também `GNOME/`, `Wallpapers/`, `README.md`, `OVPN/README.md` e
 `Claude/README.md` — os seus `.ovpn`, a sua configuração do Claude e os
@@ -496,6 +561,23 @@ final, o programa mostra o comando para executar de novo (com as mesmas
 opções) e sai.
 
 Builds locais (`go build`, versão `dev`) não verificam atualização.
+
+### Chave de assinatura
+
+A chave é gerada uma vez, fora do repositório:
+
+```sh
+go run ./cmd/assinar -gerar ~/post-install-chave   # grava a privada (0600) e mostra a pública
+gh secret set POST_INSTALL_CHAVE_ASSINATURA < ~/post-install-chave
+rm ~/post-install-chave
+```
+
+A pública vai em `chavePublica` (`internal/update/assinatura.go`). A
+privada fica só no secret: o passo *Assinar o pacote* do `release.yml`
+falha sem ele, para nenhuma release sair sem assinatura. Para trocar a
+chave, gere outra, atualize o secret e a `chavePublica` no mesmo PR: as
+versões antigas, com a chave antiga, deixam de aceitar a atualização
+automática e precisam baixar a release à mão uma vez.
 
 ## Log em arquivo
 
@@ -508,34 +590,76 @@ transferido para o usuário alvo — o programa roda como root):
   executado e a saída crua de `apt`/`flatpak`/`curl`. Bom para
   investigar uma falha.
 
+Como o programa roda como root e a pasta costuma ser de um usuário, os
+arquivos são sempre criados do zero e sem seguir links simbólicos (se já
+houver algo com o mesmo nome, entra o sufixo `-2`, `-3`...), e o dono muda
+pelo arquivo já aberto. Um `--log-dir` que seja um link simbólico só é
+aceito se o link for do root.
+
+## Backups
+
+Antes de substituir ou apagar um arquivo do sistema (as listas de
+repositórios do APT e do DNF, por exemplo), o programa guarda uma cópia do
+conteúdo anterior em `/var/backups/post-install/<data-hora>/`, no mesmo
+caminho a partir da raiz (ex.:
+`/var/backups/post-install/2026-12-15_211040/etc/apt/sources.list.d/ubuntu.sources`).
+O log mostra cada cópia. Os arquivos são gravados de forma atômica (um
+temporário na mesma pasta, renomeado por cima), para uma queda de energia
+ou um disco cheio não deixarem um arquivo pela metade. Sem mudança no
+conteúdo, nada é gravado nem copiado; gravado duas vezes na mesma execução,
+fica a cópia do original.
+
+O que muda na configuração do usuário vai para
+`~/.local/share/post-install/backups/<data-hora>/`:
+
+- o `dconf dump` dos caminhos alterados (ex.: `org_gnome_shell.dconf` para
+  `/org/gnome/shell/`), antes dos favoritos, das pastas do menu, das
+  extensões e dos atalhos. Para voltar:
+  `dconf reset -f /org/gnome/shell/ && dconf load /org/gnome/shell/ < org_gnome_shell.dconf`;
+- os arquivos dos painéis do Plasma (`plasma-org.kde.plasma.desktop-appletsrc`
+  e `plasmashellrc`), antes de trocá-los. Para voltar, copie-os de volta
+  para `~/.config/` com o Plasma fechado.
+
 ## Estrutura do projeto
 
 ```
 cmd/post-install/main.go    # flags, verificação de root, TUI x modo texto
+cmd/assinar/main.go         # assina o pacote da release (workflow) e gera a chave
 internal/
+  core/                     # tipos compartilhados: Module, Ctx, Distro, Escolhas e os grupos
+  comum/                    # peças sem distribuição: quem chama escolhe qual usar
+    pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
+    repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
+    usuario/                #   home do usuário alvo, grupos e backups da configuração dele
+    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e dotfiles, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
+    release/                #   assets das releases do GitHub, com o SHA-256 conferido
+    solaar/                 #   início do Solaar com a sessão e a regra UDEV embutida (42-logitech-unify-permissions.rules)
+    appimage/               #   AppImages das releases do GitHub
+    gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
+    flatpak/                #   Flathub e instalação de apps
+    menu/                   #   apps instalados (.desktop), favoritos e pastas do menu
+    papelparede/            #   imagens oferecidas e cópia da escolhida para a home
+    projetos/               #   pasta de projetos (Nautilus, Nemo e Dolphin)
+  desktop/                  # o que é de um desktop só, sem saber a distribuição
+    gnome/                  #   extensões, atalhos, menu de apps, papel de parede, botões das janelas e Nautilus
+    kde/                    #   painéis do Plasma (modelo de GNOME/painel-kde.*), atalhos, papel de parede e telas de bloqueio e login, Dolphin
+    cinnamon/               #   applets (lock keys e KDE Connect), favoritos do menu e da barra, atalhos, papel de parede, Nemo
+  distro/                   # cada distribuição: como reconhecê-la, a lista de módulos (modulos.go) e o código deles
+    silverblue/             #   camadas do rpm-ostree, distrobox de desenvolvimento e o que roda no host
+    ubuntu/                 #   os módulos no Ubuntu: pacotes e repositórios (Mozilla, Microsoft, mise...), mirrors, temas Yaru (yaru-flatpak-sync.sh)
+    fedora/                 #   os módulos no Fedora: pacotes e .repo, dnf, firewalld, ícones Yaru e adw-gtk3
+    cachyos/                #   os módulos no CachyOS: pacman, AUR e rate-mirrors
+    mint/ zorin/            #   o Linux Mint e o Zorin OS: a lista do Ubuntu com o que muda neles
+  pins/                     # commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
   runner/                   # execução de comandos, downloads, escrita de arquivos, dry-run
     box.go                  #   execução dentro da distrobox (Silverblue)
   runlog/                   # logs .log/.raw.log e repasse das mensagens à interface
   engine/                   # dependências entre módulos e execução em ordem
-  modules/                  # os módulos (um arquivo por grupo)
-    module.go               #   tipo Module, grupos, ordem de execução (All) e helpers
-    pins.go                 #   commits fixados dos repositórios executados (pessoais e da Cinnamon Spices)
-    sistema.go              #   Sistema e Finalização: atualização, limpeza
-    mirrors.go              #   mirrors (teste de velocidade dos mirrors do Ubuntu)
-    terminal.go             #   Terminal: ferramentas (gh, gt...), Zsh e dotfiles
-    apps.go                 #   Aplicativos: Chrome, Bitwarden, LibreOffice, Flatpaks, Solaar
-    mozilla.go              #   Firefox e Thunderbird (repositório da Mozilla, remoção dos snaps)
-    dev.go                  #   Desenvolvimento: GCM, Podman, VSCode, Go, mise, Node, PHP/SQL Server, Rust, Ruby, Claude Code, deploy-dev
-    rede.go                 #   Rede e virtualização: Tailscale, firewall, OpenVPN, virt-manager
-    aparencia.go            #   temas Yaru (+ sincronização com o Flatpak) e Nautilus
-    wallpaper.go            #   papel de parede (cópia para ~/.local/share/backgrounds + gsettings)
-    gnome_extensoes.go      #   extensões do GNOME (extensions.gnome.org ou git + gsettings + dconf)
-    gnome_atalhos.go        #   atalhos do GNOME (dconf)
-    gnome_apps.go           #   favoritos e pastas do menu de apps (por categoria)
-    kde_painel.go           #   painéis do Plasma (modelo de GNOME/painel-kde.*)
-    silverblue.go           #   Silverblue: camadas do rpm-ostree, distrobox de desenvolvimento
+  plataforma/               # escolhe a distribuição do sistema e junta os módulos de todas
+    todas.go                #   as distribuições suportadas
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
+  arquitetura_test.go       # confere pelos imports que distribuições e desktops não se importam
   config/flatpaks.go        # listas de Flatpaks (apps e jogos)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
   tui/                      # interface Bubble Tea
@@ -546,111 +670,208 @@ internal/
 
 ## Adicionando ou editando um módulo
 
-1. Declare o módulo no arquivo do grupo dele, em `internal/modules/`:
+Cada distribuição tem a **própria lista** de módulos, em
+`internal/distro/<nome>/modulos.go`, na ordem de execução. Não existe uma
+lista única com variantes por distribuição: um módulo existe numa
+distribuição se está na lista dela.
+
+1. Escreva o construtor do módulo no lugar certo:
+   - no pacote da distribuição (`internal/distro/<nome>/`), se o código é
+     dela (um repositório, um nome de pacote);
+   - em `internal/comum/<assunto>/`, se mais de uma distribuição roda o mesmo
+     código. Lá, o que muda entre elas entra como parâmetro (ex.:
+     `rede.Ufw(plasma)`, `flatpak.Jogos(flathub)`), e o pacote não importa
+     nenhuma distribuição nem desktop;
+   - em `internal/desktop/<nome>/`, se mexe no desktop (veja
+     [Adicionando um desktop](#adicionando-um-desktop)).
+
    ```go
-   var meuModulo = Module{
-       ID:    "meu_modulo",
-       Grupo: GrupoDesenvolvimento,
-       Title: "Título no menu",
-       Desc:  "Descrição de uma linha",
-       Deps:  []string{"mise"}, // opcional
-       Run: func(c *Ctx) error {
-           c.Log.Infof("Fazendo algo...")
-           if err := c.install("pacote"); err != nil {
-               return err
-           }
-           c.Log.Successf("Pronto.")
-           return nil
-       },
+   // Go é o Go pelo pacote da distribuição.
+   func Go() core.Module {
+       return core.Module{
+           ID:    "go",
+           Grupo: core.GrupoDesenvolvimento,
+           Title: "Go",
+           Desc:  "Go pelo pacote golang do Ubuntu",
+           Run: func(c *core.Ctx) error {
+               c.Log.Infof("Instalando o Go...")
+               if err := c.Pacotes.Instalar(c, nil, "golang"); err != nil {
+                   return err
+               }
+               c.Log.Successf("Go instalado.")
+               return nil
+           },
+       }
    }
    ```
-2. Inclua-o em `All()` (`internal/modules/module.go`) entre os módulos do
-   mesmo grupo — um teste garante que cada grupo fica junto e na ordem.
-3. O `Run` é o caminho do Ubuntu. Para o módulo existir também no Fedora,
-   preencha `Fedora` com uma `Variante` (sem ela, o módulo fica indisponível
-   lá: some da TUI e do `--list`, e `--modules` só avisa). `Title`/`Desc`
-   vazios e `Deps` nil herdam os do módulo:
-   ```go
-   Fedora: &Variante{
-       Desc: "Descrição no Fedora", // opcional
-       Run: func(c *Ctx) error {
-           return c.install("pacote-no-fedora") // dnf no Fedora
-       },
-   },
-   ```
-   `Disponiveis(sys)` devolve a lista já adaptada à distribuição detectada;
-   no Ubuntu, é a própria `All()`.
-4. O Zorin OS usa o `Run` do Ubuntu. No Linux Mint também, a menos que o
-   campo `Mint` tenha uma `Variante` — necessária nos módulos que mexem no
-   desktop (o Mint usa o Cinnamon). `Mint: &Variante{Indisponivel: true}`
-   tira o módulo do Mint. O campo `Zorin` funciona do mesmo jeito no Zorin
-   OS. Um teste garante que todo módulo do grupo "GNOME e aparência" tem a
-   variante do Mint.
-5. No CachyOS, o módulo precisa do campo `Arch` (como o `Fedora`: sem ele,
-   fica indisponível; um teste garante que todos têm). No KDE Plasma
-   (Kubuntu, CachyOS e Fedora KDE), o campo `KDE` fica por cima da variante
-   da família — necessário nos módulos do grupo "GNOME e aparência" (um
-   teste confere). Como vale nas três famílias, o que muda de pacote entre
-   elas fica num `c.fedora()`/`c.arch()` dentro dele, e o que muda no KDE
-   fora do desktop fica na variante da família (com `c.kde()`).
-6. No Silverblue, o módulo precisa do campo `Silverblue` (sem ele, fica
-   indisponível). A variante é aplicada **por cima da do Fedora**, então o
-   que ela não define vem de lá. Ela tem três campos próprios:
-   - `Box: true` roda o módulo na distrobox `dev`, com o código do Fedora, e
-     o faz depender do `box_dev`;
-   - `Camadas` lista os pacotes de que ele precisa no host;
+
+   `Deps`, opcional, lista os IDs dos módulos que precisam rodar antes (ex.:
+   `[]string{"mise"}` no `node`): a seleção os inclui junto.
+
+   Prefira duplicar algumas linhas em duas distribuições a criar uma
+   abstração que as junte de novo.
+2. Inclua o módulo no `Modulos()` de cada distribuição em que ele existe,
+   entre os módulos do mesmo grupo. O **ID** é o que o `--modules` e o
+   `--skip` aceitam: use o mesmo ID em todas as distribuições e não o troque
+   depois: quem usa `--modules` e `--skip` em scripts depende dele. Se
+   precisar renomear, o ID antigo tem que continuar aceito como alias (no
+   tratamento das flags, em `cmd/post-install/main.go`).
+3. O Linux Mint e o Zorin OS partem da lista do Ubuntu
+   (`ubuntu.Modulos(false)`): o que entra nela chega a eles. Para usar outro
+   módulo com o mesmo ID, troque-o com `core.Trocar(lista, novo)`; para
+   tirá-lo, `core.Sem(lista, "id")`. As duas entram em pânico se o ID não
+   estiver na lista, para nada sumir sem aviso.
+4. No Silverblue (`internal/distro/silverblue/modulos.go`), escolha onde o
+   módulo roda:
+   - `naBox(m, desc)` roda o módulo do Fedora na distrobox `dev` e o faz
+     depender do `box_dev`;
+   - `nasCamadas(m, pacotes...)` lista os pacotes de que ele precisa no host,
+     e `comCamadas(m)` o faz depender do `camadas` quando há algo nelas;
    - `PrepararCamadas` grava o que esses pacotes precisam antes (ex.: um
      `.repo`).
 
-   Com `Camadas` ou `PrepararCamadas`, o módulo depende do `camadas`. Um
-   módulo sem `Run` (o caminho do Ubuntu), com só a variante do Silverblue,
-   existe só no Silverblue (`camadas` e `box_dev`). Dentro de um módulo do
-   host, `c.naBox()` dá o `Ctx` da box e `c.temBox()` diz se ela existe ou
-   vai ser criada.
+   Dentro de um módulo do host, `silverblue.NaBox(c)` dá o `Ctx` da box e
+   `silverblue.TemBox(c)` diz se ela existe ou vai ser criada.
+5. Rode os testes. Os de `internal/plataforma` conferem, em todas as
+   combinações de distribuição e desktop:
+   - IDs únicos, grupos juntos e na ordem, e dependências presentes na lista
+     (`listas_test.go`);
+   - que todo módulo do Ubuntu existe no Fedora, no CachyOS, no Mint e no
+     Zorin (salvo as exceções documentadas nos testes);
+   - que o grupo "Desktop e aparência" do Mint e do KDE não roda o código do
+     GNOME;
+   - no Silverblue, quais módulos rodam na box e quais dependem das camadas
+     (`silverblue_test.go`).
 
-Dentro de `Run`, use os helpers do `Ctx` em vez de `os/exec` direto, para a
+   Depois, regrave os [golden](#testes-golden) e revise a diferença.
+
+Dentro de `Run`, use os helpers do `Ctx` (o tipo fica em `internal/core`) em vez de `os/exec` direto, para a
 saída ir para a TUI/logs e o `--dry-run` funcionar:
 
 - `c.Run(...)`/`c.RunEnv(...)` — comando que altera o sistema (falha = erro)
 - `c.Try(...)` — comando que altera o sistema, silencioso, devolve `bool`
 - `c.Probe(...)`/`c.Output(...)` — consultas somente-leitura (rodam mesmo no dry-run)
 - `c.AsUser(script)` — shell como o usuário alvo (`su -s /bin/bash - usuario -c`: sempre no bash, mesmo que o shell de login dele seja outro, como o fish)
-- `c.install(...)`, `c.garantir(comando, pacote)`, `c.flatpakInstall(...)`
-- `c.install(...)` usa o `apt` no Ubuntu, o `dnf` no Fedora (e na box do
-  Silverblue) e o `pacman` no CachyOS (os nomes de pacote são os da
-  distribuição); no host do Silverblue, só confere se os pacotes vieram das
-  camadas;
-  `c.pacoteInstalado(pkg)` consulta o `dpkg`, o `rpm` ou o `pacman`
-- `c.instalarAUR(...)` — pacotes do AUR pelo `paru`, como o usuário alvo,
-  com o `pacman` liberado no sudoers só durante a instalação (CachyOS)
-- `instalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
-- `instalarChaveRPM(c, url, nome, fingerprints...)` e `repoRPM(c, nome, título, baseurl, chave)` —
-  chave conferida em `/etc/pki/rpm-gpg` (com `rpm --import`) e `.repo` em
-  `/etc/yum.repos.d` com `gpgcheck=1`
+- `c.Limpeza()` — cópia do `Ctx` cujos comandos rodam mesmo depois do
+  cancelamento (com prazo de um minuto): para desfazer uma alteração deixada
+  pela metade, como voltar o plasmashell
+- `c.Pacotes.Instalar(c, env, pacotes...)` — o gerenciador de pacotes da
+  distribuição (`internal/comum/pacotes`): o `apt` no Ubuntu, o `dnf` no
+  Fedora (e na box do Silverblue) e o `pacman` no CachyOS; no host do
+  Silverblue, só confere se os pacotes vieram das camadas.
+  `c.Pacotes.Instalado(c, pacote)` consulta o `dpkg`, o `rpm` ou o `pacman`
+- `pacotes.Garantir(c, comando, pacote)` — instala o pacote se o comando
+  não existir; `flatpak.Instalar(c, apps...)` e `flatpak.Garantir(...)`
+  para os Flatpaks
+- `repo.InstalarAUR(c, pins.AUR, pacotes...)` — pacotes do AUR, na ordem
+  dada (as dependências do AUR antes): o PKGBUILD no commit de `pins.AUR`
+  (`internal/pins/pins.go`), compilado pelo `makepkg` como o usuário alvo e
+  instalado com o `pacman -U` (CachyOS)
+- `repo.InstalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
+- `repo.InstalarChaveRPM(c, url, nome, fingerprints...)` e `repo.RepoRPM(c, nome, título, baseurl, chave)` —
+  chave conferida em `/etc/pki/rpm-gpg` (o dnf a importa pelo `gpgkey` do
+  `.repo`) e `.repo` em `/etc/yum.repos.d` com `gpgcheck=1`; as
+  fingerprints ficam em `internal/comum/repo/fingerprints.go`
+- `repo.ClonarFixado(repo, commit, dir)` — linhas de shell que clonam um
+  repositório já no commit fixado em `pins.go`
+- `release.UltimoAsset(...)`, `release.Baixar(...)` e
+  `release.ConferirSHA256(...)` — assets de releases do GitHub, conferidos
 - `c.Download(url, destino)`, `c.Temp(nome)`, `c.WriteFile(...)`, `c.AppendFile(...)`
+- `c.CopiarArquivo(origem, destino, perm)` — copia como root um arquivo de
+  uma pasta do usuário (um pacote, uma imagem), lendo-o com as permissões
+  do usuário, para um destino novo (`O_EXCL`, sem seguir links)
+- `c.WriteFile(...)` grava de forma atômica, com backup do conteúdo anterior;
+  `c.Remove(arquivo)` apaga com backup (veja [Backups](#backups))
+- `usuario.BackupDconf(caminho)` e `usuario.BackupArquivo(arquivo)` — trechos
+  para o script do `c.AsUser` que guardam a configuração do usuário antes de
+  alterá-la; `usuario.Home(c)` é a home do usuário alvo e
+  `usuario.AdicionarAoGrupo(c, grupo)` o põe num grupo
 - `c.Log.Infof/Successf/Warnf(...)` — avisos marcam o módulo como "concluído com avisos"
 - `c.Exists(...)`, `c.LookPath(...)`, `c.ReadFile(...)`, `c.Stat(...)`, `c.FileExists(...)`,
   `c.Glob(...)` — consultas à máquina (no lugar de `os.*`/`exec.LookPath`)
 
+## Adicionando uma distribuição
+
+Uma distribuição nova é um pacote novo; as existentes não mudam.
+
+1. Crie `internal/distro/<nome>/`, com os construtores dos módulos que só
+   ela usa, a lista em `modulos.go` e um `distro.go`:
+   ```go
+   // Distro é o <nome>.
+   func Distro() core.Distro {
+       return core.Distro{
+           Nome:      "<Nome>",
+           Reconhece: func(sys *sysinfo.Info) bool { return sys.ID == "<id>" },
+           Desktops:  []sysinfo.Desktop{sysinfo.GNOME},
+           Modulos:   func(sysinfo.Desktop) []core.Module { return Modulos() },
+           Pacotes:   pacotes.Apt{},
+       }
+   }
+   ```
+   - `Reconhece` diz, pelo sistema detectado, se ele é esta distribuição.
+     Só uma pode reconhecer cada sistema: o `plataforma.Para` recusa um
+     sistema que nenhuma ou mais de uma reconheça.
+   - `Desktops` são os desktops suportados nela, e `Modulos(desktop)` a lista
+     com cada um.
+   - `Pacotes` é o gerenciador de pacotes (`internal/comum/pacotes`); um
+     gerenciador novo implementa `core.Pacotes` (`Instalar` e `Instalado`).
+   - `PrepararGrupo`, opcional, roda antes de pôr o usuário num grupo (o
+     Silverblue copia o grupo de `/usr/lib/group` para `/etc/group`).
+2. Inclua o `Distro()` dela em `internal/plataforma/todas.go`.
+3. Ensine o `internal/sysinfo` a aceitar o sistema (veja
+   [Detecção de sistema](#detecção-de-sistema-internalsysinfo)): o ID, a
+   família, as versões suportadas e o desktop.
+4. Se ela é derivada de outra, como o Mint e o Zorin do Ubuntu, a lista
+   pode partir da lista da base, com `core.Trocar` e `core.Sem`. Nesse caso,
+   registre o import em `excecoes`, em `internal/arquitetura_test.go`: o
+   teste recusa qualquer outro import entre distribuições, e também uma
+   exceção que ninguém usa mais.
+5. Acrescente os cenários dela em `internal/plataforma/golden_test.go`, grave
+   os golden e inclua-a nos testes de `listas_test.go` que conferem a lista
+   contra a do Ubuntu.
+
+## Adicionando um desktop
+
+1. Crie `internal/desktop/<nome>/`, com os módulos do grupo "GNOME e
+   aparência" para ele. O pacote não importa nenhuma distribuição nem outro
+   desktop (o `arquitetura_test.go` confere): o que muda entre as
+   distribuições (nomes de pacote, o nome do desktop no
+   `XDG_CURRENT_DESKTOP`) entra como parâmetro do construtor, como em
+   `gnome.Menu([]string{"ubuntu", "GNOME"})` e `kde.Atalhos("kde-spectacle")`.
+2. Use os **mesmos IDs** dos módulos do GNOME quando eles fazem a mesma
+   coisa (`papel_parede`, `atalhos`, `menu_apps`...), para o
+   `--modules` e o `--skip` valerem em todos os desktops. O que não tem equivalente fica de
+   fora da lista, como as extensões do GNOME no KDE.
+3. Acrescente o desktop ao `sysinfo.Desktop` e à detecção dele.
+4. Em cada distribuição que o suporta, inclua-o no `Desktops` do
+   `distro.go` e monte a lista dele no `modulos.go` (no Ubuntu, no Fedora e
+   no CachyOS, a função `desktop(...)`).
+5. Acrescente um cenário golden e um teste como o `TestModulosNoKDE`, que
+   confere que os módulos do grupo não são os do GNOME.
+
+## Testes golden
+
 Toda consulta à máquina ou à rede passa pelo `Ctx` porque os **testes
-golden** trocam a máquina por uma falsa. `golden_test.go` descreve cenários
+golden** trocam a máquina por uma falsa. `internal/plataforma/golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
 Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
-roda todos os módulos em dry-run contra cada um e compara o resultado com
-`internal/modules/testdata/golden/<cenário>.txt`. Uma mudança em qualquer
-módulo, inclusive na lista de Flatpaks, aparece como diferença nesses
+escolhe a distribuição de cada um pela `plataforma`, roda todos os módulos dela em dry-run e compara o resultado com
+`internal/plataforma/testdata/golden/<cenário>.txt`. Cada arquivo gravado
+aparece com o conteúdo, linha a linha (`  | `), logo abaixo da linha
+`escrever`. Uma mudança em qualquer módulo, inclusive na lista de Flatpaks
+ou no conteúdo de um arquivo de configuração, aparece como diferença nesses
 arquivos. Se a mudança for intencional, regrave e revise o diff antes de
 commitar:
 
 ```bash
-go test ./internal/modules -run TestGolden -update
-git diff internal/modules/testdata/golden/
+go test ./internal/plataforma -run TestGolden -update
+git diff internal/plataforma/testdata/golden/
 ```
 
 Os commits e versões fixados pelo `pins.yml` aparecem normalizados (ex.:
 `<dotfilesCommit>`), então os PRs de atualização dos pins não mexem nos
 golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
-`internal/modules/testdata/gnome/`.
+`internal/plataforma/testdata/gnome/`.
 
 ## Detecção de sistema (`internal/sysinfo`)
 
@@ -673,7 +894,13 @@ golden. Os arquivos de `GNOME/` usados nos testes são fixtures próprias, em
   tirada de `versoes.go` pelo codinome); vazio no Fedora
 - `MSRepoVersion` — a versão nas URLs do repositório da Microsoft
   (msodbcsql/mssql-tools), tirada de `versoes.go`: no Ubuntu, a da própria LTS
-  (ou a da última da lista, nas mais novas); no Fedora, a do RHEL
+  (ou a da última da lista, nas mais novas); no Fedora, a do RHEL. No
+  Ubuntu, o repositório é configurado como o `packages-microsoft-prod.deb`
+  faz (`/etc/apt/sources.list.d/microsoft-prod.list`), mas sem instalar o
+  `.deb`: a chave é baixada e conferida pelo fingerprint (a de 2025 a partir
+  do 26.04)
+- `MSRepoCodename` — o codinome de `MSRepoVersion`, a suíte do repositório
+  da Microsoft; vazio no Fedora
 - `NaoTestada` — versão mais nova que todas as de `versoes.go` (pede
   confirmação)
 - `Arch` — `dpkg --print-architecture`
@@ -726,6 +953,12 @@ também para:
     no `theme.conf.user` do tema atual (`[Theme] Current` da configuração
     do SDDM, ou o Breeze), que o Breeze e os temas derivados leem.
 
+  Nos dois casos, o root lê a imagem com as permissões do usuário (um `cat`
+  rodando como ele): trocar a imagem, ou uma pasta do caminho, por um link
+  para um arquivo que só o root lê não faz o arquivo ir parar na pasta do
+  fundo. A cópia troca a anterior de uma vez, sem seguir um link plantado
+  no lugar dela.
+
 Os scripts que rodam como o usuário (`su -s /bin/bash - usuario`) usam a sessão D-Bus dele
 quando há uma sessão gráfica aberta; sem isso o `gsettings` descarta as
 alterações sem erro.
@@ -750,11 +983,11 @@ A pasta `GNOME/` define as extensões (editável sem recompilar):
     (ex.: as do snapd, que só existem no Ubuntu);
 - `extensoes.dconf` — as preferências delas, no formato do `dconf dump`;
 - `atalhos.dconf` — os atalhos de teclado, aplicados pelo módulo
-  `atalhos_gnome` (veja [Atalhos do GNOME](#atalhos-do-gnome));
+  `atalhos` (veja [Atalhos do GNOME](#atalhos-do-gnome));
 - `atalhos-cinnamon.dconf` — os atalhos no Linux Mint (Cinnamon), no formato
   do Cinnamon (o `binding` é uma lista).
 
-O módulo `extensoes_gnome`, como o usuário alvo:
+O módulo `extensoes`, como o usuário alvo:
 
 1. para cada extensão que não vem com o sistema (`/usr/share/gnome-shell/extensions`),
    consulta o [extensions.gnome.org](https://extensions.gnome.org) pela versão
@@ -788,7 +1021,7 @@ janela).
 
 ## Atalhos do GNOME
 
-O módulo `atalhos_gnome` aplica `GNOME/atalhos.dconf` com
+O módulo `atalhos` aplica `GNOME/atalhos.dconf` com
 `dconf load /org/gnome/`:
 
 - `Print` e `Shift+Super+S` abrem a captura interativa do Gradia (Flatpak,
@@ -804,7 +1037,7 @@ para ficarem relativos a `/org/gnome/`.
 
 ## Favoritos e pastas do menu de apps
 
-O módulo `apps_gnome` roda perto do fim, depois de tudo instalado, e organiza
+O módulo `menu_apps` roda perto do fim, depois de tudo instalado, e organiza
 o que existir de fato na máquina — por isso funciona mesmo com módulos
 desmarcados ou apps instalados à mão:
 
@@ -833,7 +1066,7 @@ disposição do menu é zerada, para o GNOME reordenar tudo.
 
 Um app instalado depois que se encaixe em duas pastas aparece nas duas, já
 que as exclusões são calculadas na hora da execução; basta rodar de novo
-`sudo ./post-install --modules apps_gnome` para reorganizar.
+`sudo ./post-install --modules menu_apps` para reorganizar.
 
 ## Temas Yaru nos apps Flatpak
 
@@ -910,8 +1143,10 @@ Antes de rodar, copie os arquivos `.ovpn` para a pasta `OVPN/` (veja
 
 1. Garante que o plugin OpenVPN do NetworkManager esteja instalado.
 2. Importa cada `OVPN/*.ovpn` como conexão do NetworkManager (reimportando do
-   zero em reexecuções, para não duplicar). Só apaga uma conexão existente com
-   o mesmo nome se ela for do tipo VPN; se houver uma cabeada/Wi-Fi homônima,
+   zero em reexecuções, para não duplicar). A VPN de mesmo nome que já
+   existia só é apagada, pelo UUID, depois de a nova estar importada: se a
+   importação falhar, a antiga fica. Uma conexão existente com o mesmo nome
+   só é substituída se for do tipo VPN; se houver uma cabeada/Wi-Fi homônima,
    o arquivo é pulado com um aviso. Também avisa quando um `.ovpn` (que
    costuma ter chave privada embutida) é legível por qualquer usuário.
 3. Se o arquivo declarar `dhcp-option DNS` e/ou `dhcp-option DOMAIN`
@@ -949,6 +1184,19 @@ go build -o post-install ./cmd/post-install
 sudo ./post-install                            # usa OVPN/, Claude/, Wallpapers/, GNOME/ e logs/ do repositório
 ```
 
+O `go test` cobre o dry-run (os [golden](#testes-golden)). Para rodar os
+módulos de verdade, duas vezes, num contêiner (docker ou podman), e
+conferir que a segunda execução não muda nada:
+
+```bash
+CGO_ENABLED=0 go build -o post-install ./cmd/post-install
+scripts/reexecucao.sh docker.io/library/ubuntu:26.04 go,mise,node ./post-install
+```
+
+O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04 e
+no Fedora 44. Ele não cobre sessão gráfica, systemd, rpm-ostree nem o
+CachyOS.
+
 ## Versionamento e releases
 
 Os commits seguem [Conventional Commits](https://www.conventionalcommits.org/)
@@ -974,7 +1222,7 @@ Tudo o que é fixado tem quem avise quando sai versão nova — com um PR na
 - **Actions e módulos Go** — o Dependabot (`.github/dependabot.yml`), toda
   semana. As actions ficam fixadas pelo SHA do commit, com a tag num
   comentário.
-- **Commits dos repositórios pessoais, Now Pill e regra UDEV do Solaar** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
+- **Commits dos repositórios pessoais, PKGBUILDs do AUR, Now Pill e regra UDEV do Solaar** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
   em Actions → Pins → Run workflow). Ele roda `scripts/atualizar-pins.sh`,
   que confere o último commit/tag de cada um, atualiza o pin e abre o PR `fix: atualiza versões fixadas` com links de
   comparação para revisar o que mudou. Se a regra do Solaar mudar, o PR
@@ -994,13 +1242,16 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   GitHub CLI, Mozilla, Google e Tailscale são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
 - **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
-  vscode_nautilus e nautilus-copypath, e o dos applets da Cinnamon Spices)
-  ficam fixados num commit (constantes em `internal/modules/pins.go`); a regra UDEV do Solaar vem embutida no
-  binário (`internal/modules/42-logitech-unify-permissions.rules`). Assets de release do GitHub
+  vscode_nautilus e nautilus-copypath, o dos applets da Cinnamon Spices e
+  os PKGBUILDs do AUR)
+  ficam fixados num commit (constantes em `internal/pins/pins.go`); a regra UDEV do Solaar vem embutida no
+  binário (`internal/comum/solaar/42-logitech-unify-permissions.rules`). Assets de release do GitHub
   (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub
   publica.
-- **Scripts de instalação remotos.** O Claude Code ainda é instalado pelo
-  `curl | sh` oficial, como o usuário alvo (não como root). O mise vem do
+- **Scripts de instalação remotos.** O Claude Code vem dos repositórios
+  apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório
+  oficial, ele ainda é instalado pelo `install.sh`, como o usuário alvo (não
+  como root). O mise vem do
   repositório assinado (extrepo ou PPA), e Node, pnpm, Rust e Ruby vêm dele,
   que confere os downloads de cada ferramenta. O Tailscale vem do repositório
   oficial assinado.
@@ -1009,6 +1260,11 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   sem conferência de assinatura pelo post-install (o Chrome passa a se
   atualizar pelo repositório assinado do Google depois de instalado; no
   Fedora ele já é instalado pelo repositório, com a assinatura conferida).
+- **A pasta do pacote.** O `sudo` roda como root o binário da pasta onde
+  ele está, então quem pode escrever nessa pasta (o dono dela) pode trocar
+  o binário. Instale o pacote numa pasta só sua, ou do root. A atualização
+  automática não segue links nas pastas do pacote (`GNOME/`, `Wallpapers/`):
+  com um link no caminho, ela recusa.
 
 ## Requisitos
 

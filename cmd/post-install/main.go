@@ -20,15 +20,21 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"golang.org/x/term"
 
+	"github.com/vinicgobbi/post-install/internal/comum/papelparede"
+	"github.com/vinicgobbi/post-install/internal/comum/sistema"
+	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
-	"github.com/vinicgobbi/post-install/internal/modules"
 	"github.com/vinicgobbi/post-install/internal/plain"
+	"github.com/vinicgobbi/post-install/internal/plataforma"
+	"github.com/vinicgobbi/post-install/internal/previa"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -45,6 +51,7 @@ type options struct {
 	user      string
 	modules   string
 	skip      string
+	perfil    string
 	yes       bool
 	noTUI     bool
 	dryRun    bool
@@ -69,6 +76,7 @@ func parseFlags() options {
 	flag.StringVar(&o.user, "user", "", "usuário do sistema que terá o ambiente configurado")
 	flag.StringVar(&o.modules, "modules", "", "IDs dos módulos a selecionar, separados por vírgula (padrão: todos)")
 	flag.StringVar(&o.skip, "skip", "", "IDs dos módulos a desmarcar, separados por vírgula")
+	flag.StringVar(&o.perfil, "perfil", string(core.PerfilEssencial), "módulos marcados: essencial (sistema, terminal, aplicativos e desktop), dev (mais o desenvolvimento) ou completo (tudo, inclusive rede e os marcados com ⚠); --modules o ignora")
 	flag.BoolVar(&o.yes, "yes", false, "não pedir confirmação antes de executar (modo texto)")
 	flag.BoolVar(&o.noTUI, "no-tui", false, "usar saída em texto simples em vez da interface interativa")
 	flag.BoolVar(&o.dryRun, "dry-run", false, "só mostrar o que seria feito, sem alterar o sistema")
@@ -180,6 +188,66 @@ func comandoReexecucao(exe string) string {
 	return strings.Join(partes, " ")
 }
 
+// comandoRepetir é a linha que roda de novo só os módulos ids, com as mesmas
+// opções desta execução: sem o --modules e o --skip dela e com o --user
+// escolhido (que pode ter vindo da pergunta). Vazio sem ids.
+func comandoRepetir(user string, ids []string) string {
+	if len(ids) == 0 {
+		return ""
+	}
+	exe, err := exePath()
+	if err != nil {
+		exe = os.Args[0]
+	}
+	return montarRepetir(exe, os.Args[1:], user, ids)
+}
+
+// repetirResultados é o comandoRepetir do que não terminou em results.
+func repetirResultados(user string, results []engine.Result) string {
+	return comandoRepetir(user, tui.NaoConcluidos(results))
+}
+
+// montarRepetir é o comandoRepetir com o executável e os argumentos dados.
+func montarRepetir(exe string, args []string, user string, ids []string) string {
+	partes := []string{"sudo", shellQuote(exe)}
+	temUser := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		nome, _, comValor := strings.Cut(strings.TrimLeft(a, "-"), "=")
+		if !strings.HasPrefix(a, "-") {
+			nome = ""
+		}
+		switch nome {
+		case "modules", "skip":
+			if !comValor {
+				i++ // o valor vem no argumento seguinte
+			}
+			continue
+		case "user":
+			temUser = true
+		}
+		partes = append(partes, shellQuote(a))
+	}
+	if !temUser && user != "" {
+		partes = append(partes, "--user", shellQuote(user))
+	}
+	return strings.Join(append(partes, "--modules", shellQuote(strings.Join(ids, ","))), " ")
+}
+
+// flagDada diz se a flag nome veio na linha de comando.
+func flagDada(nome string) bool {
+	dada := false
+	flag.Visit(func(f *flag.Flag) { dada = dada || f.Name == nome })
+	return dada
+}
+
+// usarCor diz se o modo texto usa cores: só num terminal e sem o NO_COLOR
+// (https://no-color.org: qualquer valor não vazio desliga). A TUI e o resumo
+// já o respeitam pelo lipgloss.
+func usarCor(terminal bool, noColor string) bool {
+	return terminal && noColor == ""
+}
+
 // shellQuote só põe aspas quando o argumento tem algo que o shell
 // interpretaria.
 func shellQuote(s string) string {
@@ -203,9 +271,11 @@ func run() int {
 	if o.list {
 		// Os módulos da distribuição atual; fora de um sistema suportado,
 		// todos (os do Ubuntu).
-		all := modules.All()
+		all := plataforma.Todos()
 		if sys, err := sysinfo.Detect(); err == nil {
-			all = modules.Disponiveis(sys)
+			if ms, err := plataforma.Modulos(sys); err == nil {
+				all = ms
+			}
 		}
 		for i, m := range all {
 			if i == 0 || m.Grupo != all[i-1].Grupo {
@@ -223,7 +293,7 @@ func run() int {
 		return 0
 	}
 
-	out := &plain.Printer{W: os.Stdout, Color: term.IsTerminal(int(os.Stdout.Fd()))}
+	out := &plain.Printer{W: os.Stdout, Color: usarCor(term.IsTerminal(int(os.Stdout.Fd())), os.Getenv("NO_COLOR"))}
 	fail := func(format string, a ...any) int {
 		out.Handle(runlog.Entry{Level: runlog.Error, Text: fmt.Sprintf(format, a...)})
 		return 1
@@ -238,14 +308,37 @@ func run() int {
 		return fail("%v", err)
 	}
 
-	all := modules.Disponiveis(sys)
-	sel, avisos, err := initialSelection(all, o.modules, o.skip)
+	distro, err := plataforma.Para(sys)
+	if err != nil {
+		return fail("%v", err)
+	}
+	all := distro.Modulos(sys.Desktop)
+	perfil, err := core.LerPerfil(o.perfil)
+	if err != nil {
+		return fail("%v", err)
+	}
+	if o.modules != "" && flagDada("perfil") {
+		out.Warn("Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados.")
+	}
+	sel, avisos, err := initialSelection(all, perfil, o.modules, o.skip)
 	if err != nil {
 		return fail("%v", err)
 	}
 	for _, a := range avisos {
 		out.Warn("%s", a)
 	}
+
+	// Espaço em disco e rede: os avisos aparecem com os do sistema (no
+	// cabeçalho da TUI e antes da confirmação no modo texto). Sem o espaço
+	// mínimo, a execução não começa; no dry-run, que não grava nada, só avisa.
+	previos, err := previa.Verificar(previa.Real(), previa.Dirs(sys))
+	if err != nil {
+		if !o.dryRun {
+			return fail("Pouco espaço em disco: %v", err)
+		}
+		previos = append(previos, "Pouco espaço em disco: "+err.Error())
+	}
+	sys.Warnings = append(sys.Warnings, previos...)
 
 	if o.user != "" {
 		if err := validateUser(o.user); err != nil {
@@ -267,7 +360,7 @@ func run() int {
 	// Legível por todos: o apt instala os .deb baixados aqui como o usuário _apt.
 	os.Chmod(workDir, 0o755)
 
-	p := preparo{walls: modules.ListWallpapers(o.wallDir)}
+	p := preparo{walls: papelparede.Listar(o.wallDir)}
 	if !o.noUpdate {
 		p.upd = verificarAtualizacao(out)
 	}
@@ -283,12 +376,12 @@ func run() int {
 	}
 	// Consulta antes da interface quais extensões do GNOME não têm versão
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
-	if !p.extChosen && isSelected(all, sel, "extensoes_gnome") {
+	if !p.extChosen && isSelected(all, sel, "extensoes") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
-		p.shell, p.incompat = modules.VerificarExtensoes(o.gnomeDir)
+		p.shell, p.incompat = gnome.VerificarExtensoes(o.gnomeDir)
 	}
 
-	start := func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) []engine.Result {
+	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
 		log.SetSink(func(e runlog.Entry) { emit(e) })
 		log.Infof("Sistema detectado: %s", sys.Summary())
 		if sys.NaoTestada {
@@ -303,15 +396,20 @@ func run() int {
 				}
 			}
 		}
-		c := &modules.Ctx{
+		c := &core.Ctx{
 			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir},
 			Sys:             sys,
+			Pacotes:         distro.Pacotes,
+			PrepararGrupo:   distro.PrepararGrupo,
 			OVPNDir:         o.ovpnDir,
 			ClaudeDir:       o.claudeDir,
 			Wallpaper:       esc.Wallpaper,
 			GNOMEDir:        o.gnomeDir,
 			ForcarExtensoes: esc.ForcarExtensoes,
 			Selecionados:    mods,
+		}
+		if err := sistema.LimparSobras(c); err != nil {
+			log.Warnf("%v", err)
 		}
 		return engine.Run(ctx, mods, c, engine.Options{FailFast: o.failFast}, emit)
 	}
@@ -326,18 +424,18 @@ func run() int {
 // preparo reúne o que é levantado antes da interface e as escolhas que já
 // vieram por flag.
 type preparo struct {
-	esc        modules.Escolhas
+	esc        core.Escolhas
 	walls      []string
 	wallChosen bool
 	shell      string
-	incompat   []modules.ExtInfo
+	incompat   []gnome.ExtInfo
 	extChosen  bool
 	upd        *update.Release // versão nova disponível (nil = nenhuma)
 }
 
-type startFunc func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) []engine.Result
+type startFunc func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result
 
-func runTUI(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p preparo, log *runlog.Logger, start startFunc) int {
+func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p preparo, log *runlog.Logger, start startFunc) int {
 	cfg := tui.Config{
 		Sys:              sys,
 		Version:          version,
@@ -356,9 +454,32 @@ func runTUI(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p pr
 		ExtChosen:        p.extChosen,
 		LogPaths:         []string{log.CleanPath, log.RawPath},
 		VersaoAceita:     o.allowUntested,
-		Start: func(ctx context.Context, esc modules.Escolhas, mods []modules.Module, emit func(any)) {
-			start(ctx, esc, mods, emit)
-		},
+		Repetir:          comandoRepetir,
+	}
+	// Com o handler do Bubble Tea, o SIGTERM encerrava a interface e o
+	// programa saía com o engine no meio de um comando, cujos filhos (em
+	// grupo de processos próprio) ficavam órfãos; o SIGHUP (terminal
+	// fechado) nem era tratado. Aqui os três cancelam a execução e o
+	// programa espera o engine terminar antes de sair.
+	sinal, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
+	ctx, cancelar := context.WithCancel(sinal)
+	defer cancelar()
+	cfg.Ctx = ctx
+	saiu := make(chan struct{})
+	cfg.Saiu = saiu
+	var g guarda
+	var resultados []engine.Result
+	var fim engine.FinishedEvent
+	cfg.Start = func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) {
+		g.rodar(func() {
+			resultados = start(ctx, esc, mods, func(ev any) {
+				if f, ok := ev.(engine.FinishedEvent); ok {
+					fim = f
+				}
+				emit(ev)
+			})
+		})
 	}
 	var rerun string
 	if exe, err := exePath(); err == nil && p.upd != nil {
@@ -367,27 +488,87 @@ func runTUI(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p pr
 		cfg.RerunCommand = rerun
 		cfg.ApplyUpdate = func() error { return update.Apply(context.Background(), p.upd, exe) }
 	}
-	final, err := tea.NewProgram(tui.New(cfg), tea.WithAltScreen()).Run()
+	prog := tea.NewProgram(tui.New(cfg), tea.WithAltScreen(), tea.WithoutSignalHandler())
+	go func() {
+		<-sinal.Done()
+		prog.Send(tui.SinalMsg{})
+	}()
+	final, err := prog.Run()
+	close(saiu)
+	// A interface pode sair antes do engine (erro no terminal, por
+	// exemplo): cancela e espera, para não deixar comandos órfãos.
+	if g.encerrar(cancelar) {
+		log.Warnf("A interface encerrou antes da execução: os módulos que faltavam foram cancelados.")
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erro na interface:", err)
+		if resultados != nil {
+			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(cfg.User, resultados)))
+		}
 		return 1
 	}
 	if final.(tui.Model).Updated() {
 		fmt.Printf("post-install atualizado para %s. Execute de novo para usar a versão nova:\n  %s\n", p.upd.Tag, rerun)
 		return 0
 	}
-	res := final.(tui.Model).Result()
-	if res == nil {
+	if resultados == nil {
+		if sinal.Err() != nil {
+			fmt.Println("Interrompido por sinal antes de executar.")
+			return 130
+		}
 		fmt.Println("Nenhum módulo executado.")
 		return 0
 	}
 	// A TUI roda em tela alternativa; reimprime o resumo para ficar no
 	// histórico do terminal.
-	fmt.Println(tui.Summary(res.Results, res.Elapsed, []string{log.CleanPath, log.RawPath}))
-	return exitCode(res.Results)
+	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(final.(tui.Model).User(), resultados)))
+	return exitCode(resultados)
 }
 
-func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p preparo, out *plain.Printer, start startFunc) int {
+// guarda acompanha a execução que a TUI dispara numa goroutine, para o main
+// esperar por ela antes de sair.
+type guarda struct {
+	mu      sync.Mutex
+	fechada bool
+	rodando chan struct{}
+}
+
+// rodar executa f, a não ser que encerrar já tenha sido chamado (a interface
+// saiu antes de a goroutine começar).
+func (g *guarda) rodar(f func()) {
+	g.mu.Lock()
+	if g.fechada {
+		g.mu.Unlock()
+		return
+	}
+	g.rodando = make(chan struct{})
+	ch := g.rodando
+	g.mu.Unlock()
+	defer close(ch)
+	f()
+}
+
+// encerrar impede novas execuções e, se houver uma em andamento, chama
+// cancelar e espera ela terminar. Devolve se precisou esperar.
+func (g *guarda) encerrar(cancelar func()) bool {
+	g.mu.Lock()
+	g.fechada = true
+	ch := g.rodando
+	g.mu.Unlock()
+	if ch == nil {
+		return false
+	}
+	select {
+	case <-ch:
+		return false
+	default:
+	}
+	cancelar()
+	<-ch
+	return true
+}
+
+func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p preparo, out *plain.Printer, start startFunc) int {
 	stdinTTY := term.IsTerminal(int(os.Stdin.Fd()))
 	out.Info("Sistema detectado: %s", sys.Summary())
 	for _, w := range sys.Warnings {
@@ -411,7 +592,12 @@ func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p 
 			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Sem terminal interativo: informe o usuário com --user NOME."})
 			return 1
 		}
-		esc.User = promptUser(out, detectUser())
+		u, ok := promptUser(out, detectUser())
+		if !ok {
+			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Entrada encerrada sem um usuário: nada foi alterado."})
+			return 1
+		}
+		esc.User = u
 	}
 
 	if !p.wallChosen && len(p.walls) > 0 && isSelected(all, sel, "papel_parede") {
@@ -440,7 +626,7 @@ func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p 
 		out.Warn("%s", msg)
 	}
 
-	var mods []modules.Module
+	var mods []core.Module
 	for i, m := range all {
 		if sel[i] {
 			mods = append(mods, m)
@@ -453,14 +639,24 @@ func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p 
 
 	out.Info("Módulos selecionados:")
 	for _, m := range mods {
-		fmt.Fprintln(out.W, "  - "+m.Title)
+		linha := "  - " + m.Title
+		if _, ok := core.Cuidados[m.ID]; ok {
+			linha += " ⚠"
+		}
+		fmt.Fprintln(out.W, linha)
+	}
+	if cuidados := tui.CuidadosMarcados(mods); len(cuidados) > 0 {
+		out.Warn("Atenção, estes módulos:")
+		for _, c := range cuidados {
+			fmt.Fprintln(out.W, "  • "+c)
+		}
 	}
 	if stdinTTY && !o.yes && !confirm(fmt.Sprintf("Iniciar a configuração com os %d módulos acima?", len(mods))) {
 		out.Warn("Operação cancelada pelo usuário.")
 		return 0
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	var elapsed engine.FinishedEvent
 	results := start(ctx, esc, mods, func(ev any) {
@@ -470,7 +666,7 @@ func runPlain(o options, sys *sysinfo.Info, all []modules.Module, sel []bool, p 
 		out.Handle(ev)
 	})
 	fmt.Println()
-	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil))
+	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil, repetirResultados(esc.User, results)))
 	return exitCode(results)
 }
 
@@ -541,19 +737,24 @@ func exitCode(results []engine.Result) int {
 // initialSelection marca todos os módulos disponíveis (ou só os de
 // --modules) e desmarca os de --skip. Um ID que existe, mas não nesta
 // distribuição, só gera aviso; um que não existe em lugar nenhum é erro.
-func initialSelection(all []modules.Module, only, skip string) (sel []bool, avisos []string, err error) {
+// Sem --modules, os marcados são os do perfil.
+func initialSelection(all []core.Module, perfil core.Perfil, only, skip string) (sel []bool, avisos []string, err error) {
 	ids := make([]string, len(all))
 	for i, m := range all {
 		ids[i] = m.ID
 	}
 	var conhecidos []string
-	for _, m := range modules.All() {
+	for _, m := range plataforma.Todos() {
 		conhecidos = append(conhecidos, m.ID)
 	}
 	parse := func(s string) ([]string, error) {
 		var out []string
 		for _, id := range strings.Split(s, ",") {
 			id = strings.TrimSpace(id)
+			if novo := core.IDAtual(id); novo != id {
+				avisos = append(avisos, fmt.Sprintf("O módulo %q agora se chama %q; o nome antigo continua valendo.", id, novo))
+				id = novo
+			}
 			switch {
 			case id == "":
 				continue
@@ -577,7 +778,11 @@ func initialSelection(all []modules.Module, only, skip string) (sel []bool, avis
 	}
 	sel = make([]bool, len(all))
 	for i, id := range ids {
-		sel[i] = (len(onlyIDs) == 0 || slices.Contains(onlyIDs, id)) && !slices.Contains(skipIDs, id)
+		marcado := slices.Contains(onlyIDs, id)
+		if len(onlyIDs) == 0 {
+			marcado = core.NoPerfil(all[i], perfil)
+		}
+		sel[i] = marcado && !slices.Contains(skipIDs, id)
 	}
 	return sel, avisos, nil
 }
@@ -630,15 +835,19 @@ func detectUser() string {
 	return ""
 }
 
-func promptUser(out *plain.Printer, detected string) string {
+// promptUser pergunta o usuário alvo; ok é falso se a entrada acabar (Ctrl+D)
+// antes de um nome válido. Quem chama sai pelo return, para os defer (o
+// WorkDir e os logs) rodarem.
+func promptUser(out *plain.Printer, detected string) (user string, ok bool) {
 	if detected != "" && confirmDefaultYes(fmt.Sprintf("Configurar o ambiente para o usuário '%s' (quem executou o sudo)?", detected)) {
-		return detected
+		return detected, true
 	}
 	for {
 		fmt.Fprint(out.W, "[?] Para qual usuário do sistema devo configurar o ambiente? ")
 		line, err := stdin.ReadString('\n')
 		if err != nil {
-			os.Exit(1)
+			fmt.Fprintln(out.W)
+			return "", false
 		}
 		name := strings.TrimSpace(line)
 		if name == "" {
@@ -649,7 +858,7 @@ func promptUser(out *plain.Printer, detected string) string {
 			out.Warn("%v. Tente novamente.", err)
 			continue
 		}
-		return name
+		return name, true
 	}
 }
 
@@ -663,7 +872,7 @@ func splitList(s string) []string {
 	return out
 }
 
-func isSelected(all []modules.Module, sel []bool, id string) bool {
+func isSelected(all []core.Module, sel []bool, id string) bool {
 	for i, m := range all {
 		if m.ID == id {
 			return sel[i]

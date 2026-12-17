@@ -3,11 +3,11 @@ package tui
 import (
 	"testing"
 
-	"github.com/vinicgobbi/post-install/internal/modules"
+	"github.com/vinicgobbi/post-install/internal/core"
 )
 
 func TestLinhasSelecao(t *testing.T) {
-	mods := []modules.Module{{ID: "a", Grupo: "G1"}, {ID: "b", Grupo: "G1"}, {ID: "c", Grupo: "G2"}}
+	mods := []core.Module{{ID: "a", Grupo: "G1"}, {ID: "b", Grupo: "G1"}, {ID: "c", Grupo: "G2"}}
 	got := linhasSelecao(mods)
 	want := []linhaSelecao{{mod: -1, grupo: "G1"}, {mod: 0}, {mod: 1}, {mod: -1, grupo: "G2"}, {mod: 2}}
 	if len(got) != len(want) {

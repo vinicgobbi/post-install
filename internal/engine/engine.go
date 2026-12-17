@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/vinicgobbi/post-install/internal/modules"
+	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 )
 
@@ -25,7 +25,7 @@ const (
 )
 
 type Result struct {
-	Module   modules.Module
+	Module   core.Module
 	Status   Status
 	Err      error
 	Duration time.Duration
@@ -47,7 +47,7 @@ type (
 )
 
 // index devolve a posição de cada ID em mods.
-func index(mods []modules.Module) map[string]int {
+func index(mods []core.Module) map[string]int {
 	idx := make(map[string]int, len(mods))
 	for i, m := range mods {
 		idx[m.ID] = i
@@ -57,7 +57,7 @@ func index(mods []modules.Module) map[string]int {
 
 // SelectWithDeps marca o módulo i e, recursivamente, as dependências dele.
 // Devolve os títulos dos módulos que foram marcados automaticamente.
-func SelectWithDeps(mods []modules.Module, sel []bool, i int) []string {
+func SelectWithDeps(mods []core.Module, sel []bool, i int) []string {
 	idx := index(mods)
 	var added []string
 	var visit func(int)
@@ -79,7 +79,7 @@ func SelectWithDeps(mods []modules.Module, sel []bool, i int) []string {
 
 // DeselectWithDependents desmarca o módulo i e, recursivamente, os módulos
 // marcados que dependem dele. Devolve os títulos desmarcados em cascata.
-func DeselectWithDependents(mods []modules.Module, sel []bool, i int) []string {
+func DeselectWithDependents(mods []core.Module, sel []bool, i int) []string {
 	var removed []string
 	var visit func(int)
 	visit = func(i int) {
@@ -103,7 +103,7 @@ func DeselectWithDependents(mods []modules.Module, sel []bool, i int) []string {
 
 // ResolveDeps garante que toda dependência de um módulo selecionado também
 // esteja selecionada (usado quando a seleção vem de flags, sem a TUI).
-func ResolveDeps(mods []modules.Module, sel []bool) []string {
+func ResolveDeps(mods []core.Module, sel []bool) []string {
 	var msgs []string
 	for i := range mods {
 		if !sel[i] {
@@ -126,7 +126,7 @@ type Options struct {
 // Run executa os módulos selecionados, em ordem. emit recebe os eventos
 // (ModuleStartEvent, ModuleDoneEvent, FinishedEvent); as mensagens de log
 // chegam pelo sink do Logger.
-func Run(ctx context.Context, mods []modules.Module, c *modules.Ctx, opts Options, emit func(any)) []Result {
+func Run(ctx context.Context, mods []core.Module, c *core.Ctx, opts Options, emit func(any)) []Result {
 	start := time.Now()
 	results := make([]Result, len(mods))
 	broken := map[string]bool{} // IDs que falharam ou foram pulados
@@ -183,7 +183,7 @@ func Run(ctx context.Context, mods []modules.Module, c *modules.Ctx, opts Option
 	return results
 }
 
-func firstBroken(m modules.Module, broken map[string]bool) string {
+func firstBroken(m core.Module, broken map[string]bool) string {
 	for _, d := range m.Deps {
 		if broken[d] {
 			return d
@@ -194,7 +194,7 @@ func firstBroken(m modules.Module, broken map[string]bool) string {
 
 // runSafe transforma um panic dentro de um módulo em erro, para um bug num
 // módulo não derrubar a interface inteira.
-func runSafe(m modules.Module, c *modules.Ctx) (err error) {
+func runSafe(m core.Module, c *core.Ctx) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("panic: %v", r)

@@ -12,11 +12,13 @@ package runlog
 import (
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 )
 
@@ -69,46 +71,100 @@ type Logger struct {
 	dir string
 }
 
+// agora é o relógio usado no nome dos arquivos (os testes o fixam).
+var agora = time.Now
+
 // New cria os arquivos de log em dir. Com dir vazio, nada é gravado em disco
 // (as mensagens só vão para o sink).
+//
+// O programa roda como root e dir costuma ser de um usuário (ao lado do
+// binário, ou logs/ passado para o usuário alvo por Chown): os arquivos são
+// sempre criados do zero (O_EXCL) e sem seguir links (O_NOFOLLOW), para um
+// link plantado no nome previsível não fazer o root truncar e passar para o
+// usuário um arquivo do sistema (ex.: o /etc/shadow).
 func New(dir, prefixo string) (*Logger, error) {
 	l := &Logger{}
 	if dir == "" {
 		return l, nil
 	}
+	if err := conferirDiretorio(dir); err != nil {
+		return nil, err
+	}
 	// Os logs trazem a saída completa dos comandos: só o dono lê.
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
+	if _, err := os.Lstat(dir); os.IsNotExist(err) {
 		l.dir = dir
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("criando diretório de logs: %w", err)
 	}
-	ts := time.Now().Format("2006-01-02_150405")
-	l.CleanPath = filepath.Join(dir, fmt.Sprintf("%s_%s.log", prefixo, ts))
-	l.RawPath = filepath.Join(dir, fmt.Sprintf("%s_%s.raw.log", prefixo, ts))
-
+	ts := agora().Format("2006-01-02_150405")
 	var err error
-	if l.clean, err = os.OpenFile(l.CleanPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600); err != nil {
-		return nil, err
+	for n := 1; n <= 20; n++ {
+		nome := fmt.Sprintf("%s_%s", prefixo, ts)
+		if n > 1 {
+			nome = fmt.Sprintf("%s-%d", nome, n)
+		}
+		l.CleanPath = filepath.Join(dir, nome+".log")
+		l.RawPath = filepath.Join(dir, nome+".raw.log")
+		if l.clean, err = criar(l.CleanPath); err != nil {
+			if os.IsExist(err) {
+				continue
+			}
+			return nil, err
+		}
+		if l.raw, err = criar(l.RawPath); err != nil {
+			l.clean.Close()
+			os.Remove(l.CleanPath)
+			if os.IsExist(err) {
+				continue
+			}
+			return nil, err
+		}
+		return l, nil
 	}
-	if l.raw, err = os.OpenFile(l.RawPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600); err != nil {
-		l.clean.Close()
-		return nil, err
+	return nil, fmt.Errorf("não foi possível criar um arquivo de log novo em %s: %w", dir, err)
+}
+
+// criar abre um arquivo que ainda não existe, sem seguir links.
+func criar(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600)
+}
+
+// conferirDiretorio recusa um diretório de logs que seja link de outro
+// usuário que não o root (um link do root, ex.: /var/log/x -> /srv/x, vale).
+func conferirDiretorio(dir string) error {
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return nil
 	}
-	return l, nil
+	if info.Mode()&fs.ModeSymlink == 0 {
+		if !info.IsDir() {
+			return fmt.Errorf("%s existe e não é um diretório", dir)
+		}
+		return nil
+	}
+	if st, ok := info.Sys().(*syscall.Stat_t); ok && st.Uid == 0 {
+		return nil
+	}
+	return fmt.Errorf("o diretório de logs %s é um link simbólico de outro usuário: aponte --log-dir para o diretório de verdade", dir)
 }
 
 // Chown passa os arquivos de log (e o diretório, se foi criado por New) para
 // o usuário alvo: o programa roda como root, e sem isso o usuário não
-// conseguiria nem ler nem apagar os logs da pasta dele.
+// conseguiria nem ler nem apagar os logs da pasta dele. Os arquivos mudam de
+// dono pelo descritor já aberto, e o diretório sem seguir link: trocar o
+// caminho por um link no meio do caminho não muda o dono de outra coisa.
 func (l *Logger) Chown(uid, gid int) error {
-	for _, p := range []string{l.dir, l.CleanPath, l.RawPath} {
-		if p == "" {
+	for _, f := range []*os.File{l.clean, l.raw} {
+		if f == nil {
 			continue
 		}
-		if err := os.Chown(p, uid, gid); err != nil {
+		if err := f.Chown(uid, gid); err != nil {
 			return err
 		}
+	}
+	if l.dir != "" {
+		return os.Lchown(l.dir, uid, gid)
 	}
 	return nil
 }
