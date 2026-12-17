@@ -1,3 +1,18 @@
+## v4.1.0 (2026-12-17)
+
+### Feat
+
+- **update**: traz a Config/ e apaga os arquivos da GNOME/ antiga
+- **config**: move os arquivos de GNOME/ para Config/, separados por desktop
+- **pacotes**: reconhece as travas do apt, do dnf, do pacman e do rpm-ostree
+- **runner**: espera o gerenciador de pacotes ocupado por outro programa
+- **runner**: guarda o fim da saída no erro de um comando
+
+### Fix
+
+- atualiza versões fixadas
+- **apt**: repete o update quando um espelho está sincronizando
+
 ## v4.0.0 (2026-12-17)
 
 ### BREAKING CHANGE
