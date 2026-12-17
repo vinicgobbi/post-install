@@ -29,6 +29,7 @@ import (
 
 	"github.com/vinicgobbi/post-install/internal/comum/papelparede"
 	"github.com/vinicgobbi/post-install/internal/comum/sistema"
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
@@ -397,7 +398,7 @@ func run() int {
 			}
 		}
 		c := &core.Ctx{
-			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir},
+			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir, Travas: pacotes.NovasTravas()},
 			Sys:             sys,
 			Pacotes:         distro.Pacotes,
 			PrepararGrupo:   distro.PrepararGrupo,
