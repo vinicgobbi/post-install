@@ -370,12 +370,20 @@ Os IDs `atalhos`, `menu_apps` e `extensoes` se chamavam `atalhos_gnome`,
 havia o GNOME. Os nomes antigos continuam valendo em `--modules` e
 `--skip`, com um aviso.
 
-No Ubuntu e derivados, todo `apt-get` espera até 10 minutos pelo lock do
-dpkg, em vez de falhar logo depois da instalação do sistema, quando a
-atualização automática costuma estar rodando. O `apt-get update` faz o
-mesmo com o lock das listas: tenta de novo enquanto outro programa o
-segura. Numa atualização, o arquivo de configuração que você alterou é
-mantido sem pergunta (`--force-confold`).
+Se outro programa estiver usando o gerenciador de pacotes (a atualização
+automática, logo depois da instalação do sistema, a loja de aplicativos ou
+outro terminal), o post-install avisa quem é e espera a liberação antes de
+rodar a etapa, em qualquer distribuição: o apt e o dpkg, o dnf e o rpm, o
+pacman e o rpm-ostree. A espera vai até 30 minutos, e o Ctrl+C cancela. Se
+a etapa falhar porque a trava foi tomada no meio do caminho, ela roda de
+novo depois da liberação. No pacman, um `db.lck` sem nenhum programa
+rodando sobrou de uma execução interrompida: aí não adianta esperar, e o
+aviso diz como apagá-lo.
+
+No Ubuntu e derivados, o `apt-get update` também tenta de novo, até 6
+vezes, com 1 minuto entre elas, quando um espelho está no meio da
+sincronização ("Mirror sync in progress?"). Numa atualização, o arquivo de
+configuração que você alterou é mantido sem pergunta (`--force-confold`).
 
 ### Perfis
 
