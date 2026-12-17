@@ -61,7 +61,7 @@ func instalarNautilus(c *core.Ctx, o OpcoesNautilus) error {
 func Nautilus(o OpcoesNautilus) core.Module {
 	return core.Module{
 		ID:    "nautilus",
-		Grupo: core.GrupoGNOME,
+		Grupo: core.GrupoDesktop,
 		Title: "Nautilus: VSCode, copiar caminho e Projetos",
 		Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Nautilus e cria a pasta Projetos (diretório XDG e favorito na barra lateral)",
 		Run: func(c *core.Ctx) error {

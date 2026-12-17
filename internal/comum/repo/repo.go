@@ -8,14 +8,17 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/core"
 )
 
 // InstalarChaveAPT baixa uma chave para /etc/apt/keyrings (ou outro destino)
-// só depois de conferir o fingerprint.
+// só depois de conferir o fingerprint, com o gpg (instalado se faltar: ele
+// não vem nas instalações mínimas).
 func InstalarChaveAPT(c *core.Ctx, url, destino string, fprs ...string) error {
 	tmp := c.Temp(filepath.Base(destino))
 	return step(
+		func() error { return pacotes.Garantir(c, "gpg", "gpg") },
 		func() error { return c.Download(url, tmp) },
 		func() error { return c.VerifyKey(tmp, fprs...) },
 		func() error { return c.Run("install", "-D", "-m", "0644", tmp, destino) },

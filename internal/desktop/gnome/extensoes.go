@@ -226,6 +226,29 @@ make -C "$dir" install
 `)
 }
 
+// maxRespostaExtensao limita o corpo lido de cada consulta ao
+// extensions.gnome.org.
+const maxRespostaExtensao = 4 << 20
+
+// getExtensoes é o GET das consultas ao extensions.gnome.org, pelo
+// transporte dado (nil: o padrão). Como os do runner, recusa um
+// redirecionamento de https para http e limita o corpo lido.
+func getExtensoes(transporte http.RoundTripper) func(u string) ([]byte, error) {
+	client := &http.Client{Timeout: 15 * time.Second, Transport: transporte, CheckRedirect: runner.SemDowngrade}
+	return func(u string) ([]byte, error) {
+		resp, err := client.Get(u)
+		if err != nil {
+			return nil, err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode >= 400 {
+			return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+		}
+		// A resposta de uma extensão tem poucos KiB.
+		return io.ReadAll(io.LimitReader(resp.Body, maxRespostaExtensao))
+	}
+}
+
 // VerificarExtensoes roda antes da execução (sem root, sem o Ctx) para a
 // interface perguntar sobre as extensões sem versão compatível. Devolve a
 // versão do GNOME Shell e as incompatíveis; sem GNOME ou sem a lista, nada.
@@ -240,18 +263,7 @@ func VerificarExtensoes(gnomeDir string) (string, []ExtInfo) {
 	}
 	shell := majorDaVersao(string(out))
 
-	client := &http.Client{Timeout: 15 * time.Second}
-	get := func(u string) ([]byte, error) {
-		resp, err := client.Get(u)
-		if err != nil {
-			return nil, err
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode >= 400 {
-			return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
-		}
-		return io.ReadAll(resp.Body)
-	}
+	get := getExtensoes(nil)
 
 	var (
 		mu      sync.Mutex
@@ -314,8 +326,8 @@ func mesclar(base, incluir, remover []string) []string {
 // Extensoes instala, ativa e configura as extensões de GNOME/extensoes.txt.
 func Extensoes() core.Module {
 	return core.Module{
-		ID:    "extensoes_gnome",
-		Grupo: core.GrupoGNOME,
+		ID:    "extensoes",
+		Grupo: core.GrupoDesktop,
 		Title: "Extensões do GNOME",
 		Desc:  "Instala (extensions.gnome.org ou repositório git), ativa e configura as extensões de GNOME/extensoes.txt e GNOME/extensoes.dconf",
 		Run: func(c *core.Ctx) error {

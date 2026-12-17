@@ -3,6 +3,7 @@ package terminal
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -32,6 +33,9 @@ func InstalarFerramentas(c *core.Ctx, nomes string, pacotes func(*core.Ctx) []st
 // antigo: ele foi arquivado e substituído pelo gt.
 const TeaAntigo = "/usr/local/bin/tea"
 
+// reTagGitea é o formato das tags do gitea/cli (ex.: v0.12.0).
+var reTagGitea = regexp.MustCompile(`^v?[0-9]+(\.[0-9]+){1,3}$`)
+
 // instalarGiteaCLI instala o Gitea CLI (gt) pelo binário da última release
 // em gitea.com, conferindo o SHA-256 publicado: o Ubuntu e o Fedora não têm
 // pacote dele. O tea instalado por versões anteriores é removido.
@@ -45,6 +49,10 @@ func instalarGiteaCLI(c *core.Ctx) error {
 	}
 	if err := json.Unmarshal(body, &rel); err != nil {
 		return err
+	}
+	// A tag entra na URL e no nome do arquivo.
+	if !reTagGitea.MatchString(rel.Tag) {
+		return fmt.Errorf("tag inesperada na última release do gitea/cli: %q", rel.Tag)
 	}
 	// Só o .xz tem .sha256 publicado (o binário solto não).
 	nome := "gitea-cli-" + strings.TrimPrefix(rel.Tag, "v") + "-linux-" + runtime.GOARCH + ".xz"

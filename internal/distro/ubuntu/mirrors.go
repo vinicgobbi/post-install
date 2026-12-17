@@ -31,6 +31,12 @@ func Mirrors() core.Module {
 }
 
 func otimizarMirrors(c *core.Ctx) error {
+	// Numa reexecução, os repositórios já apontam para o mirror escolhido da
+	// outra vez: nada a medir nem a trocar (só o security, se for o caso).
+	if !temFonteTrocavel(c) {
+		c.Log.Infof("Nenhum repositório aponta para o archive.ubuntu.com (nem para um regional, como o br.archive.ubuntu.com): os mirrors atuais ficam como estão, provavelmente escolhidos numa execução anterior.")
+		return gravarFontes(c, "")
+	}
 	// Sem nenhum mirror respondendo, os repositórios ficam como estão (antes
 	// iam para o mirror://, que baixa a lista de mirrors por HTTP). Só o
 	// security.ubuntu.com volta, se uma versão anterior o tiver trocado.
@@ -43,7 +49,29 @@ func otimizarMirrors(c *core.Ctx) error {
 	default:
 		c.Log.Successf("Mirror mais rápido nos testes: %s (nenhum dos testados respondeu por HTTPS; o apt confere a assinatura dos pacotes de qualquer forma)", mirror)
 	}
+	if err := gravarFontes(c, mirror); err != nil {
+		return err
+	}
+	if ok {
+		c.Log.Successf("APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora (as atualizações de segurança seguem no security.ubuntu.com).")
+	}
+	return nil
+}
 
+// temFonteTrocavel diz se algum arquivo de fontes aponta para um endereço
+// padrão do Ubuntu (veja reFonte).
+func temFonteTrocavel(c *core.Ctx) bool {
+	for _, arquivo := range arquivosFontes {
+		if data, err := c.ReadFile(arquivo); err == nil && reFonte.Match(data) {
+			return true
+		}
+	}
+	return false
+}
+
+// gravarFontes aponta os arquivos de fontes para o mirror (vazio: nenhum) e
+// devolve o security.ubuntu.com, gravando só os que mudam.
+func gravarFontes(c *core.Ctx, mirror string) error {
 	for _, arquivo := range arquivosFontes {
 		info, err := c.Stat(arquivo)
 		if err != nil {
@@ -60,9 +88,6 @@ func otimizarMirrors(c *core.Ctx) error {
 		if err := c.WriteFile(arquivo, novo, info.Mode().Perm()); err != nil {
 			return err
 		}
-	}
-	if ok {
-		c.Log.Successf("APT otimizado: repositórios apontando para o mirror com melhor tempo de resposta medido agora (as atualizações de segurança seguem no security.ubuntu.com).")
 	}
 	return nil
 }
@@ -81,11 +106,12 @@ var arquivosFontes = []string{
 }
 
 // reFonte acha os endereços padrão do Ubuntu, com ou sem a barra final
-// (o Mint escreve "http://archive.ubuntu.com/ubuntu noble ..."), e o
-// mirror:// que versões anteriores gravavam quando o teste falhava. O
+// (o Mint escreve "http://archive.ubuntu.com/ubuntu noble ..."), inclusive
+// os regionais que o instalador escolhe pelo país (br.archive.ubuntu.com),
+// e o mirror:// que versões anteriores gravavam quando o teste falhava. O
 // security.ubuntu.com fica de fora: as atualizações de segurança saem dele
 // primeiro, e um mirror pode levar horas para sincronizar.
-var reFonte = regexp.MustCompile(`(?:http://archive\.ubuntu\.com/ubuntu/?|mirror://mirrors\.ubuntu\.com/mirrors\.txt)(?:\s|$)`)
+var reFonte = regexp.MustCompile(`(?:http://(?:[a-z]{2}\.)?archive\.ubuntu\.com/ubuntu/?|mirror://mirrors\.ubuntu\.com/mirrors\.txt)(?:\s|$)`)
 
 // securityUbuntu é o endereço das atualizações de segurança do Ubuntu.
 const securityUbuntu = "http://security.ubuntu.com/ubuntu/"

@@ -64,7 +64,7 @@ func instalarYaru(c *core.Ctx) error {
 func TemasYaru() core.Module {
 	return core.Module{
 		ID:    "temas_yaru",
-		Grupo: core.GrupoGNOME,
+		Grupo: core.GrupoDesktop,
 		Title: "Temas Yaru (com Flatpak)",
 		Desc:  "Temas e ícones Yaru (ícones em Yaru-dark) e um hook do APT que sincroniza todas as variantes do tema com os apps Flatpak",
 		Run:   instalarYaru,

@@ -52,6 +52,10 @@ type Config struct {
 	// engine (e entradas de log) para emit. Bloqueia até terminar.
 	Start    func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any))
 	LogPaths []string
+	// Repetir monta o comando que roda de novo só os módulos ids para o
+	// usuário user, mostrado no resumo quando algum não terminou (nil = não
+	// mostra).
+	Repetir func(user string, ids []string) string
 	// Ctx é o contexto de onde sai o da execução (nil = context.Background):
 	// cancelado, a execução para como no Ctrl+C confirmado.
 	Ctx context.Context
@@ -138,6 +142,9 @@ func (m Model) Result() *engine.FinishedEvent { return m.finished }
 // executar de novo).
 func (m Model) Updated() bool { return m.atualizado }
 
+// User é o usuário alvo escolhido (pela flag ou na tela de usuário).
+func (m Model) User() string { return m.cfg.User }
+
 func New(cfg Config) Model {
 	in := textinput.New()
 	in.Placeholder = "nome do usuário"
@@ -196,7 +203,7 @@ func (m *Model) proxima(atual state) state {
 		switch {
 		case s == stateWallpaper && !m.cfg.WallChosen && len(m.cfg.Wallpapers) > 0 && m.marcado("papel_parede"):
 			return s
-		case s == stateExtensoes && !m.cfg.ExtChosen && len(m.cfg.ExtIncompativeis) > 0 && m.marcado("extensoes_gnome"):
+		case s == stateExtensoes && !m.cfg.ExtChosen && len(m.cfg.ExtIncompativeis) > 0 && m.marcado("extensoes"):
 			return s
 		}
 	}
@@ -514,6 +521,9 @@ func (m Model) viewSelect() string {
 			pointer = cursorStyle.Render("› ")
 			title = cursorStyle.Render(title)
 		}
+		if _, ok := core.Cuidados[mods[i].ID]; ok {
+			title += warnStyle.Render(" ⚠")
+		}
 		b.WriteString(pointer + check + " " + title + "\n")
 	}
 	restantes := 0
@@ -558,6 +568,9 @@ func (m Model) moduleDetail(mod core.Module) string {
 	var lines []string
 	lines = append(lines, accentStyle.Render(mod.Title))
 	lines = append(lines, lipgloss.NewStyle().Width(width).Render(mod.Desc))
+	if motivo, ok := core.Cuidados[mod.ID]; ok {
+		lines = append(lines, warnStyle.Width(width).Render("⚠ "+motivo+": fica desmarcado, menos no perfil completo"))
+	}
 
 	var reqs, usedBy []string
 	for _, d := range mod.Deps {
@@ -645,7 +658,14 @@ func (m Model) viewConfirm() string {
 			b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
 		}
 	}
-	if m.marcado("extensoes_gnome") && len(m.cfg.ForcarExtensoes) > 0 {
+	if cuidados := cuidadosMarcados(m.cfg.Modules, m.sel); len(cuidados) > 0 {
+		b.WriteString(warnStyle.Render("⚠ Atenção, estes módulos:") + "\n")
+		for _, c := range cuidados {
+			b.WriteString(warnStyle.Width(max(20, m.w)).Render("  • "+c) + "\n")
+		}
+		b.WriteString("\n")
+	}
+	if m.marcado("extensoes") && len(m.cfg.ForcarExtensoes) > 0 {
 		b.WriteString(warnStyle.Render("Instalar mesmo sem versão compatível (podem não funcionar): "+strings.Join(m.cfg.ForcarExtensoes, ", ")) + "\n\n")
 	}
 	if m.cfg.DryRun {
@@ -923,15 +943,34 @@ func (m Model) viewDone() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	b.WriteString(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths))
+	var repetir string
+	if ids := NaoConcluidos(m.finished.Results); len(ids) > 0 && m.cfg.Repetir != nil {
+		repetir = m.cfg.Repetir(m.cfg.User, ids)
+	}
+	// O resumo quebra na largura da tela: as linhas de erro podem ser longas.
+	b.WriteString(lipgloss.NewStyle().Width(m.w).Render(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths, repetir)))
 	b.WriteString("\n\n")
 	b.WriteString(help("enter/q", "sair"))
 	return b.String()
 }
 
+// NaoConcluidos são os IDs dos módulos que falharam, foram pulados ou
+// cancelados: os que uma nova execução precisa rodar.
+func NaoConcluidos(results []engine.Result) []string {
+	var ids []string
+	for _, r := range results {
+		switch r.Status {
+		case engine.Failed, engine.Skipped, engine.Canceled:
+			ids = append(ids, r.Module.ID)
+		}
+	}
+	return ids
+}
+
 // Summary é o resumo final, usado pela TUI e impresso de novo no terminal
-// depois que ela fecha.
-func Summary(results []engine.Result, elapsed time.Duration, logPaths []string) string {
+// depois que ela fecha. repetir, se dado, é o comando que roda de novo o que
+// não terminou (veja NaoConcluidos).
+func Summary(results []engine.Result, elapsed time.Duration, logPaths []string, repetir string) string {
 	var b strings.Builder
 	counts := map[engine.Status]int{}
 	nameW := 0
@@ -967,6 +1006,12 @@ func Summary(results []engine.Result, elapsed time.Duration, logPaths []string) 
 		ok, counts[engine.Failed], counts[engine.Skipped], counts[engine.Canceled], fmtDuration(elapsed))))
 	if ok > 0 {
 		b.WriteString(infoStyle.Render("Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.") + "\n")
+	}
+	if counts[engine.Failed] > 0 {
+		b.WriteString(infoStyle.Render("O motivo de cada falha está no log, logo antes da linha \"falhou\" do módulo.") + "\n")
+	}
+	if repetir != "" {
+		b.WriteString(infoStyle.Render("Para tentar de novo só o que não terminou:") + "\n  " + repetir + "\n")
 	}
 	for _, p := range logPaths {
 		if p != "" {
@@ -1008,9 +1053,20 @@ func (m Model) header() string {
 	return out + "\n"
 }
 
+// Tamanho mínimo do terminal para as telas caberem: abaixo dele, as linhas
+// quebram e a tela alternativa fica embaralhada.
+const (
+	larguraMinima = 80
+	alturaMinima  = 24
+)
+
 func (m Model) View() string {
 	if m.w == 0 {
 		return ""
+	}
+	// m.w e m.h já descontam o padding (veja o WindowSizeMsg).
+	if larg, alt := m.w+4, m.h+1; larg < larguraMinima || alt < alturaMinima {
+		return terminalPequeno(larg, alt, m.state == stateRunning)
 	}
 	var v string
 	switch m.state {
@@ -1034,4 +1090,35 @@ func (m Model) View() string {
 		v = m.viewDone()
 	}
 	return lipgloss.NewStyle().Padding(1, 2, 0, 2).Render(v)
+}
+
+// terminalPequeno é a tela no lugar das outras quando o terminal é menor que
+// o mínimo. A execução, se já começou, continua.
+func terminalPequeno(larg, alt int, rodando bool) string {
+	msg := fmt.Sprintf("Terminal pequeno (%d×%d): a interface precisa de %d×%d. Aumente a janela ou use --no-tui.", larg, alt, larguraMinima, alturaMinima)
+	if rodando {
+		msg += " A execução continua."
+	}
+	return lipgloss.NewStyle().Width(max(10, larg-1)).Render(warnStyle.Render(msg) + "\n" + subtleStyle.Render("ctrl+c: cancelar"))
+}
+
+// cuidadosMarcados são as linhas "Título: motivo" dos módulos marcados que
+// têm cuidado (core.Cuidados), para a confirmação.
+func cuidadosMarcados(mods []core.Module, sel []bool) []string {
+	var out []string
+	for i, mod := range mods {
+		if motivo, ok := core.Cuidados[mod.ID]; ok && sel[i] {
+			out = append(out, mod.Title+": "+motivo)
+		}
+	}
+	return out
+}
+
+// CuidadosMarcados é o cuidadosMarcados para o modo texto.
+func CuidadosMarcados(mods []core.Module) []string {
+	sel := make([]bool, len(mods))
+	for i := range sel {
+		sel[i] = true
+	}
+	return cuidadosMarcados(mods, sel)
 }

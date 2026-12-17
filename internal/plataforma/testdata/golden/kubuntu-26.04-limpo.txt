@@ -171,7 +171,7 @@
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/microsoft-prod.list (139 bytes)
   | deb [arch=amd64,arm64,armhf signed-by=/etc/apt/keyrings/microsoft-prod.asc] https://packages.microsoft.com/ubuntu/26.04/prod resolute main
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y php composer php-dev php-xml php-pear
+[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y php composer php-dev php-xml php-pear g++ make
 [INFO] [dry-run] ACCEPT_EULA=Y apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y msodbcsql18 mssql-tools18 unixodbc-dev
 [INFO] [dry-run] escrever /etc/profile.d/mssql-tools.sh (43 bytes)
   | export PATH="$PATH:/opt/mssql-tools18/bin"
@@ -253,7 +253,7 @@
 [INFO] [dry-run] kwriteconfig6 --file /usr/share/sddm/themes/breeze/theme.conf.user --group General --key background /usr/local/share/backgrounds/paisagem.jpg
 [OK] Tela de login (SDDM) com o papel de parede: /usr/local/share/backgrounds/paisagem.jpg
 
-== atalhos_gnome (Atalhos do KDE)
+== atalhos (Atalhos do KDE)
 [INFO] Configurando os atalhos do Spectacle...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y kde-spectacle
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key RectangularRegionScreenShot "$(printf 'Meta+Shift+Print\tMeta+Shift+S')"; kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key RecordRegion "Meta+Shift+R"; kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.plasma.emojier.desktop --key _launch "$(printf 'Meta+.\tMeta+Ctrl+Alt+Shift+Space')"; kwriteconfig6 --file plasmaparc --group General --key VolumeStep 2; kwriteconfig6 --file kwinrc --group Effect-overview --key BorderActivate 9; kwriteconfig6 --file kwinrc --group Effect-overview --key TouchBorderActivate 9; for canto in Top TopRight Right BottomRight Bottom BottomLeft Left TopLeft; do; kwriteconfig6 --file kwinrc --group ElectricBorders --key "$canto" None; done; dbus-send --session --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null || true'
@@ -266,7 +266,7 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if [[ "$LANG" == pt_* ]]; then DIR_NAME="Projetos"; else DIR_NAME="Projects"; fi; PROJECTS_DIR="$HOME/$DIR_NAME"; mkdir -p "$PROJECTS_DIR"; xdg-user-dirs-update --set PROJECTS "$PROJECTS_DIR"; BOOKMARKS_FILE="$HOME/.config/gtk-3.0/bookmarks"; mkdir -p "$(dirname "$BOOKMARKS_FILE")"; touch "$BOOKMARKS_FILE"; grep -q "file://$PROJECTS_DIR" "$BOOKMARKS_FILE" || echo "file://$PROJECTS_DIR" >> "$BOOKMARKS_FILE"'
 [OK] Service menus do Dolphin instalados e pasta de projetos criada.
 
-== apps_gnome (Painéis do Plasma)
+== menu_apps (Painéis do Plasma)
 [INFO] Parando o plasmashell para trocar os painéis...
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if systemctl --user is-active -q plasma-plasmashell.service 2>/dev/null; then; systemctl --user stop plasma-plasmashell.service || echo "systemctl --user stop saiu com $?; tentando o kquitapp6" >&2; fi; if pgrep -u "$(id -u)" -x plasmashell >/dev/null; then; kquitapp6 plasmashell 2>/dev/null || true; fi; for _ in $(seq 50); do; pgrep -u "$(id -u)" -x plasmashell >/dev/null || exit 0; sleep 0.2; done; echo "o plasmashell não fechou" >&2; exit 1'
 [INFO] 2 painéis no modelo (um por monitor).
@@ -279,7 +279,7 @@
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold autoremove -y
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold clean
 [INFO] [dry-run] rm -rf /tmp/post-install-teste
-[OK] Instalação finalizada com sucesso!
+[OK] Limpeza concluída.
 [INFO] Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.
 
 == Consultas que o cenário não responde (falham na máquina falsa)

@@ -34,6 +34,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/plain"
 	"github.com/vinicgobbi/post-install/internal/plataforma"
+	"github.com/vinicgobbi/post-install/internal/previa"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
@@ -50,6 +51,7 @@ type options struct {
 	user      string
 	modules   string
 	skip      string
+	perfil    string
 	yes       bool
 	noTUI     bool
 	dryRun    bool
@@ -74,6 +76,7 @@ func parseFlags() options {
 	flag.StringVar(&o.user, "user", "", "usuário do sistema que terá o ambiente configurado")
 	flag.StringVar(&o.modules, "modules", "", "IDs dos módulos a selecionar, separados por vírgula (padrão: todos)")
 	flag.StringVar(&o.skip, "skip", "", "IDs dos módulos a desmarcar, separados por vírgula")
+	flag.StringVar(&o.perfil, "perfil", string(core.PerfilEssencial), "módulos marcados: essencial (sistema, terminal, aplicativos e desktop), dev (mais o desenvolvimento) ou completo (tudo, inclusive rede e os marcados com ⚠); --modules o ignora")
 	flag.BoolVar(&o.yes, "yes", false, "não pedir confirmação antes de executar (modo texto)")
 	flag.BoolVar(&o.noTUI, "no-tui", false, "usar saída em texto simples em vez da interface interativa")
 	flag.BoolVar(&o.dryRun, "dry-run", false, "só mostrar o que seria feito, sem alterar o sistema")
@@ -185,6 +188,66 @@ func comandoReexecucao(exe string) string {
 	return strings.Join(partes, " ")
 }
 
+// comandoRepetir é a linha que roda de novo só os módulos ids, com as mesmas
+// opções desta execução: sem o --modules e o --skip dela e com o --user
+// escolhido (que pode ter vindo da pergunta). Vazio sem ids.
+func comandoRepetir(user string, ids []string) string {
+	if len(ids) == 0 {
+		return ""
+	}
+	exe, err := exePath()
+	if err != nil {
+		exe = os.Args[0]
+	}
+	return montarRepetir(exe, os.Args[1:], user, ids)
+}
+
+// repetirResultados é o comandoRepetir do que não terminou em results.
+func repetirResultados(user string, results []engine.Result) string {
+	return comandoRepetir(user, tui.NaoConcluidos(results))
+}
+
+// montarRepetir é o comandoRepetir com o executável e os argumentos dados.
+func montarRepetir(exe string, args []string, user string, ids []string) string {
+	partes := []string{"sudo", shellQuote(exe)}
+	temUser := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		nome, _, comValor := strings.Cut(strings.TrimLeft(a, "-"), "=")
+		if !strings.HasPrefix(a, "-") {
+			nome = ""
+		}
+		switch nome {
+		case "modules", "skip":
+			if !comValor {
+				i++ // o valor vem no argumento seguinte
+			}
+			continue
+		case "user":
+			temUser = true
+		}
+		partes = append(partes, shellQuote(a))
+	}
+	if !temUser && user != "" {
+		partes = append(partes, "--user", shellQuote(user))
+	}
+	return strings.Join(append(partes, "--modules", shellQuote(strings.Join(ids, ","))), " ")
+}
+
+// flagDada diz se a flag nome veio na linha de comando.
+func flagDada(nome string) bool {
+	dada := false
+	flag.Visit(func(f *flag.Flag) { dada = dada || f.Name == nome })
+	return dada
+}
+
+// usarCor diz se o modo texto usa cores: só num terminal e sem o NO_COLOR
+// (https://no-color.org: qualquer valor não vazio desliga). A TUI e o resumo
+// já o respeitam pelo lipgloss.
+func usarCor(terminal bool, noColor string) bool {
+	return terminal && noColor == ""
+}
+
 // shellQuote só põe aspas quando o argumento tem algo que o shell
 // interpretaria.
 func shellQuote(s string) string {
@@ -230,7 +293,7 @@ func run() int {
 		return 0
 	}
 
-	out := &plain.Printer{W: os.Stdout, Color: term.IsTerminal(int(os.Stdout.Fd()))}
+	out := &plain.Printer{W: os.Stdout, Color: usarCor(term.IsTerminal(int(os.Stdout.Fd())), os.Getenv("NO_COLOR"))}
 	fail := func(format string, a ...any) int {
 		out.Handle(runlog.Entry{Level: runlog.Error, Text: fmt.Sprintf(format, a...)})
 		return 1
@@ -250,13 +313,32 @@ func run() int {
 		return fail("%v", err)
 	}
 	all := distro.Modulos(sys.Desktop)
-	sel, avisos, err := initialSelection(all, o.modules, o.skip)
+	perfil, err := core.LerPerfil(o.perfil)
+	if err != nil {
+		return fail("%v", err)
+	}
+	if o.modules != "" && flagDada("perfil") {
+		out.Warn("Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados.")
+	}
+	sel, avisos, err := initialSelection(all, perfil, o.modules, o.skip)
 	if err != nil {
 		return fail("%v", err)
 	}
 	for _, a := range avisos {
 		out.Warn("%s", a)
 	}
+
+	// Espaço em disco e rede: os avisos aparecem com os do sistema (no
+	// cabeçalho da TUI e antes da confirmação no modo texto). Sem o espaço
+	// mínimo, a execução não começa; no dry-run, que não grava nada, só avisa.
+	previos, err := previa.Verificar(previa.Real(), previa.Dirs(sys))
+	if err != nil {
+		if !o.dryRun {
+			return fail("Pouco espaço em disco: %v", err)
+		}
+		previos = append(previos, "Pouco espaço em disco: "+err.Error())
+	}
+	sys.Warnings = append(sys.Warnings, previos...)
 
 	if o.user != "" {
 		if err := validateUser(o.user); err != nil {
@@ -294,7 +376,7 @@ func run() int {
 	}
 	// Consulta antes da interface quais extensões do GNOME não têm versão
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
-	if !p.extChosen && isSelected(all, sel, "extensoes_gnome") {
+	if !p.extChosen && isSelected(all, sel, "extensoes") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
 		p.shell, p.incompat = gnome.VerificarExtensoes(o.gnomeDir)
 	}
@@ -372,6 +454,7 @@ func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p prepa
 		ExtChosen:        p.extChosen,
 		LogPaths:         []string{log.CleanPath, log.RawPath},
 		VersaoAceita:     o.allowUntested,
+		Repetir:          comandoRepetir,
 	}
 	// Com o handler do Bubble Tea, o SIGTERM encerrava a interface e o
 	// programa saía com o engine no meio de um comando, cujos filhos (em
@@ -420,7 +503,7 @@ func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p prepa
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erro na interface:", err)
 		if resultados != nil {
-			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}))
+			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(cfg.User, resultados)))
 		}
 		return 1
 	}
@@ -438,7 +521,7 @@ func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p prepa
 	}
 	// A TUI roda em tela alternativa; reimprime o resumo para ficar no
 	// histórico do terminal.
-	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}))
+	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(final.(tui.Model).User(), resultados)))
 	return exitCode(resultados)
 }
 
@@ -509,7 +592,12 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Sem terminal interativo: informe o usuário com --user NOME."})
 			return 1
 		}
-		esc.User = promptUser(out, detectUser())
+		u, ok := promptUser(out, detectUser())
+		if !ok {
+			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Entrada encerrada sem um usuário: nada foi alterado."})
+			return 1
+		}
+		esc.User = u
 	}
 
 	if !p.wallChosen && len(p.walls) > 0 && isSelected(all, sel, "papel_parede") {
@@ -551,7 +639,17 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 
 	out.Info("Módulos selecionados:")
 	for _, m := range mods {
-		fmt.Fprintln(out.W, "  - "+m.Title)
+		linha := "  - " + m.Title
+		if _, ok := core.Cuidados[m.ID]; ok {
+			linha += " ⚠"
+		}
+		fmt.Fprintln(out.W, linha)
+	}
+	if cuidados := tui.CuidadosMarcados(mods); len(cuidados) > 0 {
+		out.Warn("Atenção, estes módulos:")
+		for _, c := range cuidados {
+			fmt.Fprintln(out.W, "  • "+c)
+		}
 	}
 	if stdinTTY && !o.yes && !confirm(fmt.Sprintf("Iniciar a configuração com os %d módulos acima?", len(mods))) {
 		out.Warn("Operação cancelada pelo usuário.")
@@ -568,7 +666,7 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 		out.Handle(ev)
 	})
 	fmt.Println()
-	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil))
+	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil, repetirResultados(esc.User, results)))
 	return exitCode(results)
 }
 
@@ -639,7 +737,8 @@ func exitCode(results []engine.Result) int {
 // initialSelection marca todos os módulos disponíveis (ou só os de
 // --modules) e desmarca os de --skip. Um ID que existe, mas não nesta
 // distribuição, só gera aviso; um que não existe em lugar nenhum é erro.
-func initialSelection(all []core.Module, only, skip string) (sel []bool, avisos []string, err error) {
+// Sem --modules, os marcados são os do perfil.
+func initialSelection(all []core.Module, perfil core.Perfil, only, skip string) (sel []bool, avisos []string, err error) {
 	ids := make([]string, len(all))
 	for i, m := range all {
 		ids[i] = m.ID
@@ -652,6 +751,10 @@ func initialSelection(all []core.Module, only, skip string) (sel []bool, avisos 
 		var out []string
 		for _, id := range strings.Split(s, ",") {
 			id = strings.TrimSpace(id)
+			if novo := core.IDAtual(id); novo != id {
+				avisos = append(avisos, fmt.Sprintf("O módulo %q agora se chama %q; o nome antigo continua valendo.", id, novo))
+				id = novo
+			}
 			switch {
 			case id == "":
 				continue
@@ -675,7 +778,11 @@ func initialSelection(all []core.Module, only, skip string) (sel []bool, avisos 
 	}
 	sel = make([]bool, len(all))
 	for i, id := range ids {
-		sel[i] = (len(onlyIDs) == 0 || slices.Contains(onlyIDs, id)) && !slices.Contains(skipIDs, id)
+		marcado := slices.Contains(onlyIDs, id)
+		if len(onlyIDs) == 0 {
+			marcado = core.NoPerfil(all[i], perfil)
+		}
+		sel[i] = marcado && !slices.Contains(skipIDs, id)
 	}
 	return sel, avisos, nil
 }
@@ -728,15 +835,19 @@ func detectUser() string {
 	return ""
 }
 
-func promptUser(out *plain.Printer, detected string) string {
+// promptUser pergunta o usuário alvo; ok é falso se a entrada acabar (Ctrl+D)
+// antes de um nome válido. Quem chama sai pelo return, para os defer (o
+// WorkDir e os logs) rodarem.
+func promptUser(out *plain.Printer, detected string) (user string, ok bool) {
 	if detected != "" && confirmDefaultYes(fmt.Sprintf("Configurar o ambiente para o usuário '%s' (quem executou o sudo)?", detected)) {
-		return detected
+		return detected, true
 	}
 	for {
 		fmt.Fprint(out.W, "[?] Para qual usuário do sistema devo configurar o ambiente? ")
 		line, err := stdin.ReadString('\n')
 		if err != nil {
-			os.Exit(1)
+			fmt.Fprintln(out.W)
+			return "", false
 		}
 		name := strings.TrimSpace(line)
 		if name == "" {
@@ -747,7 +858,7 @@ func promptUser(out *plain.Printer, detected string) string {
 			out.Warn("%v. Tente novamente.", err)
 			continue
 		}
-		return name
+		return name, true
 	}
 }
 

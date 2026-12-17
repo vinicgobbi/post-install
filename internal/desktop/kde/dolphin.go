@@ -54,7 +54,7 @@ chmod 0755 "$menus/post-install-vscode.desktop" "$menus/post-install-copiar-cami
 func Dolphin() core.Module {
 	return core.Module{
 		ID:    "nautilus",
-		Grupo: core.GrupoGNOME,
+		Grupo: core.GrupoDesktop,
 		Title: "Dolphin: VSCode, copiar caminho e Projetos",
 		Desc:  "Adiciona 'Abrir com o VSCode' e 'Copiar caminho' ao menu de contexto do Dolphin (service menus) e cria a pasta Projetos (diretório XDG)",
 		Run:   instalarServiceMenus,

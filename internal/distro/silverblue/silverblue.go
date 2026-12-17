@@ -151,8 +151,14 @@ func criarBoxDev(c *core.Ctx) error {
 }
 
 // ExportarVSCode põe o VSCode da box no menu de apps do host e como o comando
-// "code" (em ~/.local/bin do host, com um link em /usr/local/bin para quem
-// não tem essa pasta no PATH, como o gerenciador de arquivos).
+// "code" (em ~/.local/bin do host e, para quem não tem essa pasta no PATH,
+// como o gerenciador de arquivos, em /usr/local/bin).
+//
+// O de /usr/local/bin é um script do root, e não um link para o de
+// ~/.local/bin: essa pasta está no secure_path do sudo, e o link levaria o
+// root a rodar um arquivo que o usuário pode alterar. O link que versões
+// anteriores criavam é apagado antes (o WriteFile seguiria o link e gravaria
+// no arquivo do usuário).
 func ExportarVSCode(c *core.Ctx) error {
 	h := c.NoHost()
 	home, err := usuario.Home(h)
@@ -165,9 +171,23 @@ func ExportarVSCode(c *core.Ctx) error {
 		func() error {
 			return c.AsUser("set -e\ndistrobox-export --app code\ndistrobox-export --bin /usr/bin/code --export-path " + shQuote(bin) + "\n")
 		},
-		func() error { return h.Symlink(filepath.Join(bin, "code"), "/usr/local/bin/code") },
+		func() error {
+			if h.Probe("test", "-L", codeHost) {
+				return h.Run("rm", "-f", codeHost)
+			}
+			return nil
+		},
+		func() error { return h.WriteFile(codeHost, scriptCodeHost, 0o755) },
 	)
 }
+
+// codeHost é o comando "code" do host para todos os usuários.
+const codeHost = "/usr/local/bin/code"
+
+// scriptCodeHost abre o VSCode da box de quem o roda.
+const scriptCodeHost = "#!/bin/sh\n" +
+	"# Gerado pelo post-install: abre o VSCode da distrobox " + NomeBox + ".\n" +
+	"exec distrobox-enter -n " + NomeBox + " -- /usr/bin/code \"$@\"\n"
 
 // ConfigurarShell põe o Zsh e os dotfiles no host e, como a box tem
 // home própria, também nela: o mesmo bootstrap dos dotfiles roda lá dentro.

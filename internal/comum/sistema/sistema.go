@@ -32,7 +32,9 @@ func Limpar(c *core.Ctx, orfaos, cache []string, reiniciar string) error {
 	if err := c.RemoveAll(c.WorkDir); err != nil {
 		c.Log.Warnf("Não foi possível remover %s: %v", c.WorkDir, err)
 	}
-	c.Log.Successf("Instalação finalizada com sucesso!")
+	// O resultado da execução inteira fica com o resumo do engine: a limpeza
+	// roda mesmo quando um módulo anterior falhou.
+	c.Log.Successf("Limpeza concluída.")
 	c.Log.Infof("%s", reiniciar)
 	return nil
 }
