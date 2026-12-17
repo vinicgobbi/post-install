@@ -43,7 +43,18 @@ comparar() {
     fi
 }
 
-ultimo_commit() { git ls-remote "$1" HEAD | cut -f1; }
+# Commit do HEAD do repositório. O ls-remote casa o padrão "HEAD" com o fim
+# de qualquer ref (o AUR devolve a linha duas vezes): só a ref HEAD exata
+# vale, e o resultado tem de ser um SHA-1 completo, que vai num sed.
+ultimo_commit() {
+    local sha
+    sha="$(git ls-remote "$1" HEAD | awk '$2 == "HEAD" { print $1; exit }')"
+    if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "aviso: HEAD de $1 não é um commit (\"$sha\")" >&2
+        return 0
+    fi
+    echo "$sha"
+}
 
 # Última tag que casa com o padrão (ERE), em ordem de versão.
 ultima_tag() {
