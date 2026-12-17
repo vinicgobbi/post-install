@@ -1,6 +1,6 @@
 // Package update confere se há uma release mais nova do post-install no
 // GitHub e, se o usuário quiser, substitui o binário (e, quando ele roda de
-// dentro do pacote da release, também GNOME/, Wallpapers/ e os
+// dentro do pacote da release, também Config/, Wallpapers/ e os
 // READMEs) pela versão nova. O processo atual continua com a versão antiga: é preciso
 // executar de novo depois de atualizar.
 package update
@@ -23,6 +23,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/vinicgobbi/post-install/internal/core"
 )
 
 const (
@@ -149,8 +151,9 @@ func Newer(a, b string) bool {
 }
 
 // Apply baixa a release, confere o SHA-256 e substitui o executável exe. Se
-// exe estiver dentro da estrutura do pacote da release (com GNOME/ ao lado),
-// atualiza também GNOME/, Wallpapers/, README.md, OVPN/README.md e
+// exe estiver dentro da estrutura do pacote da release (com Config/ ao lado,
+// ou a GNOME/ das versões até a 4.0.0), atualiza também Config/, Wallpapers/,
+// README.md, OVPN/README.md e
 // Claude/README.md — os .ovpn, a configuração do Claude e os logs nunca são
 // tocados. Os arquivos novos ficam com o dono do
 // executável atual (o programa roda como root, mas o pacote é do usuário).
@@ -164,7 +167,7 @@ func Apply(ctx context.Context, r *Release, exe string) error {
 	if st, ok := info.Sys().(*syscall.Stat_t); ok {
 		uid, gid = int(st.Uid), int(st.Gid)
 	}
-	completo := isDir(filepath.Join(base, "GNOME"))
+	completo := isDir(filepath.Join(base, "Config")) || isDir(filepath.Join(base, pastaAntiga))
 
 	// Tudo é preparado num diretório temporário na mesma pasta (mesmo
 	// sistema de arquivos, para o rename final ser atômico) e só então
@@ -198,6 +201,7 @@ func Apply(ctx context.Context, r *Release, exe string) error {
 		return errors.New("o pacote da release não contém o binário")
 	}
 
+	config := false
 	for rel, origem := range arquivos {
 		if rel == "post-install" {
 			continue
@@ -205,14 +209,48 @@ func Apply(ctx context.Context, r *Release, exe string) error {
 		if err := moverPara(base, rel, origem, 0o644, uid, gid); err != nil {
 			return err
 		}
+		config = config || strings.HasPrefix(rel, "Config/")
+	}
+	if config {
+		removerPastaAntiga(base)
 	}
 	return moverPara(base, filepath.Base(exe), arquivos["post-install"], 0o755, uid, gid)
+}
+
+// pastaAntiga é a pasta das versões até a 4.0.0, que guardava os arquivos
+// de configuração que hoje ficam em Config/.
+const pastaAntiga = "GNOME"
+
+// removerPastaAntiga apaga a GNOME/ depois que a Config/ chegou: só os
+// arquivos que o pacote punha lá (pelo nome, em core.NomesAntigos), sem
+// seguir links, e a pasta, se ficar vazia. Um arquivo que o usuário tenha
+// posto lá fica, com a pasta. Com a GNOME/ trocada por um link, nada é
+// apagado. Uma falha aqui não desfaz a atualização: a Config/ já chegou, e
+// a GNOME/ não é mais lida.
+func removerPastaAntiga(base string) {
+	fd, err := syscall.Open(base, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_CLOEXEC, 0)
+	if err != nil {
+		return
+	}
+	defer syscall.Close(fd)
+	antiga, err := syscall.Openat(fd, pastaAntiga, syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
+	if err != nil {
+		return
+	}
+	for _, nome := range core.NomesAntigos {
+		// O unlinkat apaga o próprio arquivo (ou link), sem seguir.
+		_ = syscall.Unlinkat(antiga, nome)
+	}
+	syscall.Close(antiga)
+	// O rmdir não segue um link no último nome do caminho, e só apaga a
+	// pasta vazia.
+	_ = syscall.Rmdir(filepath.Join(base, pastaAntiga))
 }
 
 // moverPara põe origem em base/rel. As pastas do caminho são abertas uma a
 // uma, a partir de base, sem seguir links (e criadas, com o dono uid/gid, se
 // faltarem): quem pode escrever na pasta do pacote (o dono dele) não
-// consegue, trocando GNOME/ por um link, fazer o root gravar em outro lugar.
+// consegue, trocando Config/ por um link, fazer o root gravar em outro lugar.
 func moverPara(base, rel, origem string, perm os.FileMode, uid, gid int) error {
 	pastas := strings.Split(filepath.ToSlash(filepath.Dir(rel)), "/")
 	if pastas[0] == "." {
@@ -345,7 +383,7 @@ func permitido(rel string, completo bool) bool {
 		return false
 	}
 	return rel == "README.md" || rel == "OVPN/README.md" || rel == "Claude/README.md" ||
-		strings.HasPrefix(rel, "GNOME/") || strings.HasPrefix(rel, "Wallpapers/")
+		strings.HasPrefix(rel, "Config/") || strings.HasPrefix(rel, "Wallpapers/")
 }
 
 // extrair descompacta os arquivos permitidos do pacote em dir e devolve
