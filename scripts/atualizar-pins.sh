@@ -8,17 +8,13 @@
 #   - internal/pins/pins.go: pares <nome>Repo/<nome>Commit (último
 #     commit da branch principal), inclusive os PKGBUILDs do AUR (aur<Nome>)
 #   - Config/gnome/extensoes.txt: linhas "uuid url commit" (último commit)
-#   - internal/comum/solaar/solaar.go + 42-logitech-unify-permissions.rules: regra
-#     UDEV do Solaar (última tag estável)
 #
 # O resumo das mudanças (em Markdown, para o corpo do PR) vai para o arquivo
 # em $PINS_RESUMO (padrão: pins-resumo.md).
 set -euo pipefail
 
 PINS="internal/pins/pins.go"
-APPS="internal/comum/solaar/solaar.go"
 EXTENSOES="Config/gnome/extensoes.txt"
-REGRA="internal/comum/solaar/42-logitech-unify-permissions.rules"
 RESUMO="${PINS_RESUMO:-pins-resumo.md}"
 
 : >"$RESUMO"
@@ -56,11 +52,6 @@ ultimo_commit() {
     echo "$sha"
 }
 
-# Última tag que casa com o padrão (ERE), em ordem de versão.
-ultima_tag() {
-    git ls-remote --tags --refs "$1" | sed 's#.*refs/tags/##' | grep -E "$2" | sort -V | tail -1
-}
-
 # ---- Commits fixados em pins.go ----
 while read -r nome atual; do
     repo="$(sed -nE "s/^\s*${nome}Repo\s*=\s*\"([^\"]+)\".*/\1/p" "$PINS")"
@@ -83,20 +74,6 @@ while read -r uuid repo atual; do
         anotar "**${uuid}**: [\`${atual:0:7}...${novo:0:7}\`]($(web "$repo")/compare/$atual...$novo)"
     fi
 done < <(grep -E '^[^#-]\S*\s+https://\S+\s+[0-9a-f]{40}\s*$' "$EXTENSOES" || true)
-
-# ---- Regra UDEV do Solaar ----
-solaar_atual="$(sed -nE 's/^const Tag = "([^"]+)".*/\1/p' "$APPS")"
-solaar_novo="$(ultima_tag https://github.com/pwr-Solaar/Solaar.git '^[0-9]+\.[0-9]+\.[0-9]+$')"
-if [[ -n "$solaar_novo" && "$solaar_novo" != "$solaar_atual" ]]; then
-    curl -fsSL --proto '=https' "https://raw.githubusercontent.com/pwr-Solaar/Solaar/$solaar_novo/rules.d-uinput/42-logitech-unify-permissions.rules" -o "$TMP/regra"
-    sed -i "s/^const Tag = \"$solaar_atual\"/const Tag = \"$solaar_novo\"/" "$APPS"
-    if cmp -s "$TMP/regra" "$REGRA"; then
-        anotar "**Solaar**: $solaar_atual → $solaar_novo (regra UDEV sem mudanças)"
-    else
-        cp "$TMP/regra" "$REGRA"
-        anotar "**Solaar**: $solaar_atual → $solaar_novo — **a regra UDEV mudou** (roda como root: revise o diff com atenção)"
-    fi
-fi
 
 if [[ ! -s "$RESUMO" ]]; then
     echo "Todos os pins já estão na versão mais recente."
