@@ -51,7 +51,7 @@ apps =
 [System]
 diretorio = X-GNOME-Shell-System.directory
 categorias = System Settings Monitor PackageManager HardwareSettings Security Filesystem FileManager Emulator TerminalEmulator
-apps = org.gnome.Boxes.desktop com.github.tchx84.Flatseal.desktop io.github.flattool.Ignition.desktop com.mattjakeman.ExtensionManager.desktop solaar.desktop
+apps = org.gnome.Boxes.desktop com.github.tchx84.Flatseal.desktop io.github.flattool.Ignition.desktop com.mattjakeman.ExtensionManager.desktop openlogi.desktop org.openlogi.OpenLogi.desktop
 
 [Utilities]
 diretorio = X-GNOME-Shell-Utilities.directory

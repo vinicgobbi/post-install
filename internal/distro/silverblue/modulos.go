@@ -32,7 +32,7 @@ func Modulos() []core.Module {
 		// As ferramentas ficam na box: o FUSE 2 entra pelas camadas, e os
 		// AppImages rodam no host.
 		comCamadas(semDeps(appimage.AppImages(), "fuse-libs")),
-		Solaar(),
+		OpenLogi(),
 		naBox(fedora.GitGCM(), ""),
 		Podman(),
 		// Na box, exportado para o menu de apps e como o comando "code" do host.

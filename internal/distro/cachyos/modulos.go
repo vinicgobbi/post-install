@@ -33,7 +33,7 @@ func sistemaEApps() []core.Module {
 		Flatpaks(),
 		flatpak.Jogos(flatpak.Flathub),
 		appimage.AppImages(),
-		Solaar(),
+		OpenLogi(),
 		GitGCM(),
 		Podman(),
 		VSCode(pins.AUR),

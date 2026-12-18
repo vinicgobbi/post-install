@@ -21,13 +21,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"testing/fstest"
 
-	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -170,7 +168,6 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 		comandos: map[string]string{
 			"getent -s files passwd ana":              "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
 			"getent passwd ana":                       "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
-			"getent group plugdev":                    "plugdev:x:46:\n",
 			"getent group kvm":                        "kvm:x:993:\n",
 			"id -u ana":                               "1000\n",
 			"snap list firefox":                       "firefox 140.0 6000 latest/stable mozilla** -\n",
@@ -196,6 +193,13 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 				{"name":"artcraft-launcher-0.20.7-linux-aarch64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-aarch64.AppImage","digest":"sha256:` + sha + `"},
 				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage","digest":"sha256:` + sha + `"},
 				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","digest":"sha256:` + sha + `"}]}`,
+			"https://api.github.com/repos/AprilNEA/OpenLogi/releases/latest": `{"assets":[
+				{"name":"openlogi-v0.9.0-linux-amd64.deb","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.deb","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.deb.minisig","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.deb.minisig","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.flatpak","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.flatpak","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.pkg.tar.zst","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.pkg.tar.zst","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.rpm","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.rpm","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-arm64.deb","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-arm64.deb","digest":"sha256:` + sha + `"}]}`,
 			"https://api.github.com/repos/vinicgobbi/deploy-tools/releases/latest": `{"assets":[
 				{"name":"deploy-dev-linux-amd64","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64","digest":"sha256:` + sha + `"},
 				{"name":"deploy-dev-linux-amd64.sha256","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64.sha256","digest":""}]}`,
@@ -241,7 +245,7 @@ func ubuntuConfigurado(t *testing.T) cenario {
 		h.binarios[b] = true
 	}
 	delete(h.binarios, "add-apt-repository")
-	for _, k := range []string{"getent -s files passwd ana", "snap list firefox", "snap list thunderbird", "getent group plugdev"} {
+	for _, k := range []string{"getent -s files passwd ana", "snap list firefox", "snap list thunderbird"} {
 		delete(h.comandos, k)
 	}
 	h.comandos["getent group libvirt"] = "libvirt:x:130:ana\n"
@@ -259,7 +263,12 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	h.arquivos["etc/subuid"] = arq("outro:100000:65536\n")
 	delete(h.arquivos, "etc/subgid")
 	h.arquivos["proc/cpuinfo"] = arq("flags\t\t: fpu vme sse sse2\n")
-	h.arquivos["usr/lib/udev/rules.d/"+solaar.RegraNome] = arq("# regra do pacote\n")
+	// O Solaar de uma versão anterior do post-install (PPA e Flatpak, com a
+	// regra UDEV), que o módulo openlogi remove.
+	h.comandos["dpkg -s solaar"] = "Status: install ok installed\n"
+	h.comandos["flatpak info io.github.pwr_solaar.solaar"] = "Solaar\n"
+	h.arquivos["etc/apt/sources.list.d/solaar-unifying-ubuntu-stable-resolute.sources"] = arq("Types: deb\n")
+	h.arquivos["etc/udev/rules.d/42-logitech-unify-permissions.rules"] = arq("# regra do Solaar\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
 	delete(h.arquivos, "var/lib/snapd/desktop/applications/firefox_firefox.desktop")
 	ovpn := strings.TrimPrefix(dirPacote, "/") + "/OVPN/"
@@ -320,6 +329,13 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 				{"name":"artcraft-launcher-0.20.7-linux-aarch64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-aarch64.AppImage","digest":"sha256:` + sha + `"},
 				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage","digest":"sha256:` + sha + `"},
 				{"name":"artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","browser_download_url":"https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage.asc","digest":"sha256:` + sha + `"}]}`,
+			"https://api.github.com/repos/AprilNEA/OpenLogi/releases/latest": `{"assets":[
+				{"name":"openlogi-v0.9.0-linux-amd64.deb","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.deb","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.deb.minisig","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.deb.minisig","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.flatpak","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.flatpak","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.pkg.tar.zst","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.pkg.tar.zst","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-amd64.rpm","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.rpm","digest":"sha256:` + sha + `"},
+				{"name":"openlogi-v0.9.0-linux-arm64.deb","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-arm64.deb","digest":"sha256:` + sha + `"}]}`,
 			"https://api.github.com/repos/vinicgobbi/deploy-tools/releases/latest": `{"assets":[
 				{"name":"deploy-dev-linux-amd64","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64","digest":"sha256:` + sha + `"},
 				{"name":"deploy-dev-linux-amd64.sha256","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64.sha256","digest":""}]}`,
@@ -573,18 +589,12 @@ func normalizar(s string) string {
 		pins.Dotfiles.Commit, "<dotfilesCommit>",
 		pins.VSCodeNautilus.Commit, "<vscodeNautilusCommit>",
 		pins.CopiarCaminho.Commit, "<copypathCommit>",
-		"Solaar "+solaar.Tag, "Solaar <solaarTag>",
-		solaar.RegraDestino+" ("+strconv.Itoa(len(solaar.Regra))+" bytes)", solaar.RegraDestino+" (<regraSolaar> bytes)",
 	).Replace(s)
 }
 
 // conteudoGolden formata o conteúdo de um arquivo gravado, uma linha "  | "
-// por linha. A regra UDEV embutida do Solaar, atualizada pelo pins.yml, vira
-// um nome fixo, como os outros pins em normalizar.
+// por linha.
 func conteudoGolden(content string) string {
-	if content == solaar.Regra {
-		return "  | <regraSolaar>\n"
-	}
 	var b strings.Builder
 	linhas := strings.Split(content, "\n")
 	semQuebra := linhas[len(linhas)-1] != ""
