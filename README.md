@@ -100,7 +100,7 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 | `bitwarden` | o `.rpm` oficial |
 | `remover_libreoffice` | `dnf remove`, só se houver algo instalado |
 | `flatpaks` / `flatpaks_jogos` | Flathub ativado e sem filtro |
-| `solaar` | `solaar` + `solaar-udev` do Fedora (sem o grupo `plugdev`), com o Flatpak como alternativa |
+| `openlogi` | o `.rpm` da release (SHA-256 conferido), que traz a regra do udev e o agente; remove o `solaar`/`solaar-udev` |
 | `git_gcm` | o `.tar.gz` da release, no mesmo layout do `.deb` (`/usr/local/share/gcm-core`) |
 | `podman` | `podman` + `podman-compose` |
 | `vscode` / `mise` | repositórios RPM oficiais |
@@ -176,7 +176,7 @@ não funciona por cima de um deployment com base nova. No host, o
 | `shell` | Zsh (camada) e dotfiles no host, e também na box |
 | `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
-| `solaar` | Flatpak, com a regra do udev em `/etc/udev/rules.d` |
+| `openlogi` | o bundle `.flatpak` da release (SHA-256 conferido), com a regra do udev copiada para `/etc/udev/rules.d`; remove o Flatpak do Solaar |
 | `podman` | o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
 | `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
@@ -259,7 +259,8 @@ O tema do CachyOS não muda.
 | `mirrors` | `cachyos-rate-mirrors`, que mede e reordena os mirrors do Arch e do CachyOS |
 | `atualizacao` / `limpeza` | `pacman -Syu` / remove os órfãos (`pacman -Qdtq`, se houver) e `pacman -Sc` |
 | `ferramentas` | `github-cli`, `gitea-cli` (o `gt`), `nmap`, `python-pipx`, `ffmpeg`, `btop` e `fuse2`, todos dos repositórios oficiais; remove o pacote `tea`, que saiu dos repositórios |
-| `firefox_thunderbird` / `bitwarden` / `solaar` / `podman` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
+| `firefox_thunderbird` / `bitwarden` / `podman` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
+| `openlogi` | o `.pkg.tar.zst` da release (SHA-256 conferido) pelo `pacman -U`, sem compilar o PKGBUILD do AUR; remove o `solaar` |
 | `chrome` / `vscode` | AUR (`google-chrome`, `visual-studio-code-bin`) |
 | `remover_libreoffice` | `pacman -Rns`, só se houver algum pacote `libreoffice*` |
 | `flatpaks` | só o Flatpak, o Flathub e a lista de apps (o Discover e o GNOME Software já mostram os Flatpaks) |
@@ -336,7 +337,7 @@ desmarcado sozinho.
 | | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps |
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
 | | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
-| | `solaar` | Solaar (PPA), regras UDEV e início com a sessão |
+| | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
 | Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME |
 | | `podman` | Podman e podman-compose, rootless (faixas de subuid/subgid para o usuário) |
 | | `vscode` | VSCode (repositório da Microsoft) |
@@ -653,7 +654,7 @@ internal/
     usuario/                #   home do usuário alvo, grupos e backups da configuração dele
     terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e dotfiles, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
     release/                #   assets das releases do GitHub, com o SHA-256 conferido
-    solaar/                 #   início do Solaar com a sessão e a regra UDEV embutida (42-logitech-unify-permissions.rules)
+    openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente e a remoção do Solaar
     appimage/               #   AppImages das releases do GitHub
     gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
     flatpak/                #   Flathub e instalação de apps
@@ -1243,11 +1244,10 @@ Tudo o que é fixado tem quem avise quando sai versão nova — com um PR na
 - **Actions e módulos Go** — o Dependabot (`.github/dependabot.yml`), toda
   semana. As actions ficam fixadas pelo SHA do commit, com a tag num
   comentário.
-- **Commits dos repositórios pessoais, PKGBUILDs do AUR, Now Pill e regra UDEV do Solaar** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
+- **Commits dos repositórios pessoais, PKGBUILDs do AUR e Now Pill** — o workflow `.github/workflows/pins.yml`, todo dia (ou à mão
   em Actions → Pins → Run workflow). Ele roda `scripts/atualizar-pins.sh`,
   que confere o último commit/tag de cada um, atualiza o pin e abre o PR `fix: atualiza versões fixadas` com links de
-  comparação para revisar o que mudou. Se a regra do Solaar mudar, o PR
-  destaca isso (ela roda como root). Precisa de *Settings → Actions → General
+  comparação para revisar o que mudou. Precisa de *Settings → Actions → General
   → Allow GitHub Actions to create and approve pull requests*.
 
 O script também roda localmente: `bash scripts/atualizar-pins.sh`.
@@ -1265,9 +1265,8 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 - **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
   vscode_nautilus e nautilus-copypath, o dos applets da Cinnamon Spices e
   os PKGBUILDs do AUR)
-  ficam fixados num commit (constantes em `internal/pins/pins.go`); a regra UDEV do Solaar vem embutida no
-  binário (`internal/comum/solaar/42-logitech-unify-permissions.rules`). Assets de release do GitHub
-  (GCM, deploy-dev) são conferidos pelo SHA-256 que o GitHub
+  ficam fixados num commit (constantes em `internal/pins/pins.go`). Assets de release do GitHub
+  (GCM, deploy-dev, OpenLogi) são conferidos pelo SHA-256 que o GitHub
   publica.
 - **Scripts de instalação remotos.** O Claude Code vem dos repositórios
   apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório

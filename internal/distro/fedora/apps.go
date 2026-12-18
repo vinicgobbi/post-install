@@ -4,23 +4,12 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
-	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/config"
 	"github.com/vinicgobbi/post-install/internal/core"
 )
-
-func instalarSolaar(c *core.Ctx) error {
-	c.Log.Infof("Instalando o Solaar pelos pacotes do Fedora...")
-	err := c.Pacotes.Instalar(c, nil, "solaar", "solaar-udev")
-	if err == nil {
-		c.Log.Successf("Solaar instalado pelos pacotes do Fedora.")
-		return nil
-	}
-	c.Log.Warnf("Falha ao instalar o Solaar pelos pacotes do Fedora (%v); instalando via Flatpak.", err)
-	return solaar.InstalarFlatpak(c, flatpak.FlathubCompleto)
-}
 
 // repoChrome é o id do repositório do Chrome gravado aqui. O Fedora traz um
 // "google-chrome" próprio (desativado, em /usr/share/dnf5/repos.d, pelo
@@ -40,21 +29,21 @@ func configurarRepoChrome(c *core.Ctx) error {
 	return repo.RepoRPM(c, repoChrome, "Google Chrome", "https://dl.google.com/linux/chrome/rpm/stable/x86_64", chave)
 }
 
-// Solaar instala e configura o Solaar.
+// OpenLogi instala o OpenLogi pelo .rpm da release e remove o Solaar.
 //
-// No Fedora o solaar-udev traz a regra (com TAG+="uaccess", sem o grupo
-// plugdev, que o Fedora não usa); o Flatpak segue como alternativa.
-func Solaar() core.Module {
+// O .rpm traz a regra UDEV (com uaccess) e o agente como serviço do usuário.
+func OpenLogi() core.Module {
 	return core.Module{
-		ID:    "solaar",
+		ID:    "openlogi",
 		Grupo: core.GrupoAplicativos,
-		Title: "Solaar (Logitech)",
-		Desc:  "Instala o Solaar e a regra UDEV do receptor Logitech Unifying pelos pacotes do Fedora (com fallback para Flatpak) e o início junto da sessão, só na bandeja",
+		Title: "OpenLogi (Logitech)",
+		Desc:  "Instala o OpenLogi (.rpm da última release, SHA-256 conferido), com a regra UDEV e o agente iniciando junto da sessão, e remove o Solaar",
 		Run: func(c *core.Ctx) error {
-			if err := instalarSolaar(c); err != nil {
+			remover := func(pkgs ...string) error { return c.Run("dnf", append([]string{"remove", "-y"}, pkgs...)...) }
+			if err := openlogi.RemoverSolaar(c, remover, "solaar", "solaar-udev"); err != nil {
 				return err
 			}
-			return solaar.Configurar(c)
+			return openlogi.InstalarPacote(c, ".rpm", func(rpm string) error { return c.Pacotes.Instalar(c, nil, rpm) })
 		},
 	}
 }

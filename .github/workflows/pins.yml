@@ -1,7 +1,7 @@
 # Todo dia (ou à mão): confere se saiu versão nova de algo fixado no
 # post-install fora do alcance do Dependabot — commits dos repositórios
-# pessoais (Dotfiles, extensões do Nautilus, Now Bar) e regra UDEV do
-# Solaar — e abre/atualiza um PR na development com os pins novos e
+# pessoais (Dotfiles, extensões do Nautilus, Now Bar) e PKGBUILDs do AUR —
+# e abre/atualiza um PR na development com os pins novos e
 # links de comparação para revisar o que mudou. O PR é a notificação.
 #
 # Requer, em Settings → Actions → General, "Allow GitHub Actions to create and
@@ -54,7 +54,7 @@ jobs:
             echo
             echo "Revise os links de comparação antes de mergear: esse código roda nas instalações."
           } > "$RUNNER_TEMP/pr.md"
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           branch: pins/atualizacao
           base: development

@@ -4,33 +4,33 @@ import (
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/repo"
-	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/config"
 	"github.com/vinicgobbi/post-install/internal/core"
 )
 
-// Solaar instala e configura o Solaar.
+// OpenLogi instala o OpenLogi pelo .pkg.tar.zst da release e remove o
+// Solaar.
 //
-// O pacote do Arch já traz a regra UDEV (com uaccess, sem o grupo
-// plugdev); o Flatpak segue como alternativa.
-func Solaar() core.Module {
+// O pacote traz a regra UDEV (com uaccess) e o agente como serviço do
+// usuário. O pacote pronto evita compilar o Rust do PKGBUILD do AUR.
+func OpenLogi() core.Module {
 	return core.Module{
-		ID:    "solaar",
+		ID:    "openlogi",
 		Grupo: core.GrupoAplicativos,
-		Title: "Solaar (Logitech)",
-		Desc:  "Instala o Solaar e a regra UDEV do receptor Logitech Unifying pelo pacote dos repositórios oficiais (com fallback para Flatpak) e o início junto da sessão, só na bandeja",
+		Title: "OpenLogi (Logitech)",
+		Desc:  "Instala o OpenLogi (.pkg.tar.zst da última release, SHA-256 conferido), com a regra UDEV e o agente iniciando junto da sessão, e remove o Solaar",
 		Run: func(c *core.Ctx) error {
-			c.Log.Infof("Instalando o Solaar pelos repositórios oficiais...")
-			if err := c.Pacotes.Instalar(c, nil, "solaar"); err != nil {
-				c.Log.Warnf("Falha ao instalar o Solaar pelos repositórios (%v); instalando via Flatpak.", err)
-				if err := solaar.InstalarFlatpak(c, flatpak.Flathub); err != nil {
-					return err
-				}
-			} else {
-				c.Log.Successf("Solaar instalado pelos repositórios oficiais.")
+			remover := func(pkgs ...string) error {
+				return c.Run("pacman", append([]string{"-Rns", "--noconfirm"}, pkgs...)...)
 			}
-			return solaar.Configurar(c)
+			if err := openlogi.RemoverSolaar(c, remover, "solaar"); err != nil {
+				return err
+			}
+			return openlogi.InstalarPacote(c, ".pkg.tar.zst", func(pkg string) error {
+				return c.Run("pacman", "-U", "--needed", "--noconfirm", pkg)
+			})
 		},
 	}
 }

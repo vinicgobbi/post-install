@@ -97,21 +97,12 @@
 [OK] ArtCraft Launcher instalado em ~/Applications/artcraft-launcher.AppImage.
 [OK] AppImages instalados.
 
-== solaar (Solaar (Logitech))
-[INFO] Instalando Solaar pela PPA solaar-unifying/stable (sempre atualizada)...
-[INFO] [dry-run] add-apt-repository -y ppa:solaar-unifying/stable
-[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y solaar
-[OK] Solaar instalado via PPA solaar-unifying/stable.
-[INFO] [dry-run] usermod -aG plugdev ana
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; mkdir -p "$HOME/.config/autostart"; for desktop in /usr/share/applications/solaar.desktop \; /var/lib/flatpak/exports/share/applications/io.github.pwr_solaar.solaar.desktop; do; if [ -f "$desktop" ]; then; destino="$HOME/.config/autostart/$(basename "$desktop")"; cp "$desktop" "$destino"; sed -i -E '/^Exec=/{/ -w hide$/! s/$/ -w hide/}' "$destino"; break; fi; done'
-[INFO] Configurando regras UDEV para o Solaar (regra do Solaar <solaarTag>)...
-[INFO] [dry-run] escrever /etc/udev/rules.d/42-logitech-unify-permissions.rules (<regraSolaar> bytes)
-  | <regraSolaar>
-[INFO] [dry-run] udevadm control --reload-rules
-[INFO] [dry-run] udevadm trigger --subsystem-match=usb
-[INFO] [dry-run] udevadm trigger --subsystem-match=hidraw
-[OK] Regras UDEV do Solaar configuradas.
+== openlogi (OpenLogi (Logitech))
+[INFO] Instalando o OpenLogi (última release de AprilNEA/OpenLogi)...
+[INFO] [dry-run] baixar https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.deb -> /tmp/post-install-teste/openlogi-v0.9.0-linux-amd64.deb
+[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y /tmp/post-install-teste/openlogi-v0.9.0-linux-amd64.deb
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if systemctl --user enable --now openlogi-agent.service 2>/dev/null; then; exit 0; fi; dir="$HOME/.config/systemd/user/graphical-session.target.wants"; mkdir -p "$dir"; ln -sf /usr/lib/systemd/user/openlogi-agent.service "$dir/openlogi-agent.service"'
+[OK] OpenLogi instalado, com o agente iniciando junto da sessão.
 
 == git_gcm (Git Credential Manager)
 [INFO] Instalando o Git Credential Manager...
@@ -345,6 +336,7 @@ GET https://mirror.exemplo.ca/ubuntu/dists/jammy/Release
 comando: apt-cache show libfuse2t64
 comando: dpkg -s network-manager-openvpn
 comando: dpkg -s packages-microsoft-prod
+comando: dpkg -s solaar
 comando: getent group libvirt
 comando: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;
 comando: test -e /usr/local/bin/tea

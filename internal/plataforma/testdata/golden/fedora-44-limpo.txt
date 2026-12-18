@@ -92,18 +92,12 @@
 [OK] ArtCraft Launcher instalado em ~/Applications/artcraft-launcher.AppImage.
 [OK] AppImages instalados.
 
-== solaar (Solaar (Logitech))
-[INFO] Instalando o Solaar pelos pacotes do Fedora...
-[INFO] [dry-run] dnf install -y solaar solaar-udev
-[OK] Solaar instalado pelos pacotes do Fedora.
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; mkdir -p "$HOME/.config/autostart"; for desktop in /usr/share/applications/solaar.desktop \; /var/lib/flatpak/exports/share/applications/io.github.pwr_solaar.solaar.desktop; do; if [ -f "$desktop" ]; then; destino="$HOME/.config/autostart/$(basename "$desktop")"; cp "$desktop" "$destino"; sed -i -E '/^Exec=/{/ -w hide$/! s/$/ -w hide/}' "$destino"; break; fi; done'
-[INFO] Configurando regras UDEV para o Solaar (regra do Solaar <solaarTag>)...
-[INFO] [dry-run] escrever /etc/udev/rules.d/42-logitech-unify-permissions.rules (<regraSolaar> bytes)
-  | <regraSolaar>
-[INFO] [dry-run] udevadm control --reload-rules
-[INFO] [dry-run] udevadm trigger --subsystem-match=usb
-[INFO] [dry-run] udevadm trigger --subsystem-match=hidraw
-[OK] Regras UDEV do Solaar configuradas.
+== openlogi (OpenLogi (Logitech))
+[INFO] Instalando o OpenLogi (última release de AprilNEA/OpenLogi)...
+[INFO] [dry-run] baixar https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.rpm -> /tmp/post-install-teste/openlogi-v0.9.0-linux-amd64.rpm
+[INFO] [dry-run] dnf install -y /tmp/post-install-teste/openlogi-v0.9.0-linux-amd64.rpm
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if systemctl --user enable --now openlogi-agent.service 2>/dev/null; then; exit 0; fi; dir="$HOME/.config/systemd/user/graphical-session.target.wants"; mkdir -p "$dir"; ln -sf /usr/lib/systemd/user/openlogi-agent.service "$dir/openlogi-agent.service"'
+[OK] OpenLogi instalado, com o agente iniciando junto da sessão.
 
 == git_gcm (Git Credential Manager)
 [INFO] Instalando o Git Credential Manager...
@@ -326,5 +320,8 @@
 
 == Consultas que o cenário não responde (falham na máquina falsa)
 comando: flatpak info be.alexandervanhee.gradia
+comando: flatpak info io.github.pwr_solaar.solaar
 comando: getent group libvirt
+comando: rpm -q solaar
+comando: rpm -q solaar-udev
 comando: test -e /usr/local/bin/tea

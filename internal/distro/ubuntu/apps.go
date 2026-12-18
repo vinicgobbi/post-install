@@ -2,57 +2,50 @@ package ubuntu
 
 import (
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
-	"github.com/vinicgobbi/post-install/internal/comum/solaar"
 	"github.com/vinicgobbi/post-install/internal/config"
 	"github.com/vinicgobbi/post-install/internal/core"
 )
 
-func instalarSolaar(c *core.Ctx) error {
-	c.Log.Infof("Instalando Solaar pela PPA solaar-unifying/stable (sempre atualizada)...")
-	err := step(
-		func() error {
-			if c.Exists("add-apt-repository") {
-				return nil
+// OpenLogi instala o OpenLogi pelo .deb da release e remove o Solaar.
+//
+// O .deb traz a regra UDEV (com uaccess, sem o grupo plugdev) e o agente
+// como serviço do usuário.
+func OpenLogi() core.Module {
+	return core.Module{
+		ID:    "openlogi",
+		Grupo: core.GrupoAplicativos,
+		Title: "OpenLogi (Logitech)",
+		Desc:  "Instala o OpenLogi (.deb da última release, SHA-256 conferido), com a regra UDEV e o agente iniciando junto da sessão, e remove o Solaar",
+		Run: func(c *core.Ctx) error {
+			if err := openlogi.RemoverSolaar(c, func(pkgs ...string) error { return removerSolaar(c, pkgs...) }, "solaar"); err != nil {
+				return err
 			}
-			return c.Pacotes.Instalar(c, nil, "software-properties-common")
+			return openlogi.InstalarPacote(c, ".deb", func(deb string) error { return c.Pacotes.Instalar(c, nil, deb) })
 		},
-		func() error { return c.Run("add-apt-repository", "-y", "ppa:solaar-unifying/stable") },
-		func() error { return pacotes.AtualizarListas(c) },
-		func() error { return c.Pacotes.Instalar(c, nil, "solaar") },
-	)
-	if err == nil {
-		c.Log.Successf("Solaar instalado via PPA solaar-unifying/stable.")
-		return nil
 	}
-
-	c.Log.Warnf("Falha ao instalar o Solaar pela PPA (%v); instalando via Flatpak.", err)
-	return solaar.InstalarFlatpak(c, flatpak.Flathub)
 }
 
-// Solaar instala e configura o Solaar.
-func Solaar() core.Module {
-	return core.Module{
-		ID:    "solaar",
-		Grupo: core.GrupoAplicativos,
-		Title: "Solaar (Logitech)",
-		Desc:  "Instala o Solaar (PPA solaar-unifying/stable, com fallback para Flatpak), as regras UDEV do receptor Logitech Unifying e o início junto da sessão, só na bandeja",
-		Run: func(c *core.Ctx) error {
-			if err := instalarSolaar(c); err != nil {
-				return err
-			}
-
-			if !c.Probe("getent", "group", "plugdev") {
-				if err := c.Run("groupadd", "plugdev"); err != nil {
-					return err
-				}
-			}
-			if err := c.Run("usermod", "-aG", "plugdev", c.User); err != nil {
-				return err
-			}
-			return solaar.Configurar(c)
-		},
+// removerSolaar remove o pacote do Solaar e a PPA solaar-unifying/stable,
+// de onde versões anteriores do post-install o instalavam.
+func removerSolaar(c *core.Ctx, pkgs ...string) error {
+	if err := pacotes.AptGet(c, append([]string{"remove", "--purge", "-y"}, pkgs...)...); err != nil {
+		return err
 	}
+	ppa, _ := c.Glob("/etc/apt/sources.list.d/solaar-unifying-ubuntu-stable-*")
+	if len(ppa) == 0 {
+		return nil
+	}
+	if c.Exists("add-apt-repository") {
+		return c.Run("add-apt-repository", "-y", "--remove", "ppa:solaar-unifying/stable")
+	}
+	for _, f := range ppa {
+		if err := c.Remove(f); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // RemoverLibreoffice remove o LibreOffice nativo.
