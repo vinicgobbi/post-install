@@ -1,3 +1,112 @@
+## v4.1.0 (2026-12-17)
+
+### Feat
+
+- **update**: traz a Config/ e apaga os arquivos da GNOME/ antiga
+- **config**: move os arquivos de GNOME/ para Config/, separados por desktop
+- **pacotes**: reconhece as travas do apt, do dnf, do pacman e do rpm-ostree
+- **runner**: espera o gerenciador de pacotes ocupado por outro programa
+- **runner**: guarda o fim da saída no erro de um comando
+
+### Fix
+
+- atualiza versões fixadas
+- **apt**: repete o update quando um espelho está sincronizando
+
+## v4.0.0 (2026-12-17)
+
+### BREAKING CHANGE
+
+- sem --modules, só os módulos do perfil essencial vêm
+marcados, inclusive sem terminal interativo. Antes, eram todos; para
+manter isso, use --perfil completo.
+
+### Feat
+
+- **selecao**: marca só o perfil essencial por padrão e destaca os cuidados
+- **core**: define os perfis e os módulos que pedem cuidado
+- **modulos**: renomeia os IDs do desktop e mantém os antigos como aliases
+- **previa**: confere o espaço em disco e a rede antes de começar
+- **resumo**: mostra onde está o motivo da falha e como repetir
+- **update**: embute a chave pública que confere as releases
+
+### Fix
+
+- **pins**: lê só a ref HEAD exata no ls-remote
+- **update**: não segue links nas pastas do pacote ao atualizar
+- **mise**: não roda o add-apt-repository de novo numa reexecução
+- **mise**: não roda o extrepo enable de novo numa reexecução
+- **main**: respeita o NO_COLOR no modo texto
+- **tui**: mostra um aviso em vez das telas num terminal pequeno
+- **apt**: mostra o comando sem as opções fixas no erro
+- **sistema**: a limpeza não diz mais que a instalação terminou com sucesso
+- **main**: sai pelo retorno quando a entrada acaba na pergunta do usuário
+- **silverblue**: troca o link do code em /usr/local/bin por um script do root
+- **gnome**: recusa redirecionamento para HTTP na consulta das extensões
+- **runner**: impede que um nome vindo de API saia do diretório de trabalho
+- **podman**: não gruda a faixa de subuid na última linha do arquivo
+- **mirrors**: não diz que otimizou quando nada mudou
+- **php**: instala o g++ e o make para compilar as extensões do PECL
+- **repo**: instala o gpg antes de conferir a chave de um repositório APT
+- **apt**: espera o lock do dpkg e mantém os conffiles alterados
+- **claude**: instala o Claude Code pelos repositórios assinados
+- **update**: confere a assinatura ed25519 do pacote antes de atualizar
+- **wallpaper**: copia o fundo da tela de login sem seguir links do usuário
+- **runner**: lê a origem do CopiarArquivo com as permissões do usuário
+- **mirrors**: mantém o security.ubuntu.com e prefere mirrors com HTTPS
+- **php**: configura o repositório da Microsoft com a chave conferida
+- **ovpn**: só apaga a VPN anterior depois de importar a nova
+- **gnome,kde**: guarda a configuração do usuário antes de alterá-la
+- **mozilla**: grava o repositório novo antes de remover o do outro formato
+- **runner**: grava arquivos de forma atômica e com backup do anterior
+- **kde**: volta o plasmashell mesmo depois do cancelamento
+- **tui**: cancela e espera a execução ao receber SIGTERM ou SIGHUP
+- **aur**: instala do AUR pelo makepkg, sem sudoers, com PKGBUILD fixado
+- **aur**: remove no início o sudoers que sobrou de execução interrompida
+- **runlog**: cria os logs sem seguir links e muda o dono pelo descritor
+
+### Refactor
+
+- **plataforma**: usa a lista de cada distribuição e remove as variantes
+- **plataforma**: declara cada distribuição e escolhe a do sistema
+- **distro**: declara a lista explícita de módulos de cada distribuição
+- **core**: adiciona Trocar e Sem para listas derivadas de módulos
+- **pins**: move os commits fixados para internal/pins
+- **distro**: move os módulos de desenvolvimento para as distribuições
+- **distro**: move os módulos de rede para as distribuições
+- **distro**: move os aplicativos para as distribuições
+- **comum**: extrai a configuração do Solaar para comum/solaar
+- **comum**: extrai o download de releases do GitHub para comum/release
+- **distro**: move os temas Yaru para as distribuições
+- **distro**: move o Firefox e o Thunderbird para as distribuições
+- **distro**: move as ferramentas de terminal e o shell para as distribuições
+- **repo**: move os fingerprints das chaves para comum/repo
+- **distro**: move a atualização, a limpeza e os mirrors para as distribuições
+- **silverblue**: move a box e as camadas para distro/silverblue
+- **cinnamon**: move os módulos do Cinnamon para desktop/cinnamon
+- **kde**: move os módulos do KDE para desktop/kde
+- **gnome**: move os módulos do GNOME para desktop/gnome
+- **comum**: extrai usuário, gvariant, flatpak e menu de apps
+- **repo**: move as chaves conferidas, o .repo e o AUR para comum/repo
+- **pacotes**: move os gerenciadores de pacotes para comum/pacotes
+- **core**: extrai os tipos dos módulos para o pacote core
+- **sysinfo**: adiciona o codinome da versão do repositório da Microsoft
+- **runner**: adiciona CopiarArquivo, que copia como root sem seguir links
+
+## v3.12.0 (2026-12-14)
+
+### Feat
+
+- **modules**: adiciona os applets de lock keys e KDE Connect no Cinnamon
+- **modules**: troca o Gradia pelo Flameshot nos atalhos do Cinnamon
+
+## v3.11.0 (2026-12-14)
+
+### Feat
+
+- **modules**: adiciona o Velocitty às alternativas de terminal
+- **modules**: aceita as fontes deb822 do Mint nos mirrors
+
 ## v3.10.1 (2026-12-14)
 
 ### Fix
