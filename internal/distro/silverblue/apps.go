@@ -2,25 +2,26 @@ package silverblue
 
 import (
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
-	"github.com/vinicgobbi/post-install/internal/comum/solaar"
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/core"
 )
 
-// Solaar instala e configura o Solaar.
+// OpenLogi instala o OpenLogi pelo bundle Flatpak da release e remove o
+// Solaar.
 //
 // O Flatpak não instala a regra UDEV: ela vai para o /etc do host, que é
 // gravável no Silverblue.
-func Solaar() core.Module {
+func OpenLogi() core.Module {
 	return core.Module{
-		ID:    "solaar",
+		ID:    "openlogi",
 		Grupo: core.GrupoAplicativos,
-		Title: "Solaar (Logitech)",
-		Desc:  "Instala o Solaar pelo Flatpak, a regra UDEV do receptor Logitech Unifying e o início junto da sessão, só na bandeja",
+		Title: "OpenLogi (Logitech)",
+		Desc:  "Instala o OpenLogi pelo bundle Flatpak da última release (SHA-256 conferido), com a regra UDEV no host, e remove o Solaar",
 		Run: func(c *core.Ctx) error {
-			if err := solaar.InstalarFlatpak(c, flatpak.FlathubCompleto); err != nil {
+			if err := openlogi.RemoverSolaar(c, nil); err != nil {
 				return err
 			}
-			return solaar.Configurar(c)
+			return openlogi.InstalarFlatpak(c, flatpak.FlathubCompleto)
 		},
 	}
 }

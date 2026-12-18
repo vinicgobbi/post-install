@@ -34,7 +34,7 @@ func sistemaEApps(kde bool) []core.Module {
 		Flatpaks(),
 		flatpak.Jogos(flatpak.FlathubCompleto),
 		appimage.AppImages(),
-		Solaar(),
+		OpenLogi(),
 		GitGCM(),
 		Podman(),
 		VSCode(),

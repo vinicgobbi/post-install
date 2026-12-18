@@ -103,19 +103,18 @@
 [OK] ArtCraft Launcher instalado em ~/Applications/artcraft-launcher.AppImage.
 [OK] AppImages instalados.
 
-== solaar (Solaar (Logitech))
+== openlogi (OpenLogi (Logitech))
+[INFO] Instalando o OpenLogi pelo bundle Flatpak (última release de AprilNEA/OpenLogi)...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
-[INFO] [dry-run] flatpak install -y flathub io.github.pwr_solaar.solaar
-[OK] Solaar instalado via Flatpak.
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; mkdir -p "$HOME/.config/autostart"; for desktop in /usr/share/applications/solaar.desktop \; /var/lib/flatpak/exports/share/applications/io.github.pwr_solaar.solaar.desktop; do; if [ -f "$desktop" ]; then; destino="$HOME/.config/autostart/$(basename "$desktop")"; cp "$desktop" "$destino"; sed -i -E '/^Exec=/{/ -w hide$/! s/$/ -w hide/}' "$destino"; break; fi; done'
-[INFO] Configurando regras UDEV para o Solaar (regra do Solaar <solaarTag>)...
-[INFO] [dry-run] escrever /etc/udev/rules.d/42-logitech-unify-permissions.rules (<regraSolaar> bytes)
-  | <regraSolaar>
+[INFO] [dry-run] baixar https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.flatpak -> /tmp/post-install-teste/openlogi-v0.9.0-linux-amd64.flatpak
+[INFO] [dry-run] flatpak install -y --noninteractive --system --bundle /tmp/post-install-teste/openlogi-v0.9.0-linux-amd64.flatpak
+[INFO] [dry-run] bash -c 'set -e; dir=$(flatpak info --system --show-location org.openlogi.OpenLogi); install -m 0644 "$dir/files/share/openlogi/udev/70-openlogi.rules" /etc/udev/rules.d/70-openlogi.rules'
 [INFO] [dry-run] udevadm control --reload-rules
-[INFO] [dry-run] udevadm trigger --subsystem-match=usb
 [INFO] [dry-run] udevadm trigger --subsystem-match=hidraw
-[OK] Regras UDEV do Solaar configuradas.
+[INFO] [dry-run] udevadm trigger --subsystem-match=input
+[OK] OpenLogi instalado via Flatpak, com a regra UDEV em /etc/udev/rules.d/70-openlogi.rules.
+[INFO] Para o OpenLogi iniciar com a sessão, ative em Settings → General → Launch at login.
 
 == git_gcm (Git Credential Manager)
 [INFO] Instalando o Git Credential Manager...
@@ -348,6 +347,7 @@
 == Consultas que o cenário não responde (falham na máquina falsa)
 comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- test -e /usr/local/bin/tea
 comando: flatpak info be.alexandervanhee.gradia
+comando: flatpak info io.github.pwr_solaar.solaar
 comando: rpm -q adw-gtk3-theme
 comando: rpm -q distrobox
 comando: rpm -q firewall-config
