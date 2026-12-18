@@ -1,3 +1,17 @@
+## v5.0.0 (2026-12-18)
+
+### BREAKING CHANGE
+
+- o módulo solaar deixa de existir; use o módulo openlogi.
+
+### Feat
+
+- **openlogi**: substitui o Solaar pelo OpenLogi
+
+### Fix
+
+- **pins**: atualiza versões fixadas
+
 ## v4.1.0 (2026-12-17)
 
 ### Feat
