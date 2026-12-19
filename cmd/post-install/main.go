@@ -429,7 +429,29 @@ func run() int {
 		p.shell, p.incompat = gnome.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
 	}
 
-	s.Preparar(sessao.Preparo{Log: log, WorkDir: workDir})
+	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
+	pr := sessao.Preparo{
+		Log:             log,
+		WorkDir:         workDir,
+		Interativo:      term.IsTerminal(int(os.Stdin.Fd())),
+		Sim:             o.yes,
+		VersaoAceita:    o.allowUntested,
+		Versao:          version,
+		Usuario:         o.user,
+		Wallpapers:      p.walls,
+		Wallpaper:       p.esc.Wallpaper,
+		WallpaperDado:   p.wallChosen,
+		ForcarExtensoes: p.esc.ForcarExtensoes,
+		ExtensoesDadas:  p.extChosen,
+		Shell:           p.shell,
+	}
+	if p.upd != nil {
+		pr.NovaVersao = p.upd.Tag
+	}
+	for _, e := range p.incompat {
+		pr.Incompativeis = append(pr.Incompativeis, sessao.Extensao{UUID: e.UUID, MaiorShell: e.MaiorShell})
+	}
+	s.Preparar(pr)
 	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
 		log.SetSink(func(e runlog.Entry) { emit(e) })
 		log.Infof("Sistema detectado: %s", sys.Summary())
@@ -448,11 +470,10 @@ func run() int {
 		return s.Executar(ctx, esc, mods, emit)
 	}
 
-	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
 	if interactive {
 		return runTUI(o, sys, s, p, log, start)
 	}
-	return runPlain(o, sys, s, p, out, start)
+	return runPlain(sys, s, p.upd, out, start)
 }
 
 // preparo reúne o que é levantado antes da interface e as escolhas que já
@@ -476,7 +497,7 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 		DryRun:           o.dryRun,
 		Selecao:          s,
 		User:             o.user,
-		DetectedUser:     detectUser(),
+		DetectedUser:     s.UsuarioSugerido(),
 		ValidateUser:     validateUser,
 		Wallpapers:       p.walls,
 		Wallpaper:        p.esc.Wallpaper,
@@ -601,70 +622,68 @@ func (g *guarda) encerrar(cancelar func()) bool {
 	return true
 }
 
-func runPlain(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, out *plain.Printer, start startFunc) int {
-	stdinTTY := term.IsTerminal(int(os.Stdin.Fd()))
+// runPlain é o modo texto: mostra as perguntas que a sessão diz faltar,
+// entrega as respostas e imprime a execução.
+func runPlain(sys *sysinfo.Info, s *sessao.Sessao, upd *update.Release, out *plain.Printer, start startFunc) int {
 	out.Info("Sistema detectado: %s", sys.Summary())
 	for _, w := range sys.Warnings {
 		out.Warn("%s", w)
 	}
 
-	if p.upd != nil {
-		if code, sair := oferecerAtualizacao(o, p.upd, out, stdinTTY); sair {
+	for {
+		p, ok := s.Proxima()
+		if !ok {
+			break
+		}
+		for _, a := range p.Avisos {
+			out.Handle(a)
+		}
+		if p.Impede {
+			return 1
+		}
+		if p.Tipo == sessao.PerguntaConfirmacao {
+			mostrarSelecionados(out, p.Modulos)
+			if len(p.Modulos) == 0 {
+				return 0
+			}
+		}
+		if !p.Perguntar {
+			// Sem como (ou por que) perguntar: a sessão segue com o padrão.
+			s.Responder(sessao.Resposta{})
+			continue
+		}
+		if code, sair := perguntarTexto(out, s, p, upd); sair {
 			return code
 		}
 	}
 
-	if code, sair := confirmarVersaoNaoTestada(o, sys, out, stdinTTY); sair {
-		return code
-	}
-
-	esc := p.esc
-	esc.User = o.user
-	if esc.User == "" {
-		if !stdinTTY {
-			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Sem terminal interativo: informe o usuário com --user NOME."})
-			return 1
+	esc := s.Escolhas()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
+	var elapsed engine.FinishedEvent
+	results := start(ctx, esc, s.Selecionados(), func(ev any) {
+		if f, ok := ev.(engine.FinishedEvent); ok {
+			elapsed = f
 		}
-		u, ok := promptUser(out, detectUser())
-		if !ok {
-			out.Handle(runlog.Entry{Level: runlog.Error, Text: "Entrada encerrada sem um usuário: nada foi alterado."})
-			return 1
-		}
-		esc.User = u
-	}
+		out.Handle(ev)
+	})
+	fmt.Println()
+	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil, repetirResultados(esc.User, results)))
+	return exitCode(results)
+}
 
-	if !p.wallChosen && len(p.walls) > 0 && s.Marcado("papel_parede") {
-		if stdinTTY {
-			esc.Wallpaper = promptWallpaper(out, p.walls)
-		} else {
-			out.Warn("Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado.")
-		}
-	}
+// fail imprime o erro e devolve o código de saída 1.
+func fail(out *plain.Printer, format string, a ...any) int {
+	out.Handle(runlog.Entry{Level: runlog.Error, Text: fmt.Sprintf(format, a...)})
+	return 1
+}
 
-	if len(p.incompat) > 0 {
-		out.Warn("Extensões sem versão compatível com o GNOME Shell %s: não serão instaladas automaticamente.", p.shell)
-		for _, e := range p.incompat {
-			if stdinTTY && confirm(fmt.Sprintf("Instalar %s mesmo assim (suporta até o GNOME %s; pode não funcionar corretamente)?", e.UUID, e.MaiorShell)) {
-				esc.ForcarExtensoes = append(esc.ForcarExtensoes, e.UUID)
-			} else if !stdinTTY {
-				out.Warn("  - %s (suporta até o GNOME %s); use --force-extensions para instalar mesmo assim.", e.UUID, e.MaiorShell)
-			}
-		}
-	}
-
-	if o.modules == "" && !stdinTTY {
-		out.Warn("Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).")
-	}
-	for _, msg := range s.CompletarDependencias() {
-		out.Warn("%s", msg)
-	}
-
-	mods := s.Selecionados()
+// mostrarSelecionados imprime os módulos que vão rodar, com os cuidados.
+func mostrarSelecionados(out *plain.Printer, mods []core.Module) {
 	if len(mods) == 0 {
 		out.Warn("Nenhum módulo selecionado. Nada a fazer.")
-		return 0
+		return
 	}
-
 	out.Info("Módulos selecionados:")
 	for _, m := range mods {
 		linha := "  - " + m.Title
@@ -679,74 +698,63 @@ func runPlain(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, out *pl
 			fmt.Fprintln(out.W, "  • "+c)
 		}
 	}
-	if stdinTTY && !o.yes && !confirm(fmt.Sprintf("Iniciar a configuração com os %d módulos acima?", len(mods))) {
-		out.Warn("Operação cancelada pelo usuário.")
-		return 0
-	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
-	defer stop()
-	var elapsed engine.FinishedEvent
-	results := start(ctx, esc, mods, func(ev any) {
-		if f, ok := ev.(engine.FinishedEvent); ok {
-			elapsed = f
-		}
-		out.Handle(ev)
-	})
-	fmt.Println()
-	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil, repetirResultados(esc.User, results)))
-	return exitCode(results)
 }
 
-// confirmarVersaoNaoTestada pede (modo texto) a confirmação para seguir numa
-// versão da distribuição mais nova que as testadas. O aviso em si já saiu
-// com os demais de sys.Warnings. Sem terminal, só segue com --yes ou
-// --allow-untested-version; no dry-run, que não altera nada, não pergunta.
-func confirmarVersaoNaoTestada(o options, sys *sysinfo.Info, out *plain.Printer, stdinTTY bool) (code int, sair bool) {
-	switch {
-	case !sys.NaoTestada || o.dryRun || o.allowUntested:
-		return 0, false
-	case stdinTTY:
-		if confirm("Continuar mesmo assim, aceitando os riscos?") {
-			return 0, false
+// perguntarTexto faz a pergunta p no terminal e entrega a resposta à
+// sessão. Devolve sair=true quando a execução deve parar (cancelada,
+// atualizada ou com falha), com o código de saída.
+func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd *update.Release) (code int, sair bool) {
+	var r sessao.Resposta
+	switch p.Tipo {
+	case sessao.PerguntaAtualizacao:
+		novidade := fmt.Sprintf("Nova versão disponível: %s (você está na %s).", p.NovaVersao, version)
+		if confirmDefaultYes(novidade + " Atualizar agora (depois é preciso executar de novo)?") {
+			return aplicarAtualizacao(out, upd), true
 		}
-		out.Warn("Operação cancelada pelo usuário.")
-		return 0, true
-	case o.yes:
-		out.Warn("--yes sem terminal interativo: seguindo na versão não testada, por sua conta e risco.")
+	case sessao.PerguntaVersaoNaoTestada, sessao.PerguntaConfirmacao:
+		pergunta := "Continuar mesmo assim, aceitando os riscos?"
+		if p.Tipo == sessao.PerguntaConfirmacao {
+			pergunta = fmt.Sprintf("Iniciar a configuração com os %d módulos acima?", len(p.Modulos))
+		}
+		if !confirm(pergunta) {
+			out.Warn("Operação cancelada pelo usuário.")
+			return 0, true
+		}
+		r.Sim = true
+	case sessao.PerguntaUsuario:
+		// promptUser já entrega o nome à sessão, que o valida.
+		if _, ok := promptUser(out, p.Sugestao, func(u string) error { return s.Responder(sessao.Resposta{Usuario: u}) }); !ok {
+			return fail(out, "Entrada encerrada sem um usuário: nada foi alterado."), true
+		}
 		return 0, false
+	case sessao.PerguntaPapelDeParede:
+		r.Wallpaper = promptWallpaper(out, p.Wallpapers)
+	case sessao.PerguntaExtensoes:
+		for _, e := range p.Extensoes {
+			if confirm(fmt.Sprintf("Instalar %s mesmo assim (suporta até o GNOME %s; pode não funcionar corretamente)?", e.UUID, e.MaiorShell)) {
+				r.Extensoes = append(r.Extensoes, e.UUID)
+			}
+		}
 	}
-	out.Handle(runlog.Entry{Level: runlog.Error, Text: "Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes)."})
-	return 1, true
+	// As respostas a estas perguntas sempre valem.
+	s.Responder(r)
+	return 0, false
 }
 
-// oferecerAtualizacao pergunta (modo texto) se atualiza para a versão nova.
-// Devolve sair=true quando a execução deve parar (atualizou ou falhou).
-func oferecerAtualizacao(o options, rel *update.Release, out *plain.Printer, stdinTTY bool) (code int, sair bool) {
-	novidade := fmt.Sprintf("Nova versão disponível: %s (você está na %s).", rel.Tag, version)
-	switch {
-	case o.dryRun:
-		out.Info("%s Execute sem --dry-run para atualizar.", novidade)
-		return 0, false
-	case !stdinTTY || o.yes:
-		out.Warn("%s Execute de forma interativa para atualizar.", novidade)
-		return 0, false
-	case !confirmDefaultYes(novidade + " Atualizar agora (depois é preciso executar de novo)?"):
-		return 0, false
-	}
+// aplicarAtualizacao baixa a versão nova sobre o executável e mostra como
+// executar de novo. Devolve o código de saída.
+func aplicarAtualizacao(out *plain.Printer, rel *update.Release) int {
 	exe, err := exePath()
 	if err != nil {
-		out.Handle(runlog.Entry{Level: runlog.Error, Text: fmt.Sprintf("Falha ao localizar o executável: %v", err)})
-		return 1, true
+		return fail(out, "Falha ao localizar o executável: %v", err)
 	}
 	out.Info("Baixando e conferindo %s...", rel.Tag)
 	if err := update.Apply(context.Background(), rel, exe); err != nil {
-		out.Handle(runlog.Entry{Level: runlog.Error, Text: fmt.Sprintf("Falha ao atualizar: %v", err)})
-		return 1, true
+		return fail(out, "Falha ao atualizar: %v", err)
 	}
 	out.Handle(runlog.Entry{Level: runlog.Success, Text: fmt.Sprintf("post-install atualizado para %s. Execute de novo para usar a versão nova:", rel.Tag)})
 	fmt.Fprintln(out.W, "  "+comandoReexecucao(exe))
-	return 0, true
+	return 0
 }
 
 func exitCode(results []engine.Result) int {
@@ -790,31 +798,11 @@ func validateUser(name string) error {
 	return nil
 }
 
-// detectUser descobre quem executou o programa via sudo/pkexec (ou o dono
-// da sessão, via logname), para sugerir na pergunta do usuário. Ignora root.
-func detectUser() string {
-	cands := []string{os.Getenv("SUDO_USER")}
-	if uid := os.Getenv("PKEXEC_UID"); uid != "" {
-		if out, err := exec.Command("id", "-nu", uid).Output(); err == nil {
-			cands = append(cands, strings.TrimSpace(string(out)))
-		}
-	}
-	if out, err := exec.Command("logname").Output(); err == nil {
-		cands = append(cands, strings.TrimSpace(string(out)))
-	}
-	for _, c := range cands {
-		if c != "" && c != "root" && validateUser(c) == nil {
-			return c
-		}
-	}
-	return ""
-}
-
-// promptUser pergunta o usuário alvo; ok é falso se a entrada acabar (Ctrl+D)
-// antes de um nome válido. Quem chama sai pelo return, para os defer (o
-// WorkDir e os logs) rodarem.
-func promptUser(out *plain.Printer, detected string) (user string, ok bool) {
-	if detected != "" && confirmDefaultYes(fmt.Sprintf("Configurar o ambiente para o usuário '%s' (quem executou o sudo)?", detected)) {
+// promptUser pergunta o usuário alvo e o entrega a responder, até ele
+// aceitar; ok é falso se a entrada acabar (Ctrl+D) antes de um nome válido.
+// Quem chama sai pelo return, para os defer (o WorkDir e os logs) rodarem.
+func promptUser(out *plain.Printer, detected string, responder func(string) error) (user string, ok bool) {
+	if detected != "" && confirmDefaultYes(fmt.Sprintf("Configurar o ambiente para o usuário '%s' (quem executou o sudo)?", detected)) && responder(detected) == nil {
 		return detected, true
 	}
 	for {
@@ -829,7 +817,7 @@ func promptUser(out *plain.Printer, detected string) (user string, ok bool) {
 			out.Warn("Digite um nome de usuário.")
 			continue
 		}
-		if err := validateUser(name); err != nil {
+		if err := responder(name); err != nil {
 			out.Warn("%v. Tente novamente.", err)
 			continue
 		}

@@ -38,7 +38,7 @@ func TestPromptUserEntradaEncerrada(t *testing.T) {
 	defer func() { stdin = antigo }()
 	stdin = bufio.NewReader(strings.NewReader(""))
 	var buf bytes.Buffer
-	if u, ok := promptUser(&plain.Printer{W: &buf}, ""); ok || u != "" {
+	if u, ok := promptUser(&plain.Printer{W: &buf}, "", func(string) error { return nil }); ok || u != "" {
 		t.Errorf("promptUser = %q, %v; esperado vazio e falso", u, ok)
 	}
 }
