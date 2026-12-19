@@ -66,6 +66,7 @@ func (s *Sessao) SelecionarInicial(p SelecaoInicial) (avisos []string, err error
 	if err != nil {
 		return avisos[:doPerfil], err
 	}
+	s.modulosDados = p.Modulos != ""
 	for i, id := range ids {
 		marcado := slices.Contains(so, id)
 		if len(so) == 0 {

@@ -6,6 +6,7 @@ package sessao
 
 import (
 	"context"
+	"os"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/sistema"
@@ -48,6 +49,9 @@ type Config struct {
 	// de --modules ou --skip que está aqui, mas não em Modulos, só gera
 	// aviso; um que não está em lugar nenhum é erro.
 	Conhecidos []string
+	// Getenv lê as variáveis de ambiente, para sugerir o usuário alvo
+	// (nil = as do processo).
+	Getenv func(string) string
 }
 
 // Sessao é uma execução do post-install.
@@ -55,6 +59,16 @@ type Sessao struct {
 	cfg Config
 	// sel diz, para cada módulo de cfg.Modulos, se ele está marcado.
 	sel []bool
+	// modulosDados diz se a seleção inicial veio de --modules.
+	modulosDados bool
+	// preparo é o que decide as perguntas (veja Preparar).
+	preparo Preparo
+	// esc são as escolhas das flags e das respostas.
+	esc core.Escolhas
+	// feitas são as perguntas já respondidas.
+	feitas map[TipoPergunta]bool
+	// pendente é a pergunta devolvida por Proxima e ainda não respondida.
+	pendente *Pergunta
 }
 
 // Nova devolve a sessão com a configuração dada.
@@ -62,14 +76,19 @@ func Nova(cfg Config) *Sessao {
 	if cfg.Travas == nil {
 		cfg.Travas = pacotes.NovasTravas()
 	}
-	return &Sessao{cfg: cfg, sel: make([]bool, len(cfg.Modulos))}
+	if cfg.Getenv == nil {
+		cfg.Getenv = os.Getenv
+	}
+	return &Sessao{cfg: cfg, sel: make([]bool, len(cfg.Modulos)), feitas: map[TipoPergunta]bool{}}
 }
 
-// Preparar entrega o log e o diretório de trabalho, que o main só cria
-// depois da seleção inicial (um --modules inválido não deixa log), no lugar
-// dos de Config.
-func (s *Sessao) Preparar(log *runlog.Logger, workDir string) {
-	s.cfg.Log, s.cfg.WorkDir = log, workDir
+// Preparar entrega o que o main só levanta depois da seleção inicial (um
+// --modules inválido não deixa log): o log e o diretório de trabalho, no
+// lugar dos de Config, e o que decide as perguntas.
+func (s *Sessao) Preparar(p Preparo) {
+	s.cfg.Log, s.cfg.WorkDir = p.Log, p.WorkDir
+	s.preparo = p
+	s.esc = core.Escolhas{User: p.Usuario, Wallpaper: p.Wallpaper, ForcarExtensoes: p.ForcarExtensoes}
 }
 
 // Contexto monta o Ctx que os módulos mods recebem, com as escolhas esc e

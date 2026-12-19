@@ -21,10 +21,18 @@ import (
 	"github.com/vinicgobbi/post-install/internal/tui"
 )
 
-// maquina é uma máquina falsa só com os arquivos dados.
-type maquina struct{ arquivos fstest.MapFS }
+// maquina é uma máquina falsa só com os arquivos e as consultas dados.
+type maquina struct {
+	arquivos fstest.MapFS
+	// comandos é a saída de cada consulta que dá certo, pela linha de
+	// comando ("id -u -- ana"); as demais falham.
+	comandos map[string]string
+}
 
-func (m maquina) Consultar(string, []string) ([]byte, []byte, error) {
+func (m maquina) Consultar(name string, args []string) ([]byte, []byte, error) {
+	if out, ok := m.comandos[strings.Join(append([]string{name}, args...), " ")]; ok {
+		return []byte(out), nil, nil
+	}
 	return nil, nil, errors.New("sem resposta na máquina falsa")
 }
 func (m maquina) LookPath(name string) (string, error) { return "", exec.ErrNotFound }
@@ -388,7 +396,7 @@ func TestPrepararEntregaLogEDiretorio(t *testing.T) {
 	s := sessao.Nova(sessao.Config{Sys: &sysinfo.Info{}, DryRun: true, Host: maquina{arquivos: fstest.MapFS{}}})
 	log := reg.logger(t)
 
-	s.Preparar(log, "/tmp/post-install-depois")
+	s.Preparar(sessao.Preparo{Log: log, WorkDir: "/tmp/post-install-depois"})
 
 	c := s.Contexto(context.Background(), core.Escolhas{User: "ana"}, nil)
 	if c.Log != log || c.WorkDir != "/tmp/post-install-depois" {

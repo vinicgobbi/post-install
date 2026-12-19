@@ -429,7 +429,7 @@ func run() int {
 		p.shell, p.incompat = gnome.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
 	}
 
-	s.Preparar(log, workDir)
+	s.Preparar(sessao.Preparo{Log: log, WorkDir: workDir})
 	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
 		log.SetSink(func(e runlog.Entry) { emit(e) })
 		log.Infof("Sistema detectado: %s", sys.Summary())
