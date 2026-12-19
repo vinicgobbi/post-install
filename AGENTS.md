@@ -31,3 +31,17 @@ Siga estas regras sempre que trabalhar neste repositório.
 ## 4. Regra geral
 
 - Em qualquer situação ambígua que envolva alterar o histórico do git, atualizar dependências ou pular testes, pergunte antes de agir.
+
+## Agent skills
+
+### Issue tracker
+
+As issues ficam no GitHub Issues do repositório (`vinicgobbi/post-install`), acessadas via `gh`. Veja `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Usa os cinco labels canônicos (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). Veja `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Contexto único: `GLOSSARY.md` e `docs/adr/` na raiz. Veja `docs/agents/domain.md`.
