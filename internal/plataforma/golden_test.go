@@ -2,9 +2,10 @@ package plataforma
 
 // Testes golden do --dry-run: cada cenário descreve uma máquina (o que está
 // instalado, os arquivos e o que a rede responde) e o teste roda todos os
-// módulos em dry-run contra ela, comparando o que cada um faria com
-// testdata/golden/<cenário>.txt. Qualquer mudança no que um módulo faz
-// aparece como diferença nesses arquivos.
+// módulos em dry-run contra ela pela Sessão, como o programa (limpeza de
+// sobras e engine, com os passos, falhas e módulos pulados), comparando o
+// que cada um faria com testdata/golden/<cenário>.txt. Qualquer mudança no
+// que um módulo faz aparece como diferença nesses arquivos.
 //
 // Para regenerar depois de uma mudança intencional (e revisar o diff):
 //
@@ -29,9 +30,11 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -116,6 +119,12 @@ func (h *hostFalso) RoundTrip(req *http.Request) (*http.Response, error) {
 		Request:    req,
 	}, nil
 }
+
+// travasLivres nunca acham o gerenciador de pacotes ocupado: o teste não lê
+// as travas da máquina real.
+type travasLivres struct{}
+
+func (travasLivres) Ocupada(string, []string) (string, bool, error) { return "", false, nil }
 
 // ---- Cenários ----
 
@@ -636,38 +645,35 @@ func rodarCenario(t *testing.T, c cenario) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := &Ctx{
-		Runner: &runner.Runner{
-			Ctx:     context.Background(),
-			Log:     log,
-			User:    "ana",
-			DryRun:  true,
-			WorkDir: "/tmp/post-install-teste",
-			Host:    c.host,
-		},
-		Sys:             &sys,
-		Pacotes:         distro.Pacotes,
-		PrepararGrupo:   distro.PrepararGrupo,
-		OVPNDir:         dirPacote + "/OVPN",
-		ClaudeDir:       dirPacote + "/Claude",
-		ConfigDir:       dirPacote + "/Config",
-		Wallpaper:       c.wallpaper,
-		ForcarExtensoes: c.forcar,
-		Selecionados:    distro.Modulos(sys.Desktop),
-	}
+	s := sessao.Nova(sessao.Config{
+		Sys:       &sys,
+		Distro:    distro,
+		Log:       log,
+		DryRun:    true,
+		WorkDir:   "/tmp/post-install-teste",
+		OVPNDir:   dirPacote + "/OVPN",
+		ClaudeDir: dirPacote + "/Claude",
+		ConfigDir: dirPacote + "/Config",
+		Host:      c.host,
+		Travas:    travasLivres{},
+	})
+	mods := distro.Modulos(sys.Desktop)
+	esc := core.Escolhas{User: "ana", Wallpaper: c.wallpaper, ForcarExtensoes: c.forcar}
 
 	fmt.Fprintf(&out, "# Cenário %s: %s, usuário ana, dry-run\n", c.nome, sys.PrettyName)
-	for _, m := range ctx.Selecionados {
+	s.Executar(context.Background(), esc, mods, func(ev any) {
 		mu.Lock()
-		fmt.Fprintf(&out, "\n== %s (%s)\n", m.ID, m.Title)
-		mu.Unlock()
-		err := m.Run(ctx)
-		mu.Lock()
-		if err != nil {
-			fmt.Fprintf(&out, "=> ERRO: %v\n", err)
+		defer mu.Unlock()
+		switch ev := ev.(type) {
+		case engine.ModuleStartEvent:
+			m := mods[ev.Index]
+			fmt.Fprintf(&out, "\n== %s (%s)\n", m.ID, m.Title)
+		case engine.ModuleDoneEvent:
+			if ev.Result.Status == engine.Failed {
+				fmt.Fprintf(&out, "=> ERRO: %v\n", ev.Result.Err)
+			}
 		}
-		mu.Unlock()
-	}
+	})
 
 	pend := make([]string, 0, len(c.host.semResposta))
 	for k := range c.host.semResposta {
