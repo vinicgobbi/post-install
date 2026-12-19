@@ -70,10 +70,6 @@ type Preparo struct {
 	ForcarExtensoes []string
 	// ExtensoesDadas diz se o --force-extensions veio.
 	ExtensoesDadas bool
-	// Shell é a versão do GNOME Shell da máquina.
-	Shell string
-	// Incompativeis são as extensões sem versão para o Shell.
-	Incompativeis []Extensao
 }
 
 // Pergunta é uma pergunta que falta fazer antes da execução, com o que é
@@ -222,12 +218,17 @@ func (s *Sessao) calcular() *Pergunta {
 			}
 			return p
 		case PerguntaExtensoes:
-			if pr.ExtensoesDadas || len(pr.Incompativeis) == 0 || !s.Marcado("extensoes") {
+			shell, incompativeis, verificados := s.ExtensoesIncompativeis()
+			if len(verificados) == 0 {
 				continue
 			}
-			p := &Pergunta{Tipo: tipo, Perguntar: pr.Interativo, Shell: pr.Shell, Extensoes: pr.Incompativeis}
-			p.Avisos = avisos(runlog.Warn, fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s: não serão instaladas automaticamente.", pr.Shell))
-			for _, e := range pr.Incompativeis {
+			p := &Pergunta{Tipo: tipo, Avisos: verificados, Shell: shell, Extensoes: incompativeis}
+			if len(incompativeis) == 0 {
+				return p
+			}
+			p.Perguntar = pr.Interativo
+			p.Avisos = append(p.Avisos, avisos(runlog.Warn, fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s: não serão instaladas automaticamente.", shell))...)
+			for _, e := range incompativeis {
 				if !pr.Interativo {
 					p.Avisos = append(p.Avisos, avisos(runlog.Warn, fmt.Sprintf("  - %s (suporta até o GNOME %s); use --force-extensions para instalar mesmo assim.", e.UUID, e.MaiorShell))...)
 				}
@@ -245,6 +246,35 @@ func (s *Sessao) calcular() *Pergunta {
 		}
 	}
 	return nil
+}
+
+// verificacao é o resultado da verificação das extensões.
+type verificacao struct {
+	shell         string
+	incompativeis []Extensao
+	avisos        []runlog.Entry
+}
+
+// ExtensoesIncompativeis devolve a versão do GNOME Shell da máquina e as
+// extensões sem versão para ela, com os avisos da verificação (o de que ela
+// rodou e o de falha, se houver). Só verifica se a pergunta de extensões é
+// necessária (o módulo extensoes marcado e sem --force-extensions); sem
+// isso, não devolve nada (nem avisos). A verificação roda no máximo uma vez
+// por sessão: as chamadas seguintes devolvem o mesmo resultado.
+func (s *Sessao) ExtensoesIncompativeis() (shell string, incompativeis []Extensao, verificados []runlog.Entry) {
+	if s.preparo.ExtensoesDadas || s.cfg.VerificarExtensoes == nil || !s.Marcado("extensoes") {
+		return "", nil, nil
+	}
+	if s.extensoes == nil {
+		v := &verificacao{avisos: avisos(runlog.Info, "Verificando a compatibilidade das extensões do GNOME...")}
+		var err error
+		v.shell, v.incompativeis, err = s.cfg.VerificarExtensoes(s.consultas())
+		if err != nil {
+			v.avisos = append(v.avisos, avisos(runlog.Warn, fmt.Sprintf("Não foi possível verificar a compatibilidade das extensões do GNOME (%v): elas serão instaladas sem essa verificação.", err))...)
+		}
+		s.extensoes = v
+	}
+	return s.extensoes.shell, s.extensoes.incompativeis, s.extensoes.avisos
 }
 
 // avisos são as entradas de log do nível dado com os textos dados.

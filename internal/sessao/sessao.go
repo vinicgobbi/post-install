@@ -52,6 +52,12 @@ type Config struct {
 	// Getenv lê as variáveis de ambiente, para sugerir o usuário alvo
 	// (nil = as do processo).
 	Getenv func(string) string
+	// VerificarExtensoes consulta, pelo runner dado (que usa o Host), a
+	// versão do GNOME Shell da máquina e as extensões sem versão para ela.
+	// Vem de quem conhece o desktop; nil = não há o que verificar. A sessão
+	// a chama no máximo uma vez, só quando a pergunta de extensões passa a
+	// ser necessária.
+	VerificarExtensoes func(r *runner.Runner) (shell string, incompativeis []Extensao, err error)
 }
 
 // Sessao é uma execução do post-install.
@@ -69,6 +75,9 @@ type Sessao struct {
 	feitas map[TipoPergunta]bool
 	// pendente é a pergunta devolvida por Proxima e ainda não respondida.
 	pendente *Pergunta
+	// extensoes é o resultado da verificação das extensões (nil = ainda
+	// não verificadas).
+	extensoes *verificacao
 }
 
 // Nova devolve a sessão com a configuração dada.

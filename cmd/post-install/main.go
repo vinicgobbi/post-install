@@ -357,6 +357,9 @@ func run() int {
 		FailFast:     o.failFast,
 		Modulos:      distro.Modulos(sys.Desktop),
 		Conhecidos:   conhecidos,
+		VerificarExtensoes: func(r *runner.Runner) (string, []sessao.Extensao, error) {
+			return verificarExtensoes(r, core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
+		},
 	})
 	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{
 		Perfil:     perfil,
@@ -423,14 +426,6 @@ func run() int {
 			p.esc.ForcarExtensoes = splitList(o.forceExt)
 		}
 	}
-	// Consulta antes da interface quais extensões do GNOME não têm versão
-	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
-	if !p.extChosen && s.Marcado("extensoes") {
-		out.Info("Verificando a compatibilidade das extensões do GNOME...")
-		r := &runner.Runner{Ctx: context.Background(), Log: log, DryRun: o.dryRun}
-		p.shell, p.incompat, _ = gnome.VerificarExtensoes(r, core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
-	}
-
 	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
 	pr := sessao.Preparo{
 		Log:             log,
@@ -445,13 +440,9 @@ func run() int {
 		WallpaperDado:   p.wallChosen,
 		ForcarExtensoes: p.esc.ForcarExtensoes,
 		ExtensoesDadas:  p.extChosen,
-		Shell:           p.shell,
 	}
 	if p.upd != nil {
 		pr.NovaVersao = p.upd.Tag
-	}
-	for _, e := range p.incompat {
-		pr.Incompativeis = append(pr.Incompativeis, sessao.Extensao{UUID: e.UUID, MaiorShell: e.MaiorShell})
 	}
 	s.Preparar(pr)
 	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
@@ -473,9 +464,31 @@ func run() int {
 	}
 
 	if interactive {
+		// A TUI ainda decide as perguntas antes do checklist: verifica as
+		// extensões antes de abri-la, se a sessão disser que é preciso.
+		var exts []sessao.Extensao
+		var verificados []runlog.Entry
+		p.shell, exts, verificados = s.ExtensoesIncompativeis()
+		for _, a := range verificados {
+			out.Handle(a)
+		}
+		for _, e := range exts {
+			p.incompat = append(p.incompat, gnome.ExtInfo{UUID: e.UUID, MaiorShell: e.MaiorShell})
+		}
 		return runTUI(o, sys, s, p, log, start)
 	}
 	return runPlain(sys, s, p.upd, out, start)
+}
+
+// verificarExtensoes consulta, pelo runner r, as extensões da lista sem
+// versão para o GNOME Shell da máquina, no formato da sessão.
+func verificarExtensoes(r *runner.Runner, lista string) (string, []sessao.Extensao, error) {
+	shell, infos, err := gnome.VerificarExtensoes(r, lista)
+	var exts []sessao.Extensao
+	for _, e := range infos {
+		exts = append(exts, sessao.Extensao{UUID: e.UUID, MaiorShell: e.MaiorShell})
+	}
+	return shell, exts, err
 }
 
 // preparo reúne o que é levantado antes da interface e as escolhas que já

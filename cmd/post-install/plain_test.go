@@ -16,6 +16,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/plain"
 	"github.com/vinicgobbi/post-install/internal/runlog"
+	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
@@ -31,10 +32,11 @@ func (maquinaVazia) FS() fs.FS                       { return fstest.MapFS{} }
 func (maquinaVazia) Transport() http.RoundTripper    { return nil }
 
 // modoTexto roda o modo texto com a sessão preparada com pr (papel de
-// parede e extensões marcados) e a entrada dada; devolve o código de saída,
+// parede e extensões marcados, com o GNOME Shell 48 e as extensões
+// incompatíveis exts) e a entrada dada; devolve o código de saída,
 // o que saiu (sem a linha do sistema detectado), as escolhas e os módulos
 // que chegaram à execução (nil = não executou).
-func modoTexto(t *testing.T, pr sessao.Preparo, entrada string) (code int, saida string, esc core.Escolhas, mods []string) {
+func modoTexto(t *testing.T, pr sessao.Preparo, exts []sessao.Extensao, entrada string) (code int, saida string, esc core.Escolhas, mods []string) {
 	t.Helper()
 	antigo := stdin
 	defer func() { stdin = antigo }()
@@ -49,6 +51,9 @@ func modoTexto(t *testing.T, pr sessao.Preparo, entrada string) (code int, saida
 		Host:    maquinaVazia{},
 		Modulos: []core.Module{{ID: "papel_parede", Title: "Papel de parede"}, {ID: "extensoes", Title: "Extensões"}},
 		Getenv:  func(string) string { return "" },
+		VerificarExtensoes: func(*runner.Runner) (string, []sessao.Extensao, error) {
+			return "48", exts, nil
+		},
 	})
 	s.MarcarTodos()
 	pr.Log = log
@@ -72,11 +77,11 @@ var fundosTeste = []string{"/fundos/praia.jpg", "/fundos/serra.jpg"}
 // Sem terminal, as perguntas sem flag viram os mesmos avisos de antes.
 func TestModoTextoSemTerminal(t *testing.T) {
 	code, saida, esc, mods := modoTexto(t, sessao.Preparo{
-		Usuario: "ana", Wallpapers: fundosTeste, Shell: "48",
-		Incompativeis: []sessao.Extensao{{UUID: "a@x", MaiorShell: "45"}},
-	}, "")
+		Usuario: "ana", Wallpapers: fundosTeste,
+	}, []sessao.Extensao{{UUID: "a@x", MaiorShell: "45"}}, "")
 
 	want := `[!] Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado.
+[*] Verificando a compatibilidade das extensões do GNOME...
 [!] Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente.
 [!]   - a@x (suporta até o GNOME 45); use --force-extensions para instalar mesmo assim.
 [!] Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).
@@ -93,7 +98,7 @@ func TestModoTextoSemTerminal(t *testing.T) {
 }
 
 func TestModoTextoSemTerminalESemUsuario(t *testing.T) {
-	code, saida, _, mods := modoTexto(t, sessao.Preparo{}, "")
+	code, saida, _, mods := modoTexto(t, sessao.Preparo{}, nil, "")
 
 	want := "[-] Sem terminal interativo: informe o usuário com --user NOME.\n"
 	if code != 1 || saida != want || mods != nil {
@@ -104,15 +109,15 @@ func TestModoTextoSemTerminalESemUsuario(t *testing.T) {
 // No terminal, "não alterar" o papel de parede o tira da execução.
 func TestModoTextoNoTerminal(t *testing.T) {
 	code, saida, esc, mods := modoTexto(t, sessao.Preparo{
-		Usuario: "ana", Interativo: true, Wallpapers: fundosTeste, Shell: "48",
-		Incompativeis: []sessao.Extensao{{UUID: "a@x", MaiorShell: "45"}},
-	}, "0\ns\ns\n")
+		Usuario: "ana", Interativo: true, Wallpapers: fundosTeste,
+	}, []sessao.Extensao{{UUID: "a@x", MaiorShell: "45"}}, "0\ns\ns\n")
 
 	want := `[?] Qual papel de parede deseja aplicar?
   1) praia.jpg
   2) serra.jpg
   0) Não alterar o papel de parede
-[?] Número: [!] Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente.
+[?] Número: [*] Verificando a compatibilidade das extensões do GNOME...
+[!] Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente.
 [*] Módulos selecionados:
   - Extensões
 `

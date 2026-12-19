@@ -1,12 +1,15 @@
 package sessao_test
 
 import (
+	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/runlog"
+	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
@@ -91,6 +94,32 @@ type cenario struct {
 	// preparo é o que o main levanta antes das perguntas; o log e o
 	// diretório de trabalho são preenchidos aqui.
 	preparo sessao.Preparo
+	// verificacao é a verificação das extensões (nil = nenhuma).
+	verificacao *verificacaoFalsa
+}
+
+// verificacaoFalsa é a verificação de compatibilidade das extensões dos
+// testes: lê a versão do GNOME Shell pela máquina da sessão (falha se a
+// máquina não responder "gnome-shell --version"), devolve as extensões e o
+// erro dados e conta as chamadas.
+type verificacaoFalsa struct {
+	incompativeis []sessao.Extensao
+	err           error
+	chamadas      int
+}
+
+func (v *verificacaoFalsa) verificar(r *runner.Runner) (string, []sessao.Extensao, error) {
+	v.chamadas++
+	out, err := r.Output("gnome-shell", "--version")
+	if err != nil {
+		return "", nil, err
+	}
+	return strings.TrimPrefix(strings.TrimSpace(out), "GNOME Shell "), v.incompativeis, v.err
+}
+
+// comShell é a máquina falsa com o GNOME Shell da versão dada.
+func comShell(versao string) maquina {
+	return maquina{comandos: map[string]string{"gnome-shell --version": "GNOME Shell " + versao + "\n"}}
 }
 
 // perguntando é a sessão do cenário c.
@@ -106,7 +135,7 @@ func perguntando(t *testing.T, c cenario) *sessao.Sessao {
 	if c.mods == nil {
 		c.mods = desktop()
 	}
-	s := sessao.Nova(sessao.Config{
+	cfg := sessao.Config{
 		Sys:        c.sys,
 		Distro:     core.Distro{Nome: "teste"},
 		DryRun:     c.dryRun,
@@ -114,7 +143,11 @@ func perguntando(t *testing.T, c cenario) *sessao.Sessao {
 		Modulos:    c.mods,
 		Conhecidos: ids(c.mods),
 		Getenv:     func(k string) string { return c.env[k] },
-	})
+	}
+	if c.verificacao != nil {
+		cfg.VerificarExtensoes = c.verificacao.verificar
+	}
+	s := sessao.Nova(cfg)
 	s.MarcarTodos()
 	c.preparo.Log, c.preparo.WorkDir = reg.logger(t), "/tmp/post-install-teste"
 	s.Preparar(c.preparo)
@@ -202,30 +235,37 @@ func TestPapelDeParedeSemTerminalAvisa(t *testing.T) {
 
 var incompativeis = []sessao.Extensao{{UUID: "a@x", MaiorShell: "45"}, {UUID: "b@y", MaiorShell: "46"}}
 
+const verificando = "Verificando a compatibilidade das extensões do GNOME..."
+
 func TestExtensoesIncompativeisPerguntaQuaisForcar(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Shell: "48", Incompativeis: incompativeis}})
+	v := &verificacaoFalsa{incompativeis: incompativeis}
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true}})
 	r := respondedor{respostas: map[sessao.TipoPergunta]sessao.Resposta{sessao.PerguntaExtensoes: {Extensoes: []string{"b@y"}}}}
 
 	r.responderTodas(t, s)
 
 	p, ok := r.pergunta(sessao.PerguntaExtensoes)
-	want := []string{"Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente."}
+	want := []string{verificando, "Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente."}
 	if !ok || !p.Perguntar || p.Shell != "48" || !slices.Equal(p.Extensoes, incompativeis) || !slices.Equal(textos(p), want) {
 		t.Fatalf("pergunta das extensões: %+v, avisos %q (recebida %v)", p, textos(p), ok)
 	}
 	if got := s.Escolhas().ForcarExtensoes; !slices.Equal(got, []string{"b@y"}) {
 		t.Errorf("extensões forçadas %q, queria [b@y]", got)
 	}
+	if v.chamadas != 1 {
+		t.Errorf("verificou as extensões %d vezes, queria 1", v.chamadas)
+	}
 }
 
 func TestExtensoesSemTerminalListamAFlag(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Shell: "48", Incompativeis: incompativeis}})
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: &verificacaoFalsa{incompativeis: incompativeis}, preparo: sessao.Preparo{Usuario: "ana"}})
 	var r respondedor
 
 	r.responderTodas(t, s)
 
 	p, _ := r.pergunta(sessao.PerguntaExtensoes)
 	want := []string{
+		verificando,
 		"Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente.",
 		"  - a@x (suporta até o GNOME 45); use --force-extensions para instalar mesmo assim.",
 		"  - b@y (suporta até o GNOME 46); use --force-extensions para instalar mesmo assim.",
@@ -238,31 +278,105 @@ func TestExtensoesSemTerminalListamAFlag(t *testing.T) {
 	}
 }
 
-func TestExtensoesDadasPorFlagNaoPerguntam(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{
-		Usuario: "ana", Interativo: true, ExtensoesDadas: true, ForcarExtensoes: []string{"a@x"}, Incompativeis: incompativeis,
-	}})
+// Sem extensões incompatíveis, só fica o aviso da verificação.
+func TestExtensoesCompativeisNaoPerguntam(t *testing.T) {
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: &verificacaoFalsa{}, preparo: sessao.Preparo{Usuario: "ana", Interativo: true}})
 	var r respondedor
 
 	r.responderTodas(t, s)
 
+	p, ok := r.pergunta(sessao.PerguntaExtensoes)
+	if !ok || p.Perguntar || !slices.Equal(textos(p), []string{verificando}) {
+		t.Errorf("pergunta %+v, avisos %q; queria só o aviso da verificação", p, textos(p))
+	}
+}
+
+// Uma verificação que falha vira aviso, e a sessão segue até a
+// confirmação, com as extensões que ela conseguiu verificar.
+func TestFalhaNaVerificacaoDasExtensoesViraAviso(t *testing.T) {
+	casos := []struct {
+		nome     string
+		maquina  maquina
+		v        *verificacaoFalsa
+		aviso    string
+		pergunta bool
+	}{
+		{"sem resposta do GNOME Shell", maquina{}, &verificacaoFalsa{}, "Não foi possível verificar a compatibilidade das extensões do GNOME (gnome-shell --version: sem resposta na máquina falsa): elas serão instaladas sem essa verificação.", false},
+		{"rede", comShell("48"), &verificacaoFalsa{incompativeis: incompativeis[:1], err: errors.New("b@y: HTTP 503")}, "Não foi possível verificar a compatibilidade das extensões do GNOME (b@y: HTTP 503): elas serão instaladas sem essa verificação.", true},
+	}
+	for _, c := range casos {
+		t.Run(c.nome, func(t *testing.T) {
+			s := perguntando(t, cenario{maquina: c.maquina, verificacao: c.v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true}})
+			var r respondedor
+
+			if r.responderTodas(t, s) {
+				t.Fatalf("a falha na verificação impediu a execução: %v", r.tipos())
+			}
+
+			p, _ := r.pergunta(sessao.PerguntaExtensoes)
+			if !slices.Contains(textos(p), c.aviso) || p.Perguntar != c.pergunta {
+				t.Errorf("perguntar %v, avisos %q; queria o aviso %q", p.Perguntar, textos(p), c.aviso)
+			}
+			if _, ok := r.pergunta(sessao.PerguntaConfirmacao); !ok {
+				t.Errorf("não chegou à confirmação: %v", r.tipos())
+			}
+		})
+	}
+}
+
+// A verificação roda uma vez por sessão, mesmo pedida de novo.
+func TestExtensoesVerificadasUmaVez(t *testing.T) {
+	v := &verificacaoFalsa{incompativeis: incompativeis}
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true}})
+
+	shell, exts, _ := s.ExtensoesIncompativeis()
+	var r respondedor
+	r.responderTodas(t, s)
+	s.ExtensoesIncompativeis()
+
+	if shell != "48" || !slices.Equal(exts, incompativeis) {
+		t.Errorf("ExtensoesIncompativeis = %q, %v", shell, exts)
+	}
+	if v.chamadas != 1 {
+		t.Errorf("verificou as extensões %d vezes, queria 1", v.chamadas)
+	}
+}
+
+func TestExtensoesDadasPorFlagNaoVerificamNemPerguntam(t *testing.T) {
+	v := &verificacaoFalsa{incompativeis: incompativeis}
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{
+		Usuario: "ana", Interativo: true, ExtensoesDadas: true, ForcarExtensoes: []string{"a@x"},
+	}})
+	var r respondedor
+
+	r.responderTodas(t, s)
+	s.ExtensoesIncompativeis()
+
 	if _, ok := r.pergunta(sessao.PerguntaExtensoes); ok {
 		t.Errorf("com --force-extensions, perguntou as extensões: %v", r.tipos())
+	}
+	if v.chamadas != 0 {
+		t.Errorf("com --force-extensions, verificou as extensões %d vezes", v.chamadas)
 	}
 	if got := s.Escolhas().ForcarExtensoes; !slices.Equal(got, []string{"a@x"}) {
 		t.Errorf("extensões forçadas %q, queria as da flag", got)
 	}
 }
 
-func TestExtensoesDesmarcadasNaoPerguntam(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Incompativeis: incompativeis}})
+func TestExtensoesDesmarcadasNaoVerificamNemPerguntam(t *testing.T) {
+	v := &verificacaoFalsa{incompativeis: incompativeis}
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true}})
 	s.Desmarcar("extensoes")
 	var r respondedor
 
 	r.responderTodas(t, s)
+	s.ExtensoesIncompativeis()
 
 	if _, ok := r.pergunta(sessao.PerguntaExtensoes); ok {
 		t.Errorf("perguntou as extensões com o módulo desmarcado: %v", r.tipos())
+	}
+	if v.chamadas != 0 {
+		t.Errorf("com o módulo desmarcado, verificou as extensões %d vezes", v.chamadas)
 	}
 }
 
@@ -472,9 +586,10 @@ func TestSemVersaoNovaNaoOfereceAtualizacao(t *testing.T) {
 // extensões e confirmação.
 func TestOrdemDasPerguntas(t *testing.T) {
 	s := perguntando(t, cenario{
-		sys:     naoTestada(),
-		maquina: maquina{comandos: map[string]string{"id -u -- ana": "1000\n"}},
-		preparo: sessao.Preparo{Interativo: true, Versao: "v5.0.0", NovaVersao: "v5.1.0", Wallpapers: fundos, Incompativeis: incompativeis},
+		sys:         naoTestada(),
+		maquina:     maquina{comandos: map[string]string{"id -u -- ana": "1000\n", "gnome-shell --version": "GNOME Shell 48\n"}},
+		verificacao: &verificacaoFalsa{incompativeis: incompativeis},
+		preparo:     sessao.Preparo{Interativo: true, Versao: "v5.0.0", NovaVersao: "v5.1.0", Wallpapers: fundos},
 	})
 	r := respondedor{respostas: map[sessao.TipoPergunta]sessao.Resposta{
 		sessao.PerguntaUsuario:       {Usuario: "ana"},
