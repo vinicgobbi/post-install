@@ -79,6 +79,8 @@ func TestArquitetura(t *testing.T) {
 				t.Errorf("%s: um desktop não importa outro desktop nem uma distribuição", aresta)
 			case (c == "comum" || c == "core") && (d == "distro" || d == "desktop" || d == "plataforma"):
 				t.Errorf("%s: as peças comuns não sabem a distribuição nem o desktop", aresta)
+			case c == "sessao" && (d == "distro" || d == "desktop" || d == "plataforma"):
+				t.Errorf("%s: a sessão recebe a distribuição pronta, não escolhe uma", aresta)
 			}
 		}
 	}
