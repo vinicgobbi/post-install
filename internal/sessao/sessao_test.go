@@ -18,7 +18,6 @@ import (
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
-	"github.com/vinicgobbi/post-install/internal/tui"
 )
 
 // maquina é uma máquina falsa só com os arquivos e as consultas dados.
@@ -138,7 +137,7 @@ func TestExecutaPeloEngine(t *testing.T) {
 		}
 	}
 	// A repetição roda de novo o que falhou e o que foi pulado por causa dele.
-	if got := tui.NaoConcluidos(res); !slices.Equal(got, []string{"base", "depende"}) {
+	if got := engine.NaoConcluidos(res); !slices.Equal(got, []string{"base", "depende"}) {
 		t.Errorf("a repetição rodaria %q, queria [base depende]", got)
 	}
 	if len(eventos) == 0 {
@@ -408,5 +407,66 @@ func TestPrepararEntregaLogEDiretorio(t *testing.T) {
 	c := s.Contexto(context.Background(), core.Escolhas{User: "ana"}, nil)
 	if c.Log != log || c.WorkDir != "/tmp/post-install-depois" {
 		t.Errorf("Contexto: log %p (queria %p), WorkDir %q", c.Log, log, c.WorkDir)
+	}
+}
+
+// repetindo executa, numa sessão com a linha de comando args e o --user
+// usuario, os módulos go (que falha), node (que depende dele) e mise (que
+// conclui), e devolve o comando para repetir o que não terminou.
+func repetindo(t *testing.T, args []string, usuario string) string {
+	t.Helper()
+	var reg registro
+	mods := []core.Module{
+		modulo("mise", nada),
+		modulo("go", func(*core.Ctx) error { return errors.New("quebrou") }),
+		modulo("node", nada, "go"),
+	}
+	s := sessao.Nova(sessao.Config{
+		Sys:        &sysinfo.Info{Familia: sysinfo.Ubuntu},
+		Distro:     core.Distro{Nome: "teste"},
+		DryRun:     true,
+		Host:       maquina{arquivos: fstest.MapFS{}, comandos: map[string]string{"id -u -- " + usuario: "1000\n"}},
+		Modulos:    mods,
+		Conhecidos: ids(mods),
+		Executavel: "/opt/pi/post-install",
+		Argumentos: args,
+	})
+	s.MarcarTodos()
+	s.Preparar(sessao.Preparo{Log: reg.logger(t), WorkDir: "/tmp/post-install-teste", Usuario: usuario})
+	res := s.Executar(context.Background(), s.Escolhas(), s.Selecionados(), func(any) {})
+	return s.Repetir(res)
+}
+
+// O comando para repetir roda de novo o que falhou e o que foi pulado por
+// causa disso, com as opções da execução: troca o --modules e o --skip
+// pelos módulos que não terminaram e acrescenta o --user escolhido.
+func TestRepetirOQueNaoTerminou(t *testing.T) {
+	casos := []struct {
+		args    []string
+		usuario string
+		want    string
+	}{
+		{nil, "ana", "sudo /opt/pi/post-install --user ana --modules go,node"},
+		{[]string{"--no-tui", "--modules", "go,mise,node", "--yes"}, "ana", "sudo /opt/pi/post-install --no-tui --yes --user ana --modules go,node"},
+		{[]string{"-skip=flatpaks_jogos", "--user", "bia", "--wallpaper", "praia azul.jpg"}, "bia", "sudo /opt/pi/post-install --user bia --wallpaper 'praia azul.jpg' --modules go,node"},
+		{[]string{"--user=bia", "--modules=go"}, "bia", "sudo /opt/pi/post-install --user=bia --modules go,node"},
+	}
+	for _, c := range casos {
+		if got := repetindo(t, c.args, c.usuario); got != c.want {
+			t.Errorf("args %q: repetir %q, queria %q", c.args, got, c.want)
+		}
+	}
+}
+
+// Sem nada que não terminou, não há o que repetir.
+func TestRepetirSemFalhasNaoMostraComando(t *testing.T) {
+	var reg registro
+	s := sessao.Nova(sessao.Config{Sys: &sysinfo.Info{}, DryRun: true, Host: maquina{arquivos: fstest.MapFS{}}, Executavel: "/opt/pi/post-install"})
+	s.Preparar(sessao.Preparo{Log: reg.logger(t), Usuario: "ana"})
+
+	res := s.Executar(context.Background(), s.Escolhas(), []core.Module{modulo("a", nada)}, func(any) {})
+
+	if got := s.Repetir(res); got != "" {
+		t.Errorf("sem falhas, repetir %q", got)
 	}
 }

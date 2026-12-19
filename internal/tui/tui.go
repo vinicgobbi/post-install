@@ -65,6 +65,9 @@ type Sessao interface {
 	// das extensões, que Verificar roda (e pode demorar).
 	VerificacaoPendente() bool
 	Verificar()
+	// Repetir é o comando que roda de novo o que não terminou em results,
+	// mostrado no resumo ("" = não mostra).
+	Repetir(results []engine.Result) string
 }
 
 // Config é o que a TUI recebe do main.
@@ -79,10 +82,6 @@ type Config struct {
 	// engine (e entradas de log) para emit. Bloqueia até terminar.
 	Start    func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any))
 	LogPaths []string
-	// Repetir monta o comando que roda de novo só os módulos ids para o
-	// usuário user, mostrado no resumo quando algum não terminou (nil = não
-	// mostra).
-	Repetir func(user string, ids []string) string
 	// Ctx é o contexto de onde sai o da execução (nil = context.Background):
 	// cancelado, a execução para como no Ctrl+C confirmado.
 	Ctx context.Context
@@ -1025,10 +1024,7 @@ func (m Model) viewDone() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	var repetir string
-	if ids := NaoConcluidos(m.finished.Results); len(ids) > 0 && m.cfg.Repetir != nil {
-		repetir = m.cfg.Repetir(m.User(), ids)
-	}
+	repetir := m.cfg.Sessao.Repetir(m.finished.Results)
 	// O resumo quebra na largura da tela: as linhas de erro podem ser longas.
 	b.WriteString(lipgloss.NewStyle().Width(m.w).Render(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths, repetir)))
 	b.WriteString("\n\n")
@@ -1036,22 +1032,9 @@ func (m Model) viewDone() string {
 	return b.String()
 }
 
-// NaoConcluidos são os IDs dos módulos que falharam, foram pulados ou
-// cancelados: os que uma nova execução precisa rodar.
-func NaoConcluidos(results []engine.Result) []string {
-	var ids []string
-	for _, r := range results {
-		switch r.Status {
-		case engine.Failed, engine.Skipped, engine.Canceled:
-			ids = append(ids, r.Module.ID)
-		}
-	}
-	return ids
-}
-
 // Summary é o resumo final, usado pela TUI e impresso de novo no terminal
 // depois que ela fecha. repetir, se dado, é o comando que roda de novo o que
-// não terminou (veja NaoConcluidos).
+// não terminou (veja engine.NaoConcluidos).
 func Summary(results []engine.Result, elapsed time.Duration, logPaths []string, repetir string) string {
 	var b strings.Builder
 	counts := map[engine.Status]int{}

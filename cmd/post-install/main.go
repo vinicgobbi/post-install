@@ -201,62 +201,6 @@ func verificarAtualizacao(out *plain.Printer) *update.Release {
 	return rel
 }
 
-// comandoReexecucao monta o comando para executar de novo com as mesmas
-// opções, depois de uma atualização.
-func comandoReexecucao(exe string) string {
-	partes := []string{"sudo", shellQuote(exe)}
-	for _, a := range os.Args[1:] {
-		partes = append(partes, shellQuote(a))
-	}
-	return strings.Join(partes, " ")
-}
-
-// comandoRepetir é a linha que roda de novo só os módulos ids, com as mesmas
-// opções desta execução: sem o --modules e o --skip dela e com o --user
-// escolhido (que pode ter vindo da pergunta). Vazio sem ids.
-func comandoRepetir(user string, ids []string) string {
-	if len(ids) == 0 {
-		return ""
-	}
-	exe, err := exePath()
-	if err != nil {
-		exe = os.Args[0]
-	}
-	return montarRepetir(exe, os.Args[1:], user, ids)
-}
-
-// repetirResultados é o comandoRepetir do que não terminou em results.
-func repetirResultados(user string, results []engine.Result) string {
-	return comandoRepetir(user, tui.NaoConcluidos(results))
-}
-
-// montarRepetir é o comandoRepetir com o executável e os argumentos dados.
-func montarRepetir(exe string, args []string, user string, ids []string) string {
-	partes := []string{"sudo", shellQuote(exe)}
-	temUser := false
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		nome, _, comValor := strings.Cut(strings.TrimLeft(a, "-"), "=")
-		if !strings.HasPrefix(a, "-") {
-			nome = ""
-		}
-		switch nome {
-		case "modules", "skip":
-			if !comValor {
-				i++ // o valor vem no argumento seguinte
-			}
-			continue
-		case "user":
-			temUser = true
-		}
-		partes = append(partes, shellQuote(a))
-	}
-	if !temUser && user != "" {
-		partes = append(partes, "--user", shellQuote(user))
-	}
-	return strings.Join(append(partes, "--modules", shellQuote(strings.Join(ids, ","))), " ")
-}
-
 // flagDada diz se a flag nome veio na linha de comando.
 func flagDada(nome string) bool {
 	dada := false
@@ -269,15 +213,6 @@ func flagDada(nome string) bool {
 // já o respeitam pelo lipgloss.
 func usarCor(terminal bool, noColor string) bool {
 	return terminal && noColor == ""
-}
-
-// shellQuote só põe aspas quando o argumento tem algo que o shell
-// interpretaria.
-func shellQuote(s string) string {
-	if s != "" && !strings.ContainsAny(s, " \t\n'\"\\$`!*?[]{}()<>|&;#~") {
-		return s
-	}
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
 func main() {
@@ -339,6 +274,10 @@ func run() int {
 	if err != nil {
 		return fail("%v", err)
 	}
+	exe, err := exePath()
+	if err != nil {
+		exe = os.Args[0]
+	}
 	var conhecidos []string
 	for _, m := range plataforma.Todos() {
 		conhecidos = append(conhecidos, m.ID)
@@ -355,6 +294,8 @@ func run() int {
 		Modulos:            distro.Modulos(sys.Desktop),
 		Conhecidos:         conhecidos,
 		VerificarExtensoes: plataforma.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes)),
+		Executavel:         exe,
+		Argumentos:         os.Args[1:],
 	})
 	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{
 		Perfil:     perfil,
@@ -485,7 +426,6 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 		DryRun:   o.dryRun,
 		Sessao:   s,
 		LogPaths: []string{log.CleanPath, log.RawPath},
-		Repetir:  comandoRepetir,
 	}
 	// Com o handler do Bubble Tea, o SIGTERM encerrava a interface e o
 	// programa saía com o engine no meio de um comando, cujos filhos (em
@@ -514,7 +454,7 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 	}
 	var rerun string
 	if exe, err := exePath(); err == nil && p.upd != nil {
-		rerun = comandoReexecucao(exe)
+		rerun = s.Reexecucao()
 		cfg.UpdateVersion = p.upd.Tag
 		cfg.RerunCommand = rerun
 		cfg.ApplyUpdate = func() error { return update.Apply(context.Background(), p.upd, exe) }
@@ -534,7 +474,7 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erro na interface:", err)
 		if resultados != nil {
-			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(s.Escolhas().User, resultados)))
+			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, s.Repetir(resultados)))
 		}
 		return 1
 	}
@@ -552,7 +492,7 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 	}
 	// A TUI roda em tela alternativa; reimprime o resumo para ficar no
 	// histórico do terminal.
-	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(final.(tui.Model).User(), resultados)))
+	fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, s.Repetir(resultados)))
 	return exitCode(resultados)
 }
 
@@ -645,7 +585,7 @@ func runPlain(sys *sysinfo.Info, s *sessao.Sessao, upd *update.Release, out *pla
 		out.Handle(ev)
 	})
 	fmt.Println()
-	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil, repetirResultados(esc.User, results)))
+	fmt.Println(tui.Summary(results, elapsed.Elapsed, nil, s.Repetir(results)))
 	return exitCode(results)
 }
 
@@ -686,7 +626,7 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 	case sessao.PerguntaAtualizacao:
 		novidade := fmt.Sprintf("Nova versão disponível: %s (você está na %s).", p.NovaVersao, version)
 		if confirmDefaultYes(novidade + " Atualizar agora (depois é preciso executar de novo)?") {
-			return aplicarAtualizacao(out, upd), true
+			return aplicarAtualizacao(out, s, upd), true
 		}
 	case sessao.PerguntaVersaoNaoTestada, sessao.PerguntaConfirmacao:
 		pergunta := "Continuar mesmo assim, aceitando os riscos?"
@@ -720,7 +660,7 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 
 // aplicarAtualizacao baixa a versão nova sobre o executável e mostra como
 // executar de novo. Devolve o código de saída.
-func aplicarAtualizacao(out *plain.Printer, rel *update.Release) int {
+func aplicarAtualizacao(out *plain.Printer, s *sessao.Sessao, rel *update.Release) int {
 	exe, err := exePath()
 	if err != nil {
 		return fail(out, "Falha ao localizar o executável: %v", err)
@@ -730,7 +670,7 @@ func aplicarAtualizacao(out *plain.Printer, rel *update.Release) int {
 		return fail(out, "Falha ao atualizar: %v", err)
 	}
 	out.Handle(runlog.Entry{Level: runlog.Success, Text: fmt.Sprintf("post-install atualizado para %s. Execute de novo para usar a versão nova:", rel.Tag)})
-	fmt.Fprintln(out.W, "  "+comandoReexecucao(exe))
+	fmt.Fprintln(out.W, "  "+s.Reexecucao())
 	return 0
 }
 

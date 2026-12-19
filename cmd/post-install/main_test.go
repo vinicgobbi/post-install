@@ -43,30 +43,6 @@ func TestPromptUserEntradaEncerrada(t *testing.T) {
 	}
 }
 
-// O comando para repetir mantém as opções da execução, troca o --modules e
-// o --skip pelos módulos que não terminaram e acrescenta o --user escolhido
-// na pergunta.
-func TestMontarRepetir(t *testing.T) {
-	casos := []struct {
-		args []string
-		user string
-		want string
-	}{
-		{nil, "ana", "sudo /opt/pi/post-install --user ana --modules go,node"},
-		{[]string{"--no-tui", "--modules", "go,mise,node", "--yes"}, "ana", "sudo /opt/pi/post-install --no-tui --yes --user ana --modules go,node"},
-		{[]string{"-skip=flatpaks_jogos", "--user", "bia", "--wallpaper", "praia azul.jpg"}, "bia", "sudo /opt/pi/post-install --user bia --wallpaper 'praia azul.jpg' --modules go,node"},
-		{[]string{"--user=bia", "--modules=go"}, "bia", "sudo /opt/pi/post-install --user=bia --modules go,node"},
-	}
-	for _, cc := range casos {
-		if got := montarRepetir("/opt/pi/post-install", cc.args, cc.user, []string{"go", "node"}); got != cc.want {
-			t.Errorf("montarRepetir(%q) = %q, esperado %q", cc.args, got, cc.want)
-		}
-	}
-	if got := comandoRepetir("ana", nil); got != "" {
-		t.Errorf("sem módulos a repetir: %q", got)
-	}
-}
-
 // O modo texto só usa cores num terminal e sem o NO_COLOR.
 func TestUsarCor(t *testing.T) {
 	for _, cc := range []struct {

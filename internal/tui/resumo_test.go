@@ -2,7 +2,6 @@ package tui
 
 import (
 	"errors"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -24,13 +23,6 @@ func resultados() []engine.Result {
 		r("node", engine.Skipped, errors.New("dependência 'mise' não concluída")),
 		r("ruby", engine.DoneWithWarnings, nil),
 		r("limpeza", engine.Canceled, nil),
-	}
-}
-
-// Só o que falhou, foi pulado ou cancelado precisa rodar de novo.
-func TestNaoConcluidos(t *testing.T) {
-	if got := NaoConcluidos(resultados()); !slices.Equal(got, []string{"mise", "node", "limpeza"}) {
-		t.Errorf("NaoConcluidos = %v", got)
 	}
 }
 

@@ -58,6 +58,11 @@ type Config struct {
 	// a chama no máximo uma vez, só quando a pergunta de extensões passa a
 	// ser necessária.
 	VerificarExtensoes func(r *runner.Runner) (shell string, incompativeis []Extensao, err error)
+	// Executavel e Argumentos são a linha de comando desta execução (o
+	// caminho do binário e os argumentos, sem ele), para montar os
+	// comandos que a repetem ("" = não há como repetir).
+	Executavel string
+	Argumentos []string
 }
 
 // Sessao é uma execução do post-install.
