@@ -132,9 +132,9 @@ func (s *Sessao) MarcarTodos() {
 // DesmarcarTodos desmarca todos os módulos.
 func (s *Sessao) DesmarcarTodos() { clear(s.sel) }
 
-// CompletarDependencias marca as dependências que faltam aos módulos
+// completarDependencias marca as dependências que faltam aos módulos
 // marcados (a seleção de --modules pode deixá-las de fora) e devolve um
 // aviso para cada uma.
-func (s *Sessao) CompletarDependencias() []string {
+func (s *Sessao) completarDependencias() []string {
 	return engine.ResolveDeps(s.cfg.Modulos, s.sel)
 }

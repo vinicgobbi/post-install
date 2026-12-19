@@ -326,18 +326,22 @@ func TestFalhaNaVerificacaoDasExtensoesViraAviso(t *testing.T) {
 	}
 }
 
-// A verificação roda uma vez por sessão, mesmo pedida de novo.
+// A verificação roda uma vez por sessão, mesmo pedida de novo ou com a
+// seleção confirmada outra vez.
 func TestExtensoesVerificadasUmaVez(t *testing.T) {
 	v := &verificacaoFalsa{incompativeis: incompativeis}
 	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true}})
 
-	shell, exts, _ := s.ExtensoesIncompativeis()
+	s.Verificar()
 	var r respondedor
 	r.responderTodas(t, s)
-	s.ExtensoesIncompativeis()
+	s.SelecaoConfirmada()
+	r.responderTodas(t, s)
+	s.Verificar()
 
-	if shell != "48" || !slices.Equal(exts, incompativeis) {
-		t.Errorf("ExtensoesIncompativeis = %q, %v", shell, exts)
+	p, _ := r.pergunta(sessao.PerguntaExtensoes)
+	if p.Shell != "48" || !slices.Equal(p.Extensoes, incompativeis) {
+		t.Errorf("pergunta das extensões com %q, %v", p.Shell, p.Extensoes)
 	}
 	if v.chamadas != 1 {
 		t.Errorf("verificou as extensões %d vezes, queria 1", v.chamadas)
@@ -370,7 +374,7 @@ func TestExtensoesDadasPorFlagNaoVerificamNemPerguntam(t *testing.T) {
 	var r respondedor
 
 	r.responderTodas(t, s)
-	s.ExtensoesIncompativeis()
+	s.Verificar()
 
 	if _, ok := r.pergunta(sessao.PerguntaExtensoes); ok {
 		t.Errorf("com --force-extensions, perguntou as extensões: %v", r.tipos())
@@ -390,7 +394,7 @@ func TestExtensoesDesmarcadasNaoVerificamNemPerguntam(t *testing.T) {
 	var r respondedor
 
 	r.responderTodas(t, s)
-	s.ExtensoesIncompativeis()
+	s.Verificar()
 
 	if _, ok := r.pergunta(sessao.PerguntaExtensoes); ok {
 		t.Errorf("perguntou as extensões com o módulo desmarcado: %v", r.tipos())

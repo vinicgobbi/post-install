@@ -191,7 +191,7 @@ const VerificandoExtensoes = "Verificando a compatibilidade das extensões do GN
 
 // Verificar roda a verificação das extensões, se ela for necessária e ainda
 // não tiver rodado. Pode demorar (consulta a rede).
-func (s *Sessao) Verificar() { s.ExtensoesIncompativeis() }
+func (s *Sessao) Verificar() { s.extensoesIncompativeis() }
 
 // calcular monta a próxima pergunta que falta (nil = nenhuma). Sem
 // verificar, para antes de rodar a verificação das extensões e devolve
@@ -242,7 +242,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			if !pr.Interativo {
 				return &Pergunta{Tipo: tipo, Impede: true, Avisos: avisos(runlog.Error, "Sem terminal interativo: informe o usuário com --user NOME.")}, false
 			}
-			return &Pergunta{Tipo: tipo, Perguntar: true, Sugestao: s.UsuarioSugerido()}, false
+			return &Pergunta{Tipo: tipo, Perguntar: true, Sugestao: s.usuarioSugerido()}, false
 		case PerguntaPapelDeParede:
 			if pr.WallpaperDado || len(pr.Wallpapers) == 0 || !s.Marcado("papel_parede") {
 				continue
@@ -256,7 +256,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			if !verificar && s.extensoes == nil && s.verificacaoNecessaria() {
 				return nil, true
 			}
-			shell, incompativeis, verificados := s.ExtensoesIncompativeis()
+			shell, incompativeis, verificados := s.extensoesIncompativeis()
 			if len(verificados) == 0 {
 				continue
 			}
@@ -277,7 +277,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			if !s.modulosDados && !pr.Interativo {
 				p.Avisos = avisos(runlog.Warn, "Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).")
 			}
-			p.Avisos = append(p.Avisos, avisos(runlog.Warn, s.CompletarDependencias()...)...)
+			p.Avisos = append(p.Avisos, avisos(runlog.Warn, s.completarDependencias()...)...)
 			p.Modulos = s.Selecionados()
 			p.Perguntar = pr.Interativo && !pr.Sim && len(p.Modulos) > 0
 			return p, false
@@ -293,13 +293,13 @@ type verificacao struct {
 	avisos        []runlog.Entry
 }
 
-// ExtensoesIncompativeis devolve a versão do GNOME Shell da máquina e as
+// extensoesIncompativeis devolve a versão do GNOME Shell da máquina e as
 // extensões sem versão para ela, com os avisos da verificação (o de que ela
 // rodou e o de falha, se houver). Só verifica se a pergunta de extensões é
 // necessária (o módulo extensoes marcado e sem --force-extensions); sem
 // isso, não devolve nada (nem avisos). A verificação roda no máximo uma vez
 // por sessão: as chamadas seguintes devolvem o mesmo resultado.
-func (s *Sessao) ExtensoesIncompativeis() (shell string, incompativeis []Extensao, verificados []runlog.Entry) {
+func (s *Sessao) extensoesIncompativeis() (shell string, incompativeis []Extensao, verificados []runlog.Entry) {
 	if !s.verificacaoNecessaria() {
 		return "", nil, nil
 	}
@@ -331,10 +331,10 @@ func avisos(nivel runlog.Level, textos ...string) []runlog.Entry {
 	return out
 }
 
-// UsuarioSugerido é quem executou o programa via sudo ou pkexec (ou o dono
+// usuarioSugerido é quem executou o programa via sudo ou pkexec (ou o dono
 // da sessão, via logname), se existir na máquina; nunca o root ("" =
 // nenhum). As consultas passam pelo Host.
-func (s *Sessao) UsuarioSugerido() string {
+func (s *Sessao) usuarioSugerido() string {
 	r := s.consultas()
 	cands := []string{s.cfg.Getenv("SUDO_USER")}
 	if uid := s.cfg.Getenv("PKEXEC_UID"); uid != "" {
