@@ -27,11 +27,18 @@ type maquina struct {
 	// comandos é a saída de cada consulta que dá certo, pela linha de
 	// comando ("id -u -- ana"); as demais falham.
 	comandos map[string]string
+	// erros é o erro de cada consulta que não chega a rodar, pela linha de
+	// comando (ex.: o binário não existe).
+	erros map[string]error
 }
 
 func (m maquina) Consultar(name string, args []string) ([]byte, []byte, error) {
-	if out, ok := m.comandos[strings.Join(append([]string{name}, args...), " ")]; ok {
+	linha := strings.Join(append([]string{name}, args...), " ")
+	if out, ok := m.comandos[linha]; ok {
 		return []byte(out), nil, nil
+	}
+	if err, ok := m.erros[linha]; ok {
+		return nil, nil, err
 	}
 	return nil, nil, errors.New("sem resposta na máquina falsa")
 }

@@ -2,6 +2,8 @@ package sessao_test
 
 import (
 	"errors"
+	"fmt"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -483,6 +485,43 @@ func TestUsuarioRespondidoPrecisaExistir(t *testing.T) {
 	}
 	if err := s.Responder(sessao.Resposta{Usuario: "ana"}); err != nil || s.Escolhas().User != "ana" {
 		t.Errorf("erro %v, usuário %q", err, s.Escolhas().User)
+	}
+}
+
+// Sem conseguir rodar o id, a resposta não vale, mas o erro é a falha ao
+// rodá-lo, e não que o usuário não existe.
+func TestUsuarioRespondidoSemComoConferir(t *testing.T) {
+	semID := &exec.Error{Name: "id", Err: exec.ErrNotFound}
+	s := perguntando(t, cenario{maquina: maquina{erros: map[string]error{"id -u -- bia": semID}}, preparo: sessao.Preparo{Interativo: true}})
+
+	s.Proxima()
+	err := s.Responder(sessao.Resposta{Usuario: "bia"})
+
+	if !errors.Is(err, exec.ErrNotFound) || strings.Contains(fmt.Sprint(err), "não existe") {
+		t.Errorf("erro %v, queria a falha ao rodar o id", err)
+	}
+	if p, _ := s.Proxima(); p.Tipo != sessao.PerguntaUsuario {
+		t.Errorf("depois do erro, a pergunta é %v", p.Tipo)
+	}
+}
+
+// O --user passa pela mesma conferência do usuário respondido.
+func TestConferirUsuarioDoUser(t *testing.T) {
+	semID := &exec.Error{Name: "id", Err: exec.ErrNotFound}
+	m := maquina{comandos: map[string]string{"id -u -- ana": "1000\n"}, erros: map[string]error{"id -u -- caio": semID}}
+	casos := []struct {
+		usuario string
+		want    string
+	}{
+		{"ana", ""},
+		{"bia", "usuário 'bia' não existe neste sistema"},
+		{"caio", semID.Error()},
+	}
+	for _, c := range casos {
+		err := sessao.ConferirUsuario(m, c.usuario)
+		if got := fmt.Sprint(err); (c.want == "" && err != nil) || (c.want != "" && got != c.want) {
+			t.Errorf("%s: erro %v, queria %q", c.usuario, err, c.want)
+		}
 	}
 }
 

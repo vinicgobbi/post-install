@@ -10,7 +10,6 @@ package main
 import (
 	"bufio"
 	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -389,7 +388,7 @@ func run() int {
 	}
 
 	if o.user != "" {
-		if err := validateUser(o.user); err != nil {
+		if err := sessao.ConferirUsuario(nil, o.user); err != nil {
 			return fail("%v", err)
 		}
 	}
@@ -761,19 +760,6 @@ func chownLogs(log *runlog.Logger, user string) error {
 		}
 	}
 	return log.Chown(ids[0], ids[1])
-}
-
-// validateUser usa "id" (e não os/user) para resolver também contas de
-// domínio (AD/LDAP via NSS), já que o binário é compilado sem cgo.
-func validateUser(name string) error {
-	if err := exec.Command("id", "-u", "--", name).Run(); err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			return fmt.Errorf("usuário '%s' não existe neste sistema", name)
-		}
-		return err
-	}
-	return nil
 }
 
 // promptUser pergunta o usuário alvo e o entrega a responder, até ele

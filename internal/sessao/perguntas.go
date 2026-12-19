@@ -2,7 +2,10 @@ package sessao
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
+	"os/exec"
 	"slices"
 	"strings"
 
@@ -134,8 +137,8 @@ func (s *Sessao) Responder(r Resposta) error {
 	if p.Perguntar {
 		switch p.Tipo {
 		case PerguntaUsuario:
-			if !s.existe(r.Usuario) {
-				return fmt.Errorf("usuário '%s' não existe neste sistema", r.Usuario)
+			if err := conferirUsuario(s.consultas(), r.Usuario); err != nil {
+				return err
 			}
 			s.esc.User = r.Usuario
 		case PerguntaPapelDeParede:
@@ -310,18 +313,40 @@ func (s *Sessao) UsuarioSugerido() string {
 		cands = append(cands, strings.TrimSpace(out))
 	}
 	for _, c := range cands {
-		if c != "" && c != "root" && s.existe(c) {
+		if c != "" && c != "root" && conferirUsuario(r, c) == nil {
 			return c
 		}
 	}
 	return ""
 }
 
-// existe diz se o usuário existe na máquina. Usa "id" (e não os/user) para
-// resolver também contas de domínio (AD/LDAP via NSS), já que o binário é
-// compilado sem cgo.
-func (s *Sessao) existe(usuario string) bool {
-	return usuario != "" && s.consultas().Probe("id", "-u", "--", usuario)
+// ConferirUsuario diz se o usuário existe na máquina do host (nil = a
+// real), como a pergunta do usuário confere a resposta: é por aqui que o
+// main confere o --user.
+func ConferirUsuario(host runner.Host, usuario string) error {
+	return conferirUsuario(&runner.Runner{Ctx: context.Background(), Log: &runlog.Logger{}, Host: host}, usuario)
+}
+
+// conferirUsuario diz, pelo runner r, se o usuário existe. Usa "id" (e não
+// os/user) para resolver também contas de domínio (AD/LDAP via NSS), já
+// que o binário é compilado sem cgo. Se o id nem chega a rodar (o binário
+// não existe ou não pôde ser iniciado), devolve essa falha como veio; se
+// roda e falha, o usuário não existe.
+func conferirUsuario(r *runner.Runner, usuario string) error {
+	_, err := r.Output("id", "-u", "--", usuario)
+	if err == nil {
+		return nil
+	}
+	var naoRodou *exec.Error
+	var naoIniciou *fs.PathError
+	if errors.As(err, &naoRodou) || errors.As(err, &naoIniciou) {
+		// Sem o prefixo do comando que o Output põe, como o exec o devolve.
+		if errors.Unwrap(err) != nil {
+			return errors.Unwrap(err)
+		}
+		return err
+	}
+	return fmt.Errorf("usuário '%s' não existe neste sistema", usuario)
 }
 
 // consultas é o runner das consultas que a sessão faz à máquina antes da
