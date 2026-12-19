@@ -34,6 +34,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/plataforma"
 	"github.com/vinicgobbi/post-install/internal/previa"
 	"github.com/vinicgobbi/post-install/internal/runlog"
+	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 	"github.com/vinicgobbi/post-install/internal/tui"
@@ -426,7 +427,8 @@ func run() int {
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
 	if !p.extChosen && s.Marcado("extensoes") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
-		p.shell, p.incompat = gnome.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
+		r := &runner.Runner{Ctx: context.Background(), Log: log, DryRun: o.dryRun}
+		p.shell, p.incompat, _ = gnome.VerificarExtensoes(r, core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
 	}
 
 	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
