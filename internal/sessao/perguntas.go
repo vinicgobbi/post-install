@@ -34,12 +34,7 @@ const (
 
 // Extensao é uma extensão do GNOME sem versão compatível com o GNOME Shell
 // da máquina, como a pergunta de extensões a mostra.
-type Extensao struct {
-	// UUID identifica a extensão.
-	UUID string
-	// MaiorShell é a maior versão do GNOME Shell que ela suporta.
-	MaiorShell string
-}
+type Extensao = core.ExtensaoIncompativel
 
 // Preparo é o que o main só levanta depois da seleção inicial: o log, o
 // diretório de trabalho e o que decide as perguntas (as respostas vindas

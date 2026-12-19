@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/vinicgobbi/post-install/internal/core"
-	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
 )
@@ -21,7 +20,7 @@ func verificarNaMaquina(t *testing.T, h *hostFalso) (string, []string, error) {
 		t.Fatal(err)
 	}
 	r := &runner.Runner{Ctx: context.Background(), Log: log, DryRun: true, Host: h}
-	shell, exts, err := gnome.VerificarExtensoes(r, dirPacote+"/Config/"+core.ArqExtensoes)
+	shell, exts, err := VerificarExtensoes(dirPacote + "/Config/" + core.ArqExtensoes)(r)
 	var uuids []string
 	for _, e := range exts {
 		uuids = append(uuids, e.UUID+" até "+e.MaiorShell)
