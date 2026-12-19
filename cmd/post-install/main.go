@@ -28,8 +28,6 @@ import (
 	"golang.org/x/term"
 
 	"github.com/vinicgobbi/post-install/internal/comum/papelparede"
-	"github.com/vinicgobbi/post-install/internal/comum/sistema"
-	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
@@ -37,7 +35,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/plataforma"
 	"github.com/vinicgobbi/post-install/internal/previa"
 	"github.com/vinicgobbi/post-install/internal/runlog"
-	"github.com/vinicgobbi/post-install/internal/runner"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 	"github.com/vinicgobbi/post-install/internal/tui"
 	"github.com/vinicgobbi/post-install/internal/update"
@@ -415,6 +413,18 @@ func run() int {
 		p.shell, p.incompat = gnome.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
 	}
 
+	s := sessao.Nova(sessao.Config{
+		Sys:          sys,
+		Distro:       distro,
+		Log:          log,
+		DryRun:       o.dryRun,
+		WorkDir:      workDir,
+		OVPNDir:      o.ovpnDir,
+		ClaudeDir:    o.claudeDir,
+		ConfigDir:    o.configDir,
+		ConfigLegada: o.configLegada,
+		FailFast:     o.failFast,
+	})
 	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
 		log.SetSink(func(e runlog.Entry) { emit(e) })
 		log.Infof("Sistema detectado: %s", sys.Summary())
@@ -430,23 +440,7 @@ func run() int {
 				}
 			}
 		}
-		c := &core.Ctx{
-			Runner:          &runner.Runner{Ctx: ctx, Log: log, User: esc.User, DryRun: o.dryRun, WorkDir: workDir, Travas: pacotes.NovasTravas()},
-			Sys:             sys,
-			Pacotes:         distro.Pacotes,
-			PrepararGrupo:   distro.PrepararGrupo,
-			OVPNDir:         o.ovpnDir,
-			ClaudeDir:       o.claudeDir,
-			Wallpaper:       esc.Wallpaper,
-			ConfigDir:       o.configDir,
-			ConfigLegada:    o.configLegada,
-			ForcarExtensoes: esc.ForcarExtensoes,
-			Selecionados:    mods,
-		}
-		if err := sistema.LimparSobras(c); err != nil {
-			log.Warnf("%v", err)
-		}
-		return engine.Run(ctx, mods, c, engine.Options{FailFast: o.failFast}, emit)
+		return s.Executar(ctx, esc, mods, emit)
 	}
 
 	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
