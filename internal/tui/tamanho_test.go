@@ -26,7 +26,7 @@ func TestTamanhoDoTerminal(t *testing.T) {
 	for _, tam := range [][2]int{{larguraMinima, alturaMinima}, {120, 40}, {60, 15}, {20, 5}} {
 		pequeno := tam[0] < larguraMinima || tam[1] < alturaMinima
 		for _, st := range []state{stateSelect, stateConfirm, stateRunning, stateDone} {
-			m := New(Config{Sys: &sysinfo.Info{PrettyName: "Ubuntu"}, User: "ana", ValidateUser: func(string) error { return nil }, Modules: mods, Selected: []bool{true, true}})
+			m := New(Config{Sys: &sysinfo.Info{PrettyName: "Ubuntu"}, User: "ana", ValidateUser: func(string) error { return nil }, Selecao: tudoMarcado(mods)})
 			mm, _ := m.Update(tea.WindowSizeMsg{Width: tam[0], Height: tam[1]})
 			m = mm.(Model)
 			m.state, m.finished = st, fim

@@ -24,12 +24,32 @@ import (
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
+// Selecao é a seleção de módulos que a TUI mostra e altera no checklist
+// (a da sessão). Marcar e desmarcar já seguem as dependências.
+type Selecao interface {
+	// Modulos são os módulos disponíveis, na ordem de execução.
+	Modulos() []core.Module
+	// Marcado diz se o módulo id está marcado.
+	Marcado(id string) bool
+	// Marcar marca id e as dependências; devolve os títulos marcados junto.
+	Marcar(id string) []string
+	// Desmarcar desmarca id e os dependentes; devolve os títulos
+	// desmarcados junto.
+	Desmarcar(id string) []string
+	// MarcarTodos e DesmarcarTodos marcam ou desmarcam tudo.
+	MarcarTodos()
+	DesmarcarTodos()
+	// Selecionados são os módulos marcados, na ordem de execução.
+	Selecionados() []core.Module
+}
+
 type Config struct {
-	Sys      *sysinfo.Info
-	Version  string
-	DryRun   bool
-	Modules  []core.Module
-	Selected []bool // seleção inicial
+	Sys     *sysinfo.Info
+	Version string
+	DryRun  bool
+	// Selecao guarda os módulos disponíveis e quais estão marcados: a
+	// TUI só pede para marcar, desmarcar e ler.
+	Selecao Selecao
 	// User já validado (pula a tela de usuário quando preenchido).
 	User string
 	// DetectedUser é quem executou o sudo (sugerido na tela de usuário).
@@ -113,7 +133,6 @@ type Model struct {
 	depoisVersao state
 
 	cursor int
-	sel    []bool
 	status string
 
 	// Execução.
@@ -151,9 +170,6 @@ func New(cfg Config) Model {
 	in.Prompt = "› "
 	in.CharLimit = 64
 
-	sel := make([]bool, len(cfg.Modules))
-	copy(sel, cfg.Selected)
-
 	sp := spinner.New()
 	sp.Spinner = spinner.MiniDot
 	sp.Style = accentStyle
@@ -163,7 +179,6 @@ func New(cfg Config) Model {
 	m := Model{
 		cfg:    cfg,
 		input:  in,
-		sel:    sel,
 		spin:   sp,
 		bar:    bar,
 		follow: true,
@@ -210,14 +225,7 @@ func (m *Model) proxima(atual state) state {
 	return stateSelect
 }
 
-func (m *Model) marcado(id string) bool {
-	for i, mod := range m.cfg.Modules {
-		if mod.ID == id {
-			return m.sel[i]
-		}
-	}
-	return false
-}
+func (m *Model) marcado(id string) bool { return m.cfg.Selecao.Marcado(id) }
 
 func (m Model) Init() tea.Cmd {
 	return tea.Batch(textinput.Blink, m.spin.Tick)
@@ -433,18 +441,10 @@ func (m Model) viewUser() string {
 
 // ---- Tela: seleção de módulos ----
 
-func (m *Model) countSelected() int {
-	n := 0
-	for _, s := range m.sel {
-		if s {
-			n++
-		}
-	}
-	return n
-}
+func (m *Model) countSelected() int { return len(m.cfg.Selecao.Selecionados()) }
 
 func (m Model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	mods := m.cfg.Modules
+	mods := m.cfg.Selecao.Modulos()
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		return m, tea.Quit
@@ -462,17 +462,19 @@ func (m Model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.cursor = len(mods) - 1
 	case " ", "x":
 		m.status = ""
-		if m.sel[m.cursor] {
-			if removed := engine.DeselectWithDependents(mods, m.sel, m.cursor); len(removed) > 0 {
+		id := mods[m.cursor].ID
+		if m.marcado(id) {
+			if removed := m.cfg.Selecao.Desmarcar(id); len(removed) > 0 {
 				m.status = warnStyle.Render("Também desmarcado (depende deste): " + strings.Join(removed, ", "))
 			}
-		} else if added := engine.SelectWithDeps(mods, m.sel, m.cursor); len(added) > 0 {
+		} else if added := m.cfg.Selecao.Marcar(id); len(added) > 0 {
 			m.status = infoStyle.Render("Também marcado (dependência): " + strings.Join(added, ", "))
 		}
 	case "a":
-		all := m.countSelected() == len(mods)
-		for i := range m.sel {
-			m.sel[i] = !all
+		if m.countSelected() == len(mods) {
+			m.cfg.Selecao.DesmarcarTodos()
+		} else {
+			m.cfg.Selecao.MarcarTodos()
 		}
 		m.status = ""
 	case "enter":
@@ -486,7 +488,7 @@ func (m Model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) viewSelect() string {
-	mods := m.cfg.Modules
+	mods := m.cfg.Selecao.Modulos()
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
@@ -512,7 +514,7 @@ func (m Model) viewSelect() string {
 		}
 		i := l.mod
 		check := subtleStyle.Render("[ ]")
-		if m.sel[i] {
+		if m.marcado(mods[i].ID) {
 			check = okStyle.Render("[✓]")
 		}
 		title := mods[i].Title
@@ -574,13 +576,13 @@ func (m Model) moduleDetail(mod core.Module) string {
 
 	var reqs, usedBy []string
 	for _, d := range mod.Deps {
-		for _, o := range m.cfg.Modules {
+		for _, o := range m.cfg.Selecao.Modulos() {
 			if o.ID == d {
 				reqs = append(reqs, o.Title)
 			}
 		}
 	}
-	for _, o := range m.cfg.Modules {
+	for _, o := range m.cfg.Selecao.Modulos() {
 		for _, d := range o.Deps {
 			if d == mod.ID {
 				usedBy = append(usedBy, o.Title)
@@ -632,11 +634,10 @@ func (m Model) viewConfirm() string {
 	n := m.countSelected()
 	fmt.Fprintf(&b, "%s\n\n", boldStyle.Render(fmt.Sprintf("Iniciar a configuração com os %d módulos abaixo?", n)))
 
+	selecionados := m.cfg.Selecao.Selecionados()
 	var items []string
-	for i, mod := range m.cfg.Modules {
-		if m.sel[i] {
-			items = append(items, fmt.Sprintf("%s %s", subtleStyle.Render(fmt.Sprintf("%2d.", len(items)+1)), mod.Title))
-		}
+	for _, mod := range selecionados {
+		items = append(items, fmt.Sprintf("%s %s", subtleStyle.Render(fmt.Sprintf("%2d.", len(items)+1)), mod.Title))
 	}
 	// Em duas colunas quando não cabe na altura da tela.
 	rows := max(5, m.h-lipgloss.Height(m.header())-8)
@@ -649,16 +650,14 @@ func (m Model) viewConfirm() string {
 		b.WriteString(strings.Join(items, "\n"))
 	}
 	b.WriteString("\n\n")
-	for i, mod := range m.cfg.Modules {
-		if mod.ID == "papel_parede" && m.sel[i] {
-			nome := "não alterar"
-			if m.cfg.Wallpaper != "" {
-				nome = filepath.Base(m.cfg.Wallpaper)
-			}
-			b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
+	if m.marcado("papel_parede") {
+		nome := "não alterar"
+		if m.cfg.Wallpaper != "" {
+			nome = filepath.Base(m.cfg.Wallpaper)
 		}
+		b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
 	}
-	if cuidados := cuidadosMarcados(m.cfg.Modules, m.sel); len(cuidados) > 0 {
+	if cuidados := CuidadosMarcados(selecionados); len(cuidados) > 0 {
 		b.WriteString(warnStyle.Render("⚠ Atenção, estes módulos:") + "\n")
 		for _, c := range cuidados {
 			b.WriteString(warnStyle.Width(max(20, m.w)).Render("  • "+c) + "\n")
@@ -678,12 +677,7 @@ func (m Model) viewConfirm() string {
 // ---- Tela: execução ----
 
 func (m Model) startRun() (tea.Model, tea.Cmd) {
-	m.runMods = nil
-	for i, mod := range m.cfg.Modules {
-		if m.sel[i] {
-			m.runMods = append(m.runMods, mod)
-		}
-	}
+	m.runMods = m.cfg.Selecao.Selecionados()
 	m.results = make([]engine.Result, len(m.runMods))
 	for i, mod := range m.runMods {
 		m.results[i] = engine.Result{Module: mod, Status: engine.Pending}
@@ -1102,23 +1096,15 @@ func terminalPequeno(larg, alt int, rodando bool) string {
 	return lipgloss.NewStyle().Width(max(10, larg-1)).Render(warnStyle.Render(msg) + "\n" + subtleStyle.Render("ctrl+c: cancelar"))
 }
 
-// cuidadosMarcados são as linhas "Título: motivo" dos módulos marcados que
-// têm cuidado (core.Cuidados), para a confirmação.
-func cuidadosMarcados(mods []core.Module, sel []bool) []string {
+// CuidadosMarcados são as linhas "Título: motivo" dos módulos mods (os
+// marcados) que têm cuidado (core.Cuidados), para a confirmação da TUI e
+// do modo texto.
+func CuidadosMarcados(mods []core.Module) []string {
 	var out []string
-	for i, mod := range mods {
-		if motivo, ok := core.Cuidados[mod.ID]; ok && sel[i] {
+	for _, mod := range mods {
+		if motivo, ok := core.Cuidados[mod.ID]; ok {
 			out = append(out, mod.Title+": "+motivo)
 		}
 	}
 	return out
-}
-
-// CuidadosMarcados é o cuidadosMarcados para o modo texto.
-func CuidadosMarcados(mods []core.Module) []string {
-	sel := make([]bool, len(mods))
-	for i := range sel {
-		sel[i] = true
-	}
-	return cuidadosMarcados(mods, sel)
 }

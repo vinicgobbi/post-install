@@ -26,12 +26,13 @@ type SelecaoInicial struct {
 // SelecionarInicial marca os módulos do perfil (ou só os de --modules) e
 // desmarca os de --skip. Um ID que existe, mas não nesta distribuição, só
 // gera aviso; um que não existe em lugar nenhum é erro. Devolve os avisos
-// na ordem em que aparecem.
+// na ordem em que aparecem; com erro, só o do --perfil ignorado.
 func (s *Sessao) SelecionarInicial(p SelecaoInicial) (avisos []string, err error) {
 	all := s.cfg.Modulos
 	if p.Modulos != "" && p.PerfilDado {
 		avisos = append(avisos, "Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados.")
 	}
+	doPerfil := len(avisos)
 	ids := make([]string, len(all))
 	for i, m := range all {
 		ids[i] = m.ID
@@ -59,11 +60,11 @@ func (s *Sessao) SelecionarInicial(p SelecaoInicial) (avisos []string, err error
 	}
 	so, err := parse(p.Modulos)
 	if err != nil {
-		return nil, err
+		return avisos[:doPerfil], err
 	}
 	pular, err := parse(p.Pular)
 	if err != nil {
-		return nil, err
+		return avisos[:doPerfil], err
 	}
 	for i, id := range ids {
 		marcado := slices.Contains(so, id)

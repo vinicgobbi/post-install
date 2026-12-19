@@ -369,3 +369,29 @@ func TestCompletarDependenciasAvisa(t *testing.T) {
 		t.Errorf("com tudo resolvido, avisou %q", avisos)
 	}
 }
+
+// Com --perfil dado e --modules, o aviso do perfil aparece mesmo que um ID
+// seja desconhecido, como antes de a seleção vir para a sessão.
+func TestSelecaoInicialComErroMantemAvisoDoPerfil(t *testing.T) {
+	s := sessaoCom(t, catalogo())
+	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "apps_gnome,nao_existe"})
+	want := []string{"Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados."}
+	if err == nil || !slices.Equal(avisos, want) {
+		t.Errorf("avisos %q, erro %v; queria %q e erro", avisos, err, want)
+	}
+}
+
+// O main cria o log e o diretório de trabalho depois da seleção e os
+// entrega à sessão antes da execução.
+func TestPrepararEntregaLogEDiretorio(t *testing.T) {
+	var reg registro
+	s := sessao.Nova(sessao.Config{Sys: &sysinfo.Info{}, DryRun: true, Host: maquina{arquivos: fstest.MapFS{}}})
+	log := reg.logger(t)
+
+	s.Preparar(log, "/tmp/post-install-depois")
+
+	c := s.Contexto(context.Background(), core.Escolhas{User: "ana"}, nil)
+	if c.Log != log || c.WorkDir != "/tmp/post-install-depois" {
+		t.Errorf("Contexto: log %p (queria %p), WorkDir %q", c.Log, log, c.WorkDir)
+	}
+}

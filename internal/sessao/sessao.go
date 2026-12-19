@@ -65,6 +65,13 @@ func Nova(cfg Config) *Sessao {
 	return &Sessao{cfg: cfg, sel: make([]bool, len(cfg.Modulos))}
 }
 
+// Preparar entrega o log e o diretório de trabalho, que o main só cria
+// depois da seleção inicial (um --modules inválido não deixa log), no lugar
+// dos de Config.
+func (s *Sessao) Preparar(log *runlog.Logger, workDir string) {
+	s.cfg.Log, s.cfg.WorkDir = log, workDir
+}
+
 // Contexto monta o Ctx que os módulos mods recebem, com as escolhas esc e
 // cancelado junto com ctx.
 func (s *Sessao) Contexto(ctx context.Context, esc core.Escolhas, mods []core.Module) *core.Ctx {

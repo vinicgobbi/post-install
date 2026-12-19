@@ -35,11 +35,7 @@ func (m Model) updateWallpaper(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		} else {
 			// Sem imagem, o módulo não teria o que fazer: desmarca.
 			m.cfg.Wallpaper = ""
-			for i, mod := range m.cfg.Modules {
-				if mod.ID == "papel_parede" {
-					m.sel[i] = false
-				}
-			}
+			m.cfg.Selecao.Desmarcar("papel_parede")
 		}
 		m.state = m.proxima(stateWallpaper)
 	}

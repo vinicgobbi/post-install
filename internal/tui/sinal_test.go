@@ -33,8 +33,7 @@ func TestSinalDuranteExecucao(t *testing.T) {
 	iniciou := make(chan context.Context, 1)
 	m := New(Config{
 		Sys: &sysinfo.Info{}, User: "ana", ValidateUser: func(string) error { return nil },
-		Modules:  []core.Module{{ID: "a", Title: "A"}},
-		Selected: []bool{true},
+		Selecao: tudoMarcado([]core.Module{{ID: "a", Title: "A"}}),
 		Start: func(ctx context.Context, _ core.Escolhas, _ []core.Module, _ func(any)) {
 			iniciou <- ctx
 			<-ctx.Done()

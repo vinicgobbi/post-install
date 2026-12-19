@@ -10,37 +10,24 @@ import (
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/plain"
 	"github.com/vinicgobbi/post-install/internal/plataforma"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 )
 
-func TestInitialSelection(t *testing.T) {
+// selecionar faz a seleção inicial de uma sessão com todos os módulos de
+// todas as distribuições e devolve os IDs marcados e os avisos.
+func selecionar(t *testing.T, pedido sessao.SelecaoInicial) (marcados, avisos []string, err error) {
+	t.Helper()
 	all := plataforma.Todos()
-	// Uma distribuição onde só "go" e "mise" existem.
-	var parcial []core.Module
+	var conhecidos []string
 	for _, m := range all {
-		if m.ID == "go" || m.ID == "mise" {
-			parcial = append(parcial, m)
-		}
+		conhecidos = append(conhecidos, m.ID)
 	}
-
-	sel, avisos, err := initialSelection(all, core.PerfilCompleto, "", "")
-	if err != nil || len(avisos) != 0 || slices.Contains(sel, false) {
-		t.Errorf("perfil completo: todos marcados, sem avisos (sel %v, avisos %v, err %v)", sel, avisos, err)
+	s := sessao.Nova(sessao.Config{Modulos: all, Conhecidos: conhecidos})
+	avisos, err = s.SelecionarInicial(pedido)
+	for _, m := range s.Selecionados() {
+		marcados = append(marcados, m.ID)
 	}
-
-	sel, avisos, err = initialSelection(parcial, core.PerfilEssencial, "go,podman", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(sel, []bool{false, true}) && !slices.Equal(sel, []bool{true, false}) {
-		t.Errorf("só o go deveria ficar marcado: %v", sel)
-	}
-	if len(avisos) != 1 {
-		t.Errorf("podman indisponível deveria gerar um aviso: %v", avisos)
-	}
-
-	if _, _, err := initialSelection(parcial, core.PerfilEssencial, "", "nao_existe"); err == nil {
-		t.Error("um ID que não existe em nenhuma distribuição deveria ser erro")
-	}
+	return marcados, avisos, err
 }
 
 // Com a entrada encerrada (Ctrl+D) na pergunta do usuário, promptUser
@@ -108,34 +95,24 @@ func TestIDsAntigos(t *testing.T) {
 		if _, ok := idx[antigo]; ok {
 			t.Errorf("o ID antigo %q ainda é de um módulo", antigo)
 		}
-		sel, avisos, err := initialSelection(all, core.PerfilEssencial, antigo, "")
-		if err != nil || !sel[idx[novo]] || len(avisos) != 1 {
-			t.Errorf("--modules %s: err = %v, %s marcado = %v, avisos = %q", antigo, err, novo, sel[idx[novo]], avisos)
+		marcados, avisos, err := selecionar(t, sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: antigo})
+		if err != nil || !slices.Contains(marcados, novo) || len(avisos) != 1 {
+			t.Errorf("--modules %s: err = %v, %s marcado = %v, avisos = %q", antigo, err, novo, slices.Contains(marcados, novo), avisos)
 		}
-		sel, _, err = initialSelection(all, core.PerfilCompleto, "", antigo)
-		if err != nil || sel[idx[novo]] {
-			t.Errorf("--skip %s: err = %v, %s marcado = %v", antigo, err, novo, sel[idx[novo]])
+		marcados, _, err = selecionar(t, sessao.SelecaoInicial{Perfil: core.PerfilCompleto, Pular: antigo})
+		if err != nil || slices.Contains(marcados, novo) {
+			t.Errorf("--skip %s: err = %v, %s marcado = %v", antigo, err, novo, slices.Contains(marcados, novo))
 		}
 	}
 }
 
-// Sem --modules, o perfil decide; com ele, só os módulos dados.
-func TestInitialSelectionPerfil(t *testing.T) {
-	all := plataforma.Todos()
-	marcados := func(sel []bool) []string {
-		var ids []string
-		for i, s := range sel {
-			if s {
-				ids = append(ids, all[i].ID)
-			}
-		}
-		return ids
-	}
-	sel, _, err := initialSelection(all, core.PerfilEssencial, "", "")
+// Com os módulos de verdade: sem --modules, o perfil decide; com ele, só
+// os módulos dados.
+func TestSelecaoInicialPerfil(t *testing.T) {
+	ids, _, err := selecionar(t, sessao.SelecaoInicial{Perfil: core.PerfilEssencial})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ids := marcados(sel)
 	for _, id := range []string{"atualizacao", "ferramentas", "flatpaks", "papel_parede", "limpeza"} {
 		if !slices.Contains(ids, id) {
 			t.Errorf("essencial sem %s: %v", id, ids)
@@ -146,12 +123,10 @@ func TestInitialSelectionPerfil(t *testing.T) {
 			t.Errorf("essencial com %s: %v", id, ids)
 		}
 	}
-	sel, _, _ = initialSelection(all, core.PerfilDev, "", "go")
-	if ids := marcados(sel); !slices.Contains(ids, "mise") || slices.Contains(ids, "go") || slices.Contains(ids, "deploy_dev") {
+	if ids, _, _ := selecionar(t, sessao.SelecaoInicial{Perfil: core.PerfilDev, Pular: "go"}); !slices.Contains(ids, "mise") || slices.Contains(ids, "go") || slices.Contains(ids, "deploy_dev") {
 		t.Errorf("dev com --skip go: %v", ids)
 	}
-	sel, _, _ = initialSelection(all, core.PerfilEssencial, "shell,go", "")
-	if ids := marcados(sel); !slices.Equal(ids, []string{"shell", "go"}) {
+	if ids, _, _ := selecionar(t, sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "shell,go"}); !slices.Equal(ids, []string{"shell", "go"}) {
 		t.Errorf("--modules ignora o perfil: %v", ids)
 	}
 }

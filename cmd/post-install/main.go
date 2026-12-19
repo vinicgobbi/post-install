@@ -17,7 +17,6 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -338,20 +337,37 @@ func run() int {
 	if err != nil {
 		return fail("%v", err)
 	}
-	all := distro.Modulos(sys.Desktop)
 	perfil, err := core.LerPerfil(o.perfil)
 	if err != nil {
 		return fail("%v", err)
 	}
-	if o.modules != "" && flagDada("perfil") {
-		out.Warn("Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados.")
+	var conhecidos []string
+	for _, m := range plataforma.Todos() {
+		conhecidos = append(conhecidos, m.ID)
 	}
-	sel, avisos, err := initialSelection(all, perfil, o.modules, o.skip)
-	if err != nil {
-		return fail("%v", err)
-	}
+	s := sessao.Nova(sessao.Config{
+		Sys:          sys,
+		Distro:       distro,
+		DryRun:       o.dryRun,
+		OVPNDir:      o.ovpnDir,
+		ClaudeDir:    o.claudeDir,
+		ConfigDir:    o.configDir,
+		ConfigLegada: o.configLegada,
+		FailFast:     o.failFast,
+		Modulos:      distro.Modulos(sys.Desktop),
+		Conhecidos:   conhecidos,
+	})
+	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{
+		Perfil:     perfil,
+		PerfilDado: flagDada("perfil"),
+		Modulos:    o.modules,
+		Pular:      o.skip,
+	})
 	for _, a := range avisos {
 		out.Warn("%s", a)
+	}
+	if err != nil {
+		return fail("%v", err)
 	}
 
 	// Espaço em disco e rede: os avisos aparecem com os do sistema (no
@@ -408,23 +424,12 @@ func run() int {
 	}
 	// Consulta antes da interface quais extensões do GNOME não têm versão
 	// para o GNOME Shell da máquina, para perguntar se instala mesmo assim.
-	if !p.extChosen && isSelected(all, sel, "extensoes") {
+	if !p.extChosen && s.Marcado("extensoes") {
 		out.Info("Verificando a compatibilidade das extensões do GNOME...")
 		p.shell, p.incompat = gnome.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
 	}
 
-	s := sessao.Nova(sessao.Config{
-		Sys:          sys,
-		Distro:       distro,
-		Log:          log,
-		DryRun:       o.dryRun,
-		WorkDir:      workDir,
-		OVPNDir:      o.ovpnDir,
-		ClaudeDir:    o.claudeDir,
-		ConfigDir:    o.configDir,
-		ConfigLegada: o.configLegada,
-		FailFast:     o.failFast,
-	})
+	s.Preparar(log, workDir)
 	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
 		log.SetSink(func(e runlog.Entry) { emit(e) })
 		log.Infof("Sistema detectado: %s", sys.Summary())
@@ -445,9 +450,9 @@ func run() int {
 
 	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
 	if interactive {
-		return runTUI(o, sys, all, sel, p, log, start)
+		return runTUI(o, sys, s, p, log, start)
 	}
-	return runPlain(o, sys, all, sel, p, out, start)
+	return runPlain(o, sys, s, p, out, start)
 }
 
 // preparo reúne o que é levantado antes da interface e as escolhas que já
@@ -464,13 +469,12 @@ type preparo struct {
 
 type startFunc func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result
 
-func runTUI(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p preparo, log *runlog.Logger, start startFunc) int {
+func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runlog.Logger, start startFunc) int {
 	cfg := tui.Config{
 		Sys:              sys,
 		Version:          version,
 		DryRun:           o.dryRun,
-		Modules:          all,
-		Selected:         sel,
+		Selecao:          s,
 		User:             o.user,
 		DetectedUser:     detectUser(),
 		ValidateUser:     validateUser,
@@ -597,7 +601,7 @@ func (g *guarda) encerrar(cancelar func()) bool {
 	return true
 }
 
-func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p preparo, out *plain.Printer, start startFunc) int {
+func runPlain(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, out *plain.Printer, start startFunc) int {
 	stdinTTY := term.IsTerminal(int(os.Stdin.Fd()))
 	out.Info("Sistema detectado: %s", sys.Summary())
 	for _, w := range sys.Warnings {
@@ -629,7 +633,7 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 		esc.User = u
 	}
 
-	if !p.wallChosen && len(p.walls) > 0 && isSelected(all, sel, "papel_parede") {
+	if !p.wallChosen && len(p.walls) > 0 && s.Marcado("papel_parede") {
 		if stdinTTY {
 			esc.Wallpaper = promptWallpaper(out, p.walls)
 		} else {
@@ -651,16 +655,11 @@ func runPlain(o options, sys *sysinfo.Info, all []core.Module, sel []bool, p pre
 	if o.modules == "" && !stdinTTY {
 		out.Warn("Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).")
 	}
-	for _, msg := range engine.ResolveDeps(all, sel) {
+	for _, msg := range s.CompletarDependencias() {
 		out.Warn("%s", msg)
 	}
 
-	var mods []core.Module
-	for i, m := range all {
-		if sel[i] {
-			mods = append(mods, m)
-		}
-	}
+	mods := s.Selecionados()
 	if len(mods) == 0 {
 		out.Warn("Nenhum módulo selecionado. Nada a fazer.")
 		return 0
@@ -763,59 +762,6 @@ func exitCode(results []engine.Result) int {
 	return code
 }
 
-// initialSelection marca todos os módulos disponíveis (ou só os de
-// --modules) e desmarca os de --skip. Um ID que existe, mas não nesta
-// distribuição, só gera aviso; um que não existe em lugar nenhum é erro.
-// Sem --modules, os marcados são os do perfil.
-func initialSelection(all []core.Module, perfil core.Perfil, only, skip string) (sel []bool, avisos []string, err error) {
-	ids := make([]string, len(all))
-	for i, m := range all {
-		ids[i] = m.ID
-	}
-	var conhecidos []string
-	for _, m := range plataforma.Todos() {
-		conhecidos = append(conhecidos, m.ID)
-	}
-	parse := func(s string) ([]string, error) {
-		var out []string
-		for _, id := range strings.Split(s, ",") {
-			id = strings.TrimSpace(id)
-			if novo := core.IDAtual(id); novo != id {
-				avisos = append(avisos, fmt.Sprintf("O módulo %q agora se chama %q; o nome antigo continua valendo.", id, novo))
-				id = novo
-			}
-			switch {
-			case id == "":
-				continue
-			case !slices.Contains(conhecidos, id):
-				return nil, fmt.Errorf("módulo desconhecido: %q (veja --list)", id)
-			case !slices.Contains(ids, id):
-				avisos = append(avisos, fmt.Sprintf("Módulo %q não está disponível nesta distribuição: ignorado.", id))
-				continue
-			}
-			out = append(out, id)
-		}
-		return out, nil
-	}
-	onlyIDs, err := parse(only)
-	if err != nil {
-		return nil, nil, err
-	}
-	skipIDs, err := parse(skip)
-	if err != nil {
-		return nil, nil, err
-	}
-	sel = make([]bool, len(all))
-	for i, id := range ids {
-		marcado := slices.Contains(onlyIDs, id)
-		if len(onlyIDs) == 0 {
-			marcado = core.NoPerfil(all[i], perfil)
-		}
-		sel[i] = marcado && !slices.Contains(skipIDs, id)
-	}
-	return sel, avisos, nil
-}
-
 // chownLogs passa os logs desta execução para o usuário alvo.
 func chownLogs(log *runlog.Logger, user string) error {
 	ids := make([]int, 2)
@@ -899,15 +845,6 @@ func splitList(s string) []string {
 		}
 	}
 	return out
-}
-
-func isSelected(all []core.Module, sel []bool, id string) bool {
-	for i, m := range all {
-		if m.ID == id {
-			return sel[i]
-		}
-	}
-	return false
 }
 
 // promptWallpaper pergunta qual papel de parede aplicar (modo texto).
