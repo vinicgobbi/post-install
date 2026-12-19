@@ -28,13 +28,11 @@ import (
 
 	"github.com/vinicgobbi/post-install/internal/comum/papelparede"
 	"github.com/vinicgobbi/post-install/internal/core"
-	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/plain"
 	"github.com/vinicgobbi/post-install/internal/plataforma"
 	"github.com/vinicgobbi/post-install/internal/previa"
 	"github.com/vinicgobbi/post-install/internal/runlog"
-	"github.com/vinicgobbi/post-install/internal/runner"
 	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 	"github.com/vinicgobbi/post-install/internal/tui"
@@ -347,19 +345,17 @@ func run() int {
 		conhecidos = append(conhecidos, m.ID)
 	}
 	s := sessao.Nova(sessao.Config{
-		Sys:          sys,
-		Distro:       distro,
-		DryRun:       o.dryRun,
-		OVPNDir:      o.ovpnDir,
-		ClaudeDir:    o.claudeDir,
-		ConfigDir:    o.configDir,
-		ConfigLegada: o.configLegada,
-		FailFast:     o.failFast,
-		Modulos:      distro.Modulos(sys.Desktop),
-		Conhecidos:   conhecidos,
-		VerificarExtensoes: func(r *runner.Runner) (string, []sessao.Extensao, error) {
-			return verificarExtensoes(r, core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes))
-		},
+		Sys:                sys,
+		Distro:             distro,
+		DryRun:             o.dryRun,
+		OVPNDir:            o.ovpnDir,
+		ClaudeDir:          o.claudeDir,
+		ConfigDir:          o.configDir,
+		ConfigLegada:       o.configLegada,
+		FailFast:           o.failFast,
+		Modulos:            distro.Modulos(sys.Desktop),
+		Conhecidos:         conhecidos,
+		VerificarExtensoes: plataforma.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes)),
 	})
 	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{
 		Perfil:     perfil,
@@ -428,10 +424,12 @@ func run() int {
 	}
 	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
 	pr := sessao.Preparo{
-		Log:             log,
-		WorkDir:         workDir,
-		Interativo:      term.IsTerminal(int(os.Stdin.Fd())),
-		Sim:             o.yes,
+		Log:        log,
+		WorkDir:    workDir,
+		Interativo: term.IsTerminal(int(os.Stdin.Fd())),
+		// O --yes é do modo texto: a TUI sempre oferece a atualização e
+		// pede a confirmação.
+		Sim:             o.yes && !interactive,
 		VersaoAceita:    o.allowUntested,
 		Versao:          version,
 		Usuario:         o.user,
@@ -464,31 +462,9 @@ func run() int {
 	}
 
 	if interactive {
-		// A TUI ainda decide as perguntas antes do checklist: verifica as
-		// extensões antes de abri-la, se a sessão disser que é preciso.
-		var exts []sessao.Extensao
-		var verificados []runlog.Entry
-		p.shell, exts, verificados = s.ExtensoesIncompativeis()
-		for _, a := range verificados {
-			out.Handle(a)
-		}
-		for _, e := range exts {
-			p.incompat = append(p.incompat, gnome.ExtInfo{UUID: e.UUID, MaiorShell: e.MaiorShell})
-		}
 		return runTUI(o, sys, s, p, log, start)
 	}
 	return runPlain(sys, s, p.upd, out, start)
-}
-
-// verificarExtensoes consulta, pelo runner r, as extensões da lista sem
-// versão para o GNOME Shell da máquina, no formato da sessão.
-func verificarExtensoes(r *runner.Runner, lista string) (string, []sessao.Extensao, error) {
-	shell, infos, err := gnome.VerificarExtensoes(r, lista)
-	var exts []sessao.Extensao
-	for _, e := range infos {
-		exts = append(exts, sessao.Extensao{UUID: e.UUID, MaiorShell: e.MaiorShell})
-	}
-	return shell, exts, err
 }
 
 // preparo reúne o que é levantado antes da interface e as escolhas que já
@@ -497,8 +473,6 @@ type preparo struct {
 	esc        core.Escolhas
 	walls      []string
 	wallChosen bool
-	shell      string
-	incompat   []gnome.ExtInfo
 	extChosen  bool
 	upd        *update.Release // versão nova disponível (nil = nenhuma)
 }
@@ -507,23 +481,12 @@ type startFunc func(ctx context.Context, esc core.Escolhas, mods []core.Module, 
 
 func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runlog.Logger, start startFunc) int {
 	cfg := tui.Config{
-		Sys:              sys,
-		Version:          version,
-		DryRun:           o.dryRun,
-		Selecao:          s,
-		User:             o.user,
-		DetectedUser:     s.UsuarioSugerido(),
-		ValidateUser:     validateUser,
-		Wallpapers:       p.walls,
-		Wallpaper:        p.esc.Wallpaper,
-		WallChosen:       p.wallChosen,
-		ShellVersion:     p.shell,
-		ExtIncompativeis: p.incompat,
-		ForcarExtensoes:  p.esc.ForcarExtensoes,
-		ExtChosen:        p.extChosen,
-		LogPaths:         []string{log.CleanPath, log.RawPath},
-		VersaoAceita:     o.allowUntested,
-		Repetir:          comandoRepetir,
+		Sys:      sys,
+		Version:  version,
+		DryRun:   o.dryRun,
+		Sessao:   s,
+		LogPaths: []string{log.CleanPath, log.RawPath},
+		Repetir:  comandoRepetir,
 	}
 	// Com o handler do Bubble Tea, o SIGTERM encerrava a interface e o
 	// programa saía com o engine no meio de um comando, cujos filhos (em
@@ -572,7 +535,7 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "erro na interface:", err)
 		if resultados != nil {
-			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(cfg.User, resultados)))
+			fmt.Println(tui.Summary(resultados, fim.Elapsed, []string{log.CleanPath, log.RawPath}, repetirResultados(s.Escolhas().User, resultados)))
 		}
 		return 1
 	}

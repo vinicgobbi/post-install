@@ -10,13 +10,16 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/vinicgobbi/post-install/internal/sessao"
 )
 
 // ---- Tela: papel de parede ----
 
 // A última opção da lista é "não alterar".
 func (m Model) updateWallpaper(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	n := len(m.cfg.Wallpapers) + 1
+	walls := m.perg.Wallpapers
+	n := len(walls) + 1
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		return m, tea.Quit
@@ -30,14 +33,12 @@ func (m Model) updateWallpaper(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case "enter", " ":
 		m.status = ""
-		if m.wallCursor < len(m.cfg.Wallpapers) {
-			m.cfg.Wallpaper = m.cfg.Wallpapers[m.wallCursor]
-		} else {
-			// Sem imagem, o módulo não teria o que fazer: desmarca.
-			m.cfg.Wallpaper = ""
-			m.cfg.Selecao.Desmarcar("papel_parede")
+		// "Não alterar" (vazio) desmarca o módulo, na sessão.
+		var escolhido string
+		if m.wallCursor < len(walls) {
+			escolhido = walls[m.wallCursor]
 		}
-		m.state = m.proxima(stateWallpaper)
+		return m.responder(sessao.Resposta{Wallpaper: escolhido})
 	}
 	return m, nil
 }
@@ -51,10 +52,10 @@ func (m Model) viewWallpaper() string {
 	b.WriteString(subtleStyle.Render("A imagem é copiada para ~/.local/share/backgrounds e aplicada ao final da configuração."))
 	b.WriteString("\n\n")
 
-	for i, w := range m.cfg.Wallpapers {
+	for i, w := range m.perg.Wallpapers {
 		b.WriteString(m.wallLine(i, filepath.Base(w), imageInfo(w)))
 	}
-	b.WriteString(m.wallLine(len(m.cfg.Wallpapers), "Não alterar o papel de parede", ""))
+	b.WriteString(m.wallLine(len(m.perg.Wallpapers), "Não alterar o papel de parede", ""))
 	b.WriteString("\n")
 	b.WriteString(help("↑/↓", "mover", "enter", "escolher", "q", "sair"))
 	return b.String()

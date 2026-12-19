@@ -7,6 +7,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/vinicgobbi/post-install/internal/sessao"
 )
 
 // ---- Tela: extensões do GNOME sem versão compatível ----
@@ -15,7 +17,7 @@ import (
 // desmarcadas: por padrão não são instaladas, e o usuário marca as que quer
 // instalar mesmo assim.
 func (m Model) updateExtensoes(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	exts := m.cfg.ExtIncompativeis
+	exts := m.perg.Extensoes
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		return m, tea.Quit
@@ -29,13 +31,19 @@ func (m Model) updateExtensoes(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case " ", "x":
 		uuid := exts[m.extCursor].UUID
-		if i := slices.Index(m.cfg.ForcarExtensoes, uuid); i >= 0 {
-			m.cfg.ForcarExtensoes = slices.Delete(m.cfg.ForcarExtensoes, i, i+1)
+		if i := slices.Index(m.extMarcadas, uuid); i >= 0 {
+			m.extMarcadas = slices.Delete(slices.Clone(m.extMarcadas), i, i+1)
 		} else {
-			m.cfg.ForcarExtensoes = append(m.cfg.ForcarExtensoes, uuid)
+			m.extMarcadas = append(slices.Clone(m.extMarcadas), uuid)
 		}
 	case "enter":
-		m.state = m.proxima(stateExtensoes)
+		var forcar []string
+		for _, e := range exts {
+			if slices.Contains(m.extMarcadas, e.UUID) {
+				forcar = append(forcar, e.UUID)
+			}
+		}
+		return m.responder(sessao.Resposta{Extensoes: forcar})
 	}
 	return m, nil
 }
@@ -44,16 +52,16 @@ func (m Model) viewExtensoes() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	b.WriteString(warnStyle.Bold(true).Render(fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s", m.cfg.ShellVersion)))
+	b.WriteString(warnStyle.Bold(true).Render(fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s", m.perg.Shell)))
 	b.WriteString("\n")
 	b.WriteString(lipgloss.NewStyle().Width(max(20, min(m.w, 100))).Render(
 		"Estas extensões não serão instaladas automaticamente. Marque as que quiser instalar mesmo assim — " +
 			"elas podem não funcionar corretamente (será instalada a versão mais recente publicada)."))
 	b.WriteString("\n\n")
 
-	for i, e := range m.cfg.ExtIncompativeis {
+	for i, e := range m.perg.Extensoes {
 		check := subtleStyle.Render("[ ]")
-		if slices.Contains(m.cfg.ForcarExtensoes, e.UUID) {
+		if slices.Contains(m.extMarcadas, e.UUID) {
 			check = warnStyle.Render("[✓]")
 		}
 		nome, pointer := e.UUID, "  "

@@ -53,16 +53,17 @@ func TestSummaryRepetir(t *testing.T) {
 // confirmação, quando marcados.
 func TestCuidadosNaTUI(t *testing.T) {
 	mods := []core.Module{{ID: "go", Title: "Go", Grupo: core.GrupoDesenvolvimento}, {ID: "shell", Title: "Zsh e dotfiles", Grupo: core.GrupoTerminal}}
-	m := New(Config{Sys: &sysinfo.Info{}, User: "ana", ValidateUser: func(string) error { return nil }, Selecao: tudoMarcado(mods)})
+	m := New(Config{Sys: &sysinfo.Info{}, Sessao: tudoMarcado(mods)})
 	mm, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	m = mm.(Model)
 	if v := m.viewSelect(); !strings.Contains(v, "Zsh e dotfiles ⚠") || strings.Contains(v, "Go ⚠") {
 		t.Errorf("seleção sem o ⚠ certo:\n%s", v)
 	}
+	m = apertar(m, k(tea.KeyEnter))
 	if v := m.viewConfirm(); !strings.Contains(v, "Zsh e dotfiles: "+core.Cuidados["shell"]) {
 		t.Errorf("confirmação sem o motivo:\n%s", v)
 	}
-	m.cfg.Selecao.Desmarcar("shell")
+	m = apertar(m, k(tea.KeyEsc), k(tea.KeyDown), espaco, k(tea.KeyEnter))
 	if v := m.viewConfirm(); strings.Contains(v, "Atenção") {
 		t.Errorf("confirmação com aviso sem módulo com cuidado marcado:\n%s", v)
 	}

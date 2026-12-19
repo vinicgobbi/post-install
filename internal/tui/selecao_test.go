@@ -11,10 +11,18 @@ import (
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
-// tudoMarcado é a seleção de uma sessão com os módulos mods, todos marcados.
-func tudoMarcado(mods []core.Module) Selecao {
-	s := sessao.Nova(sessao.Config{Modulos: mods})
+// tudoMarcado é uma sessão com os módulos mods, todos marcados, num sistema
+// testado, com o usuário "ana" já dado e terminal interativo.
+func tudoMarcado(mods []core.Module) *sessao.Sessao {
+	return sessaoCom(&sysinfo.Info{}, false, mods, sessao.Preparo{Usuario: "ana", Interativo: true})
+}
+
+// sessaoCom é uma sessão no sistema sys, com os módulos mods, todos
+// marcados, e o preparo p.
+func sessaoCom(sys *sysinfo.Info, dryRun bool, mods []core.Module, p sessao.Preparo) *sessao.Sessao {
+	s := sessao.Nova(sessao.Config{Sys: sys, DryRun: dryRun, Modulos: mods})
 	s.MarcarTodos()
+	s.Preparar(p)
 	return s
 }
 
@@ -38,7 +46,7 @@ func TestChecklistSegueAsDependencias(t *testing.T) {
 	mods := []core.Module{{ID: "base", Title: "Base"}, {ID: "app", Title: "App", Deps: []string{"base"}}}
 	sel := tudoMarcado(mods)
 	sel.DesmarcarTodos()
-	m := New(Config{Sys: &sysinfo.Info{}, User: "ana", ValidateUser: func(string) error { return nil }, Selecao: sel})
+	m := New(Config{Sys: &sysinfo.Info{}, Sessao: sel})
 	espaco := tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")}
 
 	m, _ = tecla(m, tea.KeyDown)
