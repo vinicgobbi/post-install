@@ -3,6 +3,7 @@ package sessao
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/vinicgobbi/post-install/internal/core"
@@ -154,6 +155,19 @@ func (s *Sessao) Responder(r Resposta) error {
 	s.feitas[p.Tipo] = true
 	s.pendente = nil
 	return nil
+}
+
+// SelecaoConfirmada avisa que a seleção foi confirmada (de novo) no
+// checklist: as perguntas que dependem dela (papel de parede, extensões e
+// confirmação) voltam a ser calculadas, e as respostas anteriores a elas são
+// esquecidas. A verificação das extensões não se repete.
+func (s *Sessao) SelecaoConfirmada() {
+	for _, tipo := range []TipoPergunta{PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
+		delete(s.feitas, tipo)
+	}
+	s.pendente = nil
+	s.esc.Wallpaper = s.preparo.Wallpaper
+	s.esc.ForcarExtensoes = slices.Clone(s.preparo.ForcarExtensoes)
 }
 
 // Escolhas são as escolhas da sessão até aqui: as das flags e as das

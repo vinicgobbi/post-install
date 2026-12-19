@@ -606,3 +606,42 @@ func TestOrdemDasPerguntas(t *testing.T) {
 		t.Errorf("perguntas %v, queria %v", r.tipos(), want)
 	}
 }
+
+// Ao confirmar o checklist de novo (a TUI volta da confirmação para ele),
+// as perguntas que dependem da seleção são recalculadas: o papel de parede
+// marcado de novo volta a ser perguntado, e as extensões não se repetem nem
+// são verificadas outra vez.
+func TestSelecaoConfirmadaRecalculaAsPerguntas(t *testing.T) {
+	v := &verificacaoFalsa{incompativeis: incompativeis}
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: fundos}})
+	responder := func(tipo sessao.TipoPergunta, r sessao.Resposta) {
+		t.Helper()
+		if p, ok := s.Proxima(); !ok || p.Tipo != tipo {
+			t.Fatalf("próxima pergunta %v (ok %v), queria %v", p.Tipo, ok, tipo)
+		}
+		if err := s.Responder(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	responder(sessao.PerguntaPapelDeParede, sessao.Resposta{})
+	responder(sessao.PerguntaExtensoes, sessao.Resposta{Extensoes: []string{"b@y"}})
+	if p, _ := s.Proxima(); p.Tipo != sessao.PerguntaConfirmacao {
+		t.Fatalf("próxima pergunta %v, queria a confirmação", p.Tipo)
+	}
+
+	s.Marcar("papel_parede")
+	s.SelecaoConfirmada()
+
+	responder(sessao.PerguntaPapelDeParede, sessao.Resposta{Wallpaper: fundos[1]})
+	responder(sessao.PerguntaExtensoes, sessao.Resposta{Extensoes: []string{"b@y"}})
+	p, ok := s.Proxima()
+	if !ok || p.Tipo != sessao.PerguntaConfirmacao || !slices.Contains(ids(p.Modulos), "papel_parede") {
+		t.Fatalf("confirmação %+v (ok %v), queria com o papel de parede", p, ok)
+	}
+	if esc := s.Escolhas(); esc.Wallpaper != fundos[1] || !slices.Equal(esc.ForcarExtensoes, []string{"b@y"}) {
+		t.Errorf("escolhas %+v", esc)
+	}
+	if v.chamadas != 1 {
+		t.Errorf("verificou as extensões %d vezes, queria 1", v.chamadas)
+	}
+}
