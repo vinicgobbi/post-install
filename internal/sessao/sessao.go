@@ -41,17 +41,28 @@ type Config struct {
 	// Travas reconhece o gerenciador de pacotes ocupado (nil = as do
 	// sistema).
 	Travas runner.Travas
+	// Modulos são os módulos disponíveis nesta distribuição e desktop, na
+	// ordem de execução: é sobre eles que a seleção é feita.
+	Modulos []core.Module
+	// Conhecidos são os IDs dos módulos de todas as distribuições: um ID
+	// de --modules ou --skip que está aqui, mas não em Modulos, só gera
+	// aviso; um que não está em lugar nenhum é erro.
+	Conhecidos []string
 }
 
 // Sessao é uma execução do post-install.
-type Sessao struct{ cfg Config }
+type Sessao struct {
+	cfg Config
+	// sel diz, para cada módulo de cfg.Modulos, se ele está marcado.
+	sel []bool
+}
 
 // Nova devolve a sessão com a configuração dada.
 func Nova(cfg Config) *Sessao {
 	if cfg.Travas == nil {
 		cfg.Travas = pacotes.NovasTravas()
 	}
-	return &Sessao{cfg: cfg}
+	return &Sessao{cfg: cfg, sel: make([]bool, len(cfg.Modulos))}
 }
 
 // Contexto monta o Ctx que os módulos mods recebem, com as escolhas esc e
