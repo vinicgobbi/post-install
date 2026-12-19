@@ -619,6 +619,25 @@ func conteudoGolden(content string) string {
 	return b.String()
 }
 
+// responderFixo é o respondedor falso: responde cada pergunta da sessão com
+// a resposta do tipo dela (a zero, se não houver) até não sobrar nenhuma.
+func responderFixo(t *testing.T, s *sessao.Sessao, respostas map[sessao.TipoPergunta]sessao.Resposta) {
+	t.Helper()
+	for range 20 {
+		p, ok := s.Proxima()
+		if !ok {
+			return
+		}
+		if p.Impede {
+			t.Fatalf("a pergunta %v impede a execução: %v", p.Tipo, p.Avisos)
+		}
+		if err := s.Responder(respostas[p.Tipo]); err != nil {
+			t.Fatalf("Responder(%v): %v", p.Tipo, err)
+		}
+	}
+	t.Fatal("a sessão não parou de perguntar")
+}
+
 func rodarCenario(t *testing.T, c cenario) string {
 	var (
 		out strings.Builder
@@ -645,20 +664,42 @@ func rodarCenario(t *testing.T, c cenario) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// O usuário ana executou o sudo e existe na máquina: é o que a sessão
+	// consulta para sugeri-lo e conferir a resposta.
+	c.host.comandos["logname"] = "ana\n"
+	c.host.comandos["id -u -- ana"] = "1000\n"
+	configDir := dirPacote + "/Config"
 	s := sessao.Nova(sessao.Config{
-		Sys:       &sys,
-		Distro:    distro,
-		Log:       log,
-		DryRun:    true,
-		WorkDir:   "/tmp/post-install-teste",
-		OVPNDir:   dirPacote + "/OVPN",
-		ClaudeDir: dirPacote + "/Claude",
-		ConfigDir: dirPacote + "/Config",
-		Host:      c.host,
-		Travas:    travasLivres{},
+		Sys:                &sys,
+		Distro:             distro,
+		DryRun:             true,
+		OVPNDir:            dirPacote + "/OVPN",
+		ClaudeDir:          dirPacote + "/Claude",
+		ConfigDir:          configDir,
+		Host:               c.host,
+		Travas:             travasLivres{},
+		Modulos:            distro.Modulos(sys.Desktop),
+		Getenv:             func(string) string { return "" },
+		VerificarExtensoes: VerificarExtensoes(core.CaminhoConfig(configDir, false, core.ArqExtensoes)),
 	})
-	mods := distro.Modulos(sys.Desktop)
-	esc := core.Escolhas{User: "ana", Wallpaper: c.wallpaper, ForcarExtensoes: c.forcar}
+	s.MarcarTodos()
+	pr := sessao.Preparo{Log: log, WorkDir: "/tmp/post-install-teste", Interativo: true}
+	if c.wallpaper == "" {
+		// Sem papel de parede no cenário: o --wallpaper none, que mantém o
+		// módulo marcado sem alterar o fundo.
+		pr.WallpaperDado = true
+	} else {
+		pr.Wallpapers = []string{c.wallpaper}
+	}
+	s.Preparar(pr)
+	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
+		sessao.PerguntaUsuario:       {Usuario: "ana"},
+		sessao.PerguntaPapelDeParede: {Wallpaper: c.wallpaper},
+		sessao.PerguntaExtensoes:     {Extensoes: c.forcar},
+		sessao.PerguntaConfirmacao:   {Sim: true},
+	})
+	mods := s.Selecionados()
+	esc := s.Escolhas()
 
 	fmt.Fprintf(&out, "# Cenário %s: %s, usuário ana, dry-run\n", c.nome, sys.PrettyName)
 	s.Executar(context.Background(), esc, mods, func(ev any) {
