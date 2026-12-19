@@ -15,11 +15,16 @@ import (
 // espaco é a tecla de espaço, que marca e desmarca nas listas.
 var espaco = tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")}
 
-// apertar envia as teclas ao modelo, em ordem.
+// apertar envia as teclas ao modelo, em ordem. Como o Bubble Tea, espera a
+// verificação das extensões que uma tecla dispara e entrega o fim dela.
 func apertar(m Model, teclas ...tea.KeyMsg) Model {
 	for _, k := range teclas {
-		nm, _ := m.Update(k)
+		nm, cmd := m.Update(k)
 		m = nm.(Model)
+		if m.state == stateVerificando && cmd != nil {
+			nm, _ = m.Update(cmd())
+			m = nm.(Model)
+		}
 	}
 	return m
 }

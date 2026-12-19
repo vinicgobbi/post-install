@@ -61,6 +61,10 @@ type Sessao interface {
 	// SelecaoConfirmada recalcula as perguntas que dependem da seleção,
 	// depois de o checklist ser confirmado.
 	SelecaoConfirmada()
+	// VerificacaoPendente diz se a próxima pergunta espera a verificação
+	// das extensões, que Verificar roda (e pode demorar).
+	VerificacaoPendente() bool
+	Verificar()
 }
 
 // Config é o que a TUI recebe do main.
@@ -102,6 +106,7 @@ const (
 	stateVersao
 	stateWallpaper
 	stateExtensoes
+	stateVerificando
 	stateSelect
 	stateConfirm
 	stateRunning
@@ -207,6 +212,20 @@ func New(cfg Config) Model {
 // ficam para a confirmação. Sem perguntas, inicia a execução.
 func (m *Model) avancar() tea.Cmd {
 	for {
+		if m.cfg.Sessao.VerificacaoPendente() {
+			if !m.checklist {
+				m.state = stateSelect
+				return nil
+			}
+			// A verificação consulta a rede: roda fora do Update, com a
+			// tela de espera, e a resposta volta como verificadoMsg.
+			m.state = stateVerificando
+			s := m.cfg.Sessao
+			return func() tea.Msg {
+				s.Verificar()
+				return verificadoMsg{}
+			}
+		}
 		p, ok := m.cfg.Sessao.Proxima()
 		if !ok {
 			nm, cmd := m.startRun()
@@ -344,6 +363,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case SinalMsg:
 		return m.sinalRecebido()
 
+	case verificadoMsg:
+		if m.state != stateVerificando {
+			return m, nil
+		}
+		cmd := m.avancar()
+		return m, cmd
+
 	case atualizadoMsg:
 		m.atualizando = false
 		if msg.err != nil {
@@ -365,6 +391,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateWallpaper(msg)
 		case stateExtensoes:
 			return m.updateExtensoes(msg)
+		case stateVerificando:
+			return m.updateVerificando(msg)
 		case stateSelect:
 			return m.updateSelect(msg)
 		case stateConfirm:
@@ -1134,6 +1162,8 @@ func (m Model) View() string {
 		v = m.viewWallpaper()
 	case stateExtensoes:
 		v = m.viewExtensoes()
+	case stateVerificando:
+		v = m.viewVerificando()
 	case stateSelect:
 		v = m.viewSelect()
 	case stateConfirm:

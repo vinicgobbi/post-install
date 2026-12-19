@@ -11,6 +11,30 @@ import (
 	"github.com/vinicgobbi/post-install/internal/sessao"
 )
 
+// ---- Tela: verificando as extensões ----
+
+// verificadoMsg avisa que a verificação das extensões terminou.
+type verificadoMsg struct{}
+
+// Enquanto a verificação roda, a tela só espera; o Ctrl+C (ou q) sai.
+func (m Model) updateVerificando(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "ctrl+c", "q":
+		return m, tea.Quit
+	}
+	return m, nil
+}
+
+func (m Model) viewVerificando() string {
+	var b strings.Builder
+	b.WriteString(m.header())
+	b.WriteString("\n")
+	b.WriteString(m.spin.View() + " " + sessao.VerificandoExtensoes)
+	b.WriteString("\n\n")
+	b.WriteString(help("ctrl+c", "sair"))
+	return b.String()
+}
+
 // ---- Tela: extensões do GNOME sem versão compatível ----
 
 // Lista as extensões sem versão para o GNOME Shell da máquina, todas

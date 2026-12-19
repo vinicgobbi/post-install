@@ -344,6 +344,24 @@ func TestExtensoesVerificadasUmaVez(t *testing.T) {
 	}
 }
 
+// Quem não pode esperar a verificação sabe, antes de pedir a próxima
+// pergunta, que ela depende da verificação; depois de Verificar, a pergunta
+// sai sem verificar de novo.
+func TestVerificacaoPendenteAntesDaPerguntaDeExtensoes(t *testing.T) {
+	v := &verificacaoFalsa{incompativeis: incompativeis}
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true}})
+
+	if !s.VerificacaoPendente() || v.chamadas != 0 {
+		t.Fatalf("pendente %v, %d verificações; queria pendente e nenhuma", s.VerificacaoPendente(), v.chamadas)
+	}
+	s.Verificar()
+	p, _ := s.Proxima()
+
+	if s.VerificacaoPendente() || p.Tipo != sessao.PerguntaExtensoes || v.chamadas != 1 {
+		t.Errorf("pendente %v, pergunta %v, %d verificações; queria a das extensões com uma", s.VerificacaoPendente(), p.Tipo, v.chamadas)
+	}
+}
+
 func TestExtensoesDadasPorFlagNaoVerificamNemPerguntam(t *testing.T) {
 	v := &verificacaoFalsa{incompativeis: incompativeis}
 	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{

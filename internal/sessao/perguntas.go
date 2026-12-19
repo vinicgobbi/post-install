@@ -119,7 +119,7 @@ type Resposta struct {
 // novo sem responder devolve a mesma pergunta.
 func (s *Sessao) Proxima() (p Pergunta, ok bool) {
 	if s.pendente == nil {
-		s.pendente = s.calcular()
+		s.pendente, _ = s.calcular(true)
 	}
 	if s.pendente == nil {
 		return Pergunta{}, false
@@ -172,8 +172,31 @@ func (s *Sessao) SelecaoConfirmada() {
 // respostas.
 func (s *Sessao) Escolhas() core.Escolhas { return s.esc }
 
-// calcular monta a próxima pergunta que falta (nil = nenhuma).
-func (s *Sessao) calcular() *Pergunta {
+// VerificacaoPendente diz se a próxima pergunta depende da verificação das
+// extensões, que ainda não rodou: Proxima a rodaria antes de voltar. Quem não
+// pode esperar por ela (a TUI) chama Verificar fora do seu laço e só então
+// Proxima.
+func (s *Sessao) VerificacaoPendente() bool {
+	if s.pendente != nil {
+		return false
+	}
+	var precisa bool
+	s.pendente, precisa = s.calcular(false)
+	return precisa
+}
+
+// VerificandoExtensoes é o aviso de que a verificação das extensões está
+// rodando.
+const VerificandoExtensoes = "Verificando a compatibilidade das extensões do GNOME..."
+
+// Verificar roda a verificação das extensões, se ela for necessária e ainda
+// não tiver rodado. Pode demorar (consulta a rede).
+func (s *Sessao) Verificar() { s.ExtensoesIncompativeis() }
+
+// calcular monta a próxima pergunta que falta (nil = nenhuma). Sem
+// verificar, para antes de rodar a verificação das extensões e devolve
+// precisa=true se ela é necessária para a próxima pergunta.
+func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 	pr := s.preparo
 	for _, tipo := range []TipoPergunta{PerguntaAtualizacao, PerguntaVersaoNaoTestada, PerguntaUsuario, PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
 		if s.feitas[tipo] {
@@ -194,7 +217,7 @@ func (s *Sessao) calcular() *Pergunta {
 			default:
 				p.Perguntar = true
 			}
-			return p
+			return p, false
 		case PerguntaVersaoNaoTestada:
 			// O aviso em si sai com os demais de Sys.Warnings; no dry-run,
 			// que não altera nada, não pergunta.
@@ -211,15 +234,15 @@ func (s *Sessao) calcular() *Pergunta {
 				p.Impede = true
 				p.Avisos = avisos(runlog.Error, "Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes).")
 			}
-			return p
+			return p, false
 		case PerguntaUsuario:
 			if pr.Usuario != "" {
 				continue
 			}
 			if !pr.Interativo {
-				return &Pergunta{Tipo: tipo, Impede: true, Avisos: avisos(runlog.Error, "Sem terminal interativo: informe o usuário com --user NOME.")}
+				return &Pergunta{Tipo: tipo, Impede: true, Avisos: avisos(runlog.Error, "Sem terminal interativo: informe o usuário com --user NOME.")}, false
 			}
-			return &Pergunta{Tipo: tipo, Perguntar: true, Sugestao: s.UsuarioSugerido()}
+			return &Pergunta{Tipo: tipo, Perguntar: true, Sugestao: s.UsuarioSugerido()}, false
 		case PerguntaPapelDeParede:
 			if pr.WallpaperDado || len(pr.Wallpapers) == 0 || !s.Marcado("papel_parede") {
 				continue
@@ -228,15 +251,18 @@ func (s *Sessao) calcular() *Pergunta {
 			if !pr.Interativo {
 				p.Avisos = avisos(runlog.Warn, "Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado.")
 			}
-			return p
+			return p, false
 		case PerguntaExtensoes:
+			if !verificar && s.extensoes == nil && s.verificacaoNecessaria() {
+				return nil, true
+			}
 			shell, incompativeis, verificados := s.ExtensoesIncompativeis()
 			if len(verificados) == 0 {
 				continue
 			}
 			p := &Pergunta{Tipo: tipo, Avisos: verificados, Shell: shell, Extensoes: incompativeis}
 			if len(incompativeis) == 0 {
-				return p
+				return p, false
 			}
 			p.Perguntar = pr.Interativo
 			p.Avisos = append(p.Avisos, avisos(runlog.Warn, fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s: não serão instaladas automaticamente.", shell))...)
@@ -245,7 +271,7 @@ func (s *Sessao) calcular() *Pergunta {
 					p.Avisos = append(p.Avisos, avisos(runlog.Warn, fmt.Sprintf("  - %s (suporta até o GNOME %s); use --force-extensions para instalar mesmo assim.", e.UUID, e.MaiorShell))...)
 				}
 			}
-			return p
+			return p, false
 		case PerguntaConfirmacao:
 			p := &Pergunta{Tipo: tipo}
 			if !s.modulosDados && !pr.Interativo {
@@ -254,10 +280,10 @@ func (s *Sessao) calcular() *Pergunta {
 			p.Avisos = append(p.Avisos, avisos(runlog.Warn, s.CompletarDependencias()...)...)
 			p.Modulos = s.Selecionados()
 			p.Perguntar = pr.Interativo && !pr.Sim && len(p.Modulos) > 0
-			return p
+			return p, false
 		}
 	}
-	return nil
+	return nil, false
 }
 
 // verificacao é o resultado da verificação das extensões.
@@ -274,11 +300,11 @@ type verificacao struct {
 // isso, não devolve nada (nem avisos). A verificação roda no máximo uma vez
 // por sessão: as chamadas seguintes devolvem o mesmo resultado.
 func (s *Sessao) ExtensoesIncompativeis() (shell string, incompativeis []Extensao, verificados []runlog.Entry) {
-	if s.preparo.ExtensoesDadas || s.cfg.VerificarExtensoes == nil || !s.Marcado("extensoes") {
+	if !s.verificacaoNecessaria() {
 		return "", nil, nil
 	}
 	if s.extensoes == nil {
-		v := &verificacao{avisos: avisos(runlog.Info, "Verificando a compatibilidade das extensões do GNOME...")}
+		v := &verificacao{avisos: avisos(runlog.Info, VerificandoExtensoes)}
 		var err error
 		v.shell, v.incompativeis, err = s.cfg.VerificarExtensoes(s.consultas())
 		if err != nil {
@@ -287,6 +313,13 @@ func (s *Sessao) ExtensoesIncompativeis() (shell string, incompativeis []Extensa
 		s.extensoes = v
 	}
 	return s.extensoes.shell, s.extensoes.incompativeis, s.extensoes.avisos
+}
+
+// verificacaoNecessaria diz se a pergunta de extensões depende da
+// verificação: há uma, o módulo extensoes está marcado e não veio o
+// --force-extensions.
+func (s *Sessao) verificacaoNecessaria() bool {
+	return !s.preparo.ExtensoesDadas && s.cfg.VerificarExtensoes != nil && s.Marcado("extensoes")
 }
 
 // avisos são as entradas de log do nível dado com os textos dados.
