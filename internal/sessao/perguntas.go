@@ -87,6 +87,8 @@ type Pergunta struct {
 type DadosAtualizacao struct {
 	// Versao é a versão oferecida.
 	Versao string
+	// Novidade é o texto que anuncia a versão oferecida e diz a atual.
+	Novidade string
 }
 
 // DadosUsuario é o que a PerguntaUsuario apresenta.
@@ -257,7 +259,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			case !pr.Interativo || pr.Sim:
 				decidida(tipo, avisos(runlog.Warn, novidade+" Execute de forma interativa para atualizar."))
 			default:
-				return &Pergunta{Tipo: tipo, Atualizacao: DadosAtualizacao{Versao: pr.NovaVersao}}, false
+				return &Pergunta{Tipo: tipo, Atualizacao: DadosAtualizacao{Versao: pr.NovaVersao, Novidade: novidade}}, false
 			}
 		case PerguntaVersaoNaoTestada:
 			// O aviso em si sai com os demais de Sys.Warnings; no dry-run,

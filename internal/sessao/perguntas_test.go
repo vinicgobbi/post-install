@@ -636,7 +636,7 @@ func TestOfertaDeAtualizacao(t *testing.T) {
 
 		p, ok := r.pergunta(sessao.PerguntaAtualizacao)
 		avisou := len(r.vistos) > 0 && r.vistos[0] == cc.aviso
-		if ok != cc.perguntar || (ok && p.Atualizacao.Versao != "v5.1.0") || avisou != (cc.aviso.Text != "") {
+		if ok != cc.perguntar || (ok && (p.Atualizacao.Versao != "v5.1.0" || p.Atualizacao.Novidade != novidade)) || avisou != (cc.aviso.Text != "") {
 			t.Errorf("%s: perguntou %v, versão %q, avisos %v", cc.nome, ok, p.Atualizacao.Versao, r.vistos)
 		}
 	}

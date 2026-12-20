@@ -617,8 +617,7 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 	var r sessao.Resposta
 	switch p.Tipo {
 	case sessao.PerguntaAtualizacao:
-		novidade := fmt.Sprintf("Nova versão disponível: %s (você está na %s).", p.Atualizacao.Versao, version)
-		if confirmDefaultYes(novidade + " Atualizar agora (depois é preciso executar de novo)?") {
+		if confirmDefaultYes(p.Atualizacao.Novidade + " Atualizar agora (depois é preciso executar de novo)?") {
 			return aplicarAtualizacao(out, s, upd), true
 		}
 	case sessao.PerguntaVersaoNaoTestada, sessao.PerguntaConfirmacao:
