@@ -731,7 +731,7 @@ func (m Model) viewConfirm() string {
 	roda := func(id string) bool {
 		return slices.ContainsFunc(selecionados, func(mod core.Module) bool { return mod.ID == id })
 	}
-	if roda("papel_parede") {
+	if roda(core.IDPapelDeParede) {
 		nome := "não alterar"
 		if esc.Wallpaper != "" {
 			nome = filepath.Base(esc.Wallpaper)
@@ -745,7 +745,7 @@ func (m Model) viewConfirm() string {
 		}
 		b.WriteString("\n")
 	}
-	if roda("extensoes") && len(esc.ForcarExtensoes) > 0 {
+	if roda(core.IDExtensoes) && len(esc.ForcarExtensoes) > 0 {
 		b.WriteString(warnStyle.Render("Instalar mesmo sem versão compatível (podem não funcionar): "+strings.Join(esc.ForcarExtensoes, ", ")) + "\n\n")
 	}
 	for _, a := range append(slices.Clone(m.avisos), m.perg.Avisos...) {

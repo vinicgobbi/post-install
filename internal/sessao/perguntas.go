@@ -164,7 +164,7 @@ func (s *Sessao) Responder(r Resposta) error {
 	case PerguntaPapelDeParede:
 		s.esc.Wallpaper = r.Wallpaper
 		if r.Wallpaper == "" {
-			s.Desmarcar("papel_parede")
+			s.Desmarcar(core.IDPapelDeParede)
 		}
 	case PerguntaExtensoes:
 		s.esc.ForcarExtensoes = append(s.esc.ForcarExtensoes, r.Extensoes...)
@@ -286,7 +286,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			}
 			return &Pergunta{Tipo: tipo, Usuario: DadosUsuario{Sugestao: s.usuarioSugerido()}}, false
 		case PerguntaPapelDeParede:
-			if pr.WallpaperDado || len(pr.Wallpapers) == 0 || !s.Marcado("papel_parede") {
+			if pr.WallpaperDado || len(pr.Wallpapers) == 0 || !s.Marcado(core.IDPapelDeParede) {
 				continue
 			}
 			if !pr.Interativo {
@@ -370,7 +370,7 @@ func (s *Sessao) extensoesIncompativeis() (shell string, incompativeis []Extensa
 // verificação: há uma, o módulo extensoes está marcado e não veio o
 // --force-extensions.
 func (s *Sessao) verificacaoNecessaria() bool {
-	return !s.cfg.Preparo.ExtensoesDadas && s.cfg.VerificarExtensoes != nil && s.Marcado("extensoes")
+	return !s.cfg.Preparo.ExtensoesDadas && s.cfg.VerificarExtensoes != nil && s.Marcado(core.IDExtensoes)
 }
 
 // avisos são as entradas de log do nível dado com os textos dados.
