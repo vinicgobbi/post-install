@@ -14,6 +14,9 @@ const (
 	ArqAtalhosCinnamon = "cinnamon/atalhos.dconf"
 	ArqPainelKDE       = "kde/painel.appletsrc"
 	ArqPainelKDEViews  = "kde/painel.plasmashellrc"
+	// DirZsh é uma pasta: tudo nela vai para o custom do Oh My Zsh (aliases,
+	// temas...), com as mesmas subpastas.
+	DirZsh = "comum/zsh"
 )
 
 // NomesAntigos é o nome de cada arquivo na pasta GNOME/ das versões até a

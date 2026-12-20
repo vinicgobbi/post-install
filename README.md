@@ -7,7 +7,7 @@ bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
 ProtonPlus, PrismLauncher), AppImages (ArtCraft Launcher), Tailscale + Trayscale, Chrome, Bitwarden,
 temas e ícones Yaru (com todas as variantes do tema nos apps Flatpak),
 extensões e atalhos do GNOME, o ambiente do usuário (zsh,
-Oh My Zsh, dotfiles pessoais), mise com Node + pnpm, Rust (eza, topgrade, cargo-update)
+Oh My Zsh com plugins, tema e aliases, FiraCode Nerd Font), mise com Node + pnpm, Rust (eza, topgrade, cargo-update)
 e Ruby (Bundler e Jekyll), Claude Code, deploy-dev, importação de perfis OpenVPN, a configuração do Claude Code (pasta `Claude/`) e as extensões "Abrir com o
 VSCode"/"Copiar caminho" no Nautilus.
 
@@ -143,7 +143,7 @@ no host, e a box os enxerga pela raiz do host montada em `/run/host`.
 
 - **Home própria** em `~/.local/share/distrobox/dev`, para a configuração da
   box não se misturar com a do host. Por isso o módulo `shell` instala o
-  Zsh e roda o bootstrap dos dotfiles **nos dois lados**, e a ativação do
+  Zsh e o Oh My Zsh **nos dois lados** (a Nerd Font, só no host), e a ativação do
   mise vai só para o `.zshrc` da box.
 - A pasta **Projetos** (ou Projects) é montada no mesmo caminho do host, com
   um link na home da box. Assim, o "Abrir com o VSCode" do Nautilus passa
@@ -173,7 +173,7 @@ não funciona por cima de um deployment com base nova. No host, o
 | `atualizacao` / `limpeza` | `rpm-ostree upgrade` + `flatpak update` / `flatpak uninstall --unused`, `rpm-ostree cleanup -m` e `dnf clean all` na box |
 | `box_dev` | (só no Silverblue) cria a distrobox `dev` (o `distrobox` entra pelas camadas) |
 | `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `ruby`, `claude_code`, `deploy_dev` | na box, como no Fedora |
-| `shell` | Zsh (camada) e dotfiles no host, e também na box |
+| `shell` | Zsh e zoxide (camadas) e Oh My Zsh no host, e também na box; a Nerd Font só no host |
 | `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
 | `openlogi` | o bundle `.flatpak` da release (SHA-256 conferido), com a regra do udev copiada para `/etc/udev/rules.d`; remove o Flatpak do Solaar |
@@ -329,7 +329,7 @@ desmarcado sozinho.
 | | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
-| | `shell` | Zsh como shell padrão e os dotfiles (Oh My Zsh, plugins, tema, fontes) |
+| | `shell` | Zsh como shell padrão, com o Oh My Zsh e os plugins zsh-autosuggestions e zsh-syntax-highlighting (commits fixados), o zoxide (pacote da distro), o tema e os aliases de `Config/comum/zsh/` no custom do Oh My Zsh e a FiraCode Nerd Font (última release, SHA-256 conferido) para os ícones do `ls`. Um `~/.zshrc` que não carrega o Oh My Zsh vai para `~/.zshrc.pre-oh-my-zsh` e é recriado a partir do template dele; depois, o módulo garante os plugins, o tema e o `~/.local/bin` no PATH, com backup datado do anterior |
 | Aplicativos | `firefox_thunderbird` | `.deb` da Mozilla no lugar dos snaps |
 | | `chrome` | Google Chrome |
 | | `bitwarden` | Bitwarden desktop nativo |
@@ -398,7 +398,7 @@ Sem `--modules`, os módulos marcados são os do perfil (`--perfil`):
 
 Os módulos com ⚠ removem algo, trocam uma configuração do usuário ou
 instalam algo pessoal do autor, e só vêm marcados no `completo`:
-`remover_libreoffice`, `flatpaks_jogos`, `shell` (os dotfiles do autor),
+`remover_libreoffice`, `flatpaks_jogos`, `shell` (o tema e os aliases do autor no `~/.zshrc`),
 `deploy_dev` e `menu_apps` (substitui os favoritos e as pastas do menu; no
 KDE, os painéis). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
 estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
@@ -437,7 +437,7 @@ post-install-linux-amd64.tar.gz
     ├── Claude/README.md  # coloque aqui o CLAUDE.md (e o resto do ~/.claude)
     ├── Wallpapers/       # papéis de parede oferecidos na TUI
     ├── Config/           # configuração dos desktops (veja abaixo)
-    │   ├── comum/        #   favoritos.txt e pastas.txt (menu de apps do GNOME e do Cinnamon)
+    │   ├── comum/        #   favoritos.txt e pastas.txt (menu de apps do GNOME e do Cinnamon) e zsh/ (aliases e tema do Oh My Zsh)
     │   ├── gnome/        #   atalhos.dconf, extensoes.txt e extensoes.dconf
     │   ├── cinnamon/     #   atalhos.dconf
     │   └── kde/          #   painel.appletsrc e painel.plasmashellrc (modelo do painel)
@@ -652,7 +652,7 @@ internal/
     pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
     repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
     usuario/                #   home do usuário alvo, grupos e backups da configuração dele
-    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e dotfiles, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
+    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e Oh My Zsh, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
     release/                #   assets das releases do GitHub, com o SHA-256 conferido
     openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente e a remoção do Solaar
     appimage/               #   AppImages das releases do GitHub
@@ -890,7 +890,7 @@ git diff internal/plataforma/testdata/golden/
 ```
 
 Os commits e versões fixados pelo `pins.yml` aparecem normalizados (ex.:
-`<dotfilesCommit>`), então os PRs de atualização dos pins não mexem nos
+`<ohMyZshCommit>`), então os PRs de atualização dos pins não mexem nos
 golden. Os arquivos de `Config/` usados nos testes são fixtures próprias, em
 `internal/plataforma/testdata/config/`, com as mesmas subpastas.
 
@@ -1262,11 +1262,11 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 - **Chaves de repositório conferidas.** As chaves de Microsoft,
   GitHub CLI, Mozilla, Google e Tailscale são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
-- **Versões fixadas.** Os repositórios executados (os pessoais Dotfiles,
-  vscode_nautilus e nautilus-copypath, o dos applets da Cinnamon Spices e
-  os PKGBUILDs do AUR)
+- **Versões fixadas.** Os repositórios executados (o Oh My Zsh e os plugins
+  dele, os pessoais vscode_nautilus e nautilus-copypath, o dos applets da
+  Cinnamon Spices e os PKGBUILDs do AUR)
   ficam fixados num commit (constantes em `internal/pins/pins.go`). Assets de release do GitHub
-  (GCM, deploy-dev, OpenLogi) são conferidos pelo SHA-256 que o GitHub
+  (GCM, deploy-dev, OpenLogi, Nerd Fonts) são conferidos pelo SHA-256 que o GitHub
   publica.
 - **Scripts de instalação remotos.** O Claude Code vem dos repositórios
   apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório

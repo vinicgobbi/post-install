@@ -1,6 +1,7 @@
 # Todo dia (ou à mão): confere se saiu versão nova de algo fixado no
 # post-install fora do alcance do Dependabot — commits dos repositórios
-# pessoais (Dotfiles, extensões do Nautilus, Now Bar) e PKGBUILDs do AUR —
+# pessoais (extensões do Nautilus, Now Bar), do Oh My Zsh e dos plugins
+# dele e PKGBUILDs do AUR —
 # e abre/atualiza um PR na development com os pins novos e
 # links de comparação para revisar o que mudou. O PR é a notificação.
 #

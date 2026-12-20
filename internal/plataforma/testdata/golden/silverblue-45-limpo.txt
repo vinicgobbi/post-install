@@ -11,8 +11,8 @@
   | gpgcheck=1
   | gpgkey=file:///etc/pki/rpm-gpg/tailscale.gpg
   | repo_gpgcheck=1
-[INFO] Instalando no host, numa transação só do rpm-ostree: distrobox, zsh, fuse-libs, tailscale, firewall-config, qemu-kvm, libvirt-daemon-kvm, libvirt-daemon-config-network, yaru-icon-theme, adw-gtk3-theme, make, nautilus-python, xclip...
-[INFO] [dry-run] rpm-ostree install --idempotent --apply-live distrobox zsh fuse-libs tailscale firewall-config qemu-kvm libvirt-daemon-kvm libvirt-daemon-config-network yaru-icon-theme adw-gtk3-theme make nautilus-python xclip
+[INFO] Instalando no host, numa transação só do rpm-ostree: distrobox, zsh, zoxide, fuse-libs, tailscale, firewall-config, qemu-kvm, libvirt-daemon-kvm, libvirt-daemon-config-network, yaru-icon-theme, adw-gtk3-theme, make, nautilus-python, xclip...
+[INFO] [dry-run] rpm-ostree install --idempotent --apply-live distrobox zsh zoxide fuse-libs tailscale firewall-config qemu-kvm libvirt-daemon-kvm libvirt-daemon-config-network yaru-icon-theme adw-gtk3-theme make nautilus-python xclip
 [OK] Pacotes instalados no host: já valem agora e continuam no próximo boot.
 
 == atualizacao (Atualizar sistema)
@@ -48,17 +48,22 @@
 [INFO] Gitea CLI (gt) instalado; ele não lê os logins do tea: entre de novo com "gt auth login".
 [OK] Ferramentas de terminal instaladas.
 
-== shell (Zsh e dotfiles)
-[INFO] Configurando o Zsh e os dotfiles para ana...
-[INFO] [dry-run] conferir no host (da imagem ou das camadas): zsh git curl
+== shell (Zsh e Oh My Zsh)
+[INFO] Configurando o Zsh e o Oh My Zsh para ana...
+[INFO] [dry-run] conferir no host (da imagem ou das camadas): zsh git zoxide
 [INFO] [dry-run] chsh -s /usr/bin/zsh ana
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git clone --quiet 'https://github.com/vinicgobbi/Dotfiles.git' "$dir"; git -C "$dir" -c advice.detachedHead=false checkout --quiet '<dotfilesCommit>'; bash "$dir/bootstrap.sh"'
-[OK] Zsh e dotfiles configurados para ana.
-[INFO] Configurando o Zsh e os dotfiles também na box dev...
-[INFO] [dry-run] [box dev] dnf install -y zsh git curl
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; umask g-w,o-w; ZSH="$HOME/.oh-my-zsh"; ts=$(date +%Y%m%d-%H%M%S); clonar() {; tmp="$3.post-install-$$"; rm -rf "$tmp"; git init --quiet "$tmp"; git -C "$tmp" remote add origin "$1"; git -C "$tmp" fetch --quiet --depth 1 origin "$2"; git -C "$tmp" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; mkdir -p "$(dirname "$3")"; mv "$tmp" "$3"; }; copiar() {; dst="$ZSH/custom/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; if [ -d "$ZSH" ]; then; echo "Oh My Zsh já instalado em $ZSH: mantendo (ele se atualiza sozinho)."; else; clonar 'https://github.com/ohmyzsh/ohmyzsh.git' '<ohMyZshCommit>' "$ZSH"; git -C "$ZSH" config core.eol lf; git -C "$ZSH" config core.autocrlf false; git -C "$ZSH" config fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config fetch.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config receive.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config oh-my-zsh.remote origin; git -C "$ZSH" config oh-my-zsh.branch master; git -C "$ZSH" checkout --quiet -b master; echo "Oh My Zsh instalado em $ZSH."; fi; if [ -d "$ZSH/custom/plugins/zsh-autosuggestions" ]; then; echo "Plugin zsh-autosuggestions já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-autosuggestions.git' '<zshAutosuggestionsCommit>' "$ZSH/custom/plugins/zsh-autosuggestions"; fi; if [ -d "$ZSH/custom/plugins/zsh-syntax-highlighting" ]; then; echo "Plugin zsh-syntax-highlighting já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-syntax-highlighting.git' '<zshSyntaxHighlightingCommit>' "$ZSH/custom/plugins/zsh-syntax-highlighting"; fi; copiar '/opt/post-install/Config/comum/zsh/aliases.zsh' 'aliases.zsh'; copiar '/opt/post-install/Config/comum/zsh/themes/detail.zsh-theme' 'themes/detail.zsh-theme'; if [ ! -e "$HOME/.zshrc" ] || ! grep -q 'oh-my-zsh\.sh' "$HOME/.zshrc"; then; if [ -e "$HOME/.zshrc" ] || [ -h "$HOME/.zshrc" ]; then; antigo="$HOME/.zshrc.pre-oh-my-zsh"; [ -e "$antigo" ] && antigo="$antigo-$ts"; mv "$HOME/.zshrc" "$antigo"; echo "O ~/.zshrc anterior não carregava o Oh My Zsh: guardado em $antigo."; fi; cp "$ZSH/templates/zshrc.zsh-template" "$HOME/.zshrc"; fi'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; ts=$(date +%Y%m%d-%H%M%S); cp "$HOME/.zshrc" "$HOME/.zshrc.bak-$ts"; printf '%s' 'export ZSH="$HOME/.oh-my-zsh"; export PATH="$HOME/.local/bin:$PATH"; ZSH_THEME="detail"; plugins=(git zsh-autosuggestions zoxide zsh-syntax-highlighting); source $ZSH/oh-my-zsh.sh; ' > "$HOME/.zshrc"; echo "Backup do ~/.zshrc anterior: $HOME/.zshrc.bak-$ts"'
+[INFO] [dry-run] baixar https://github.com/ryanoasis/nerd-fonts/releases/download/v9.9.9/FiraCode.tar.xz -> /tmp/post-install-teste/FiraCode.tar.xz
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir="$HOME/.local/share/fonts/FiraCode"; mkdir -p "$dir"; tar -xJf '/tmp/post-install-teste/FiraCode.tar.xz' -C "$dir"; if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$dir" >/dev/null; fi'
+[OK] FiraCode Nerd Font instalada em ~/.local/share/fonts/FiraCode.
+[OK] Zsh e Oh My Zsh configurados para ana.
+[INFO] Configurando o Zsh e o Oh My Zsh também na box dev...
+[INFO] [dry-run] [box dev] dnf install -y zsh git zoxide
 [INFO] [dry-run] [box dev] usermod -s /usr/bin/zsh ana
-[INFO] [dry-run] [box dev] como ana: 'set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git clone --quiet 'https://github.com/vinicgobbi/Dotfiles.git' "$dir"; git -C "$dir" -c advice.detachedHead=false checkout --quiet '<dotfilesCommit>'; bash "$dir/bootstrap.sh"'
-[OK] Zsh e dotfiles configurados também na box dev.
+[INFO] [dry-run] [box dev] como ana: 'set -e; umask g-w,o-w; ZSH="$HOME/.oh-my-zsh"; ts=$(date +%Y%m%d-%H%M%S); clonar() {; tmp="$3.post-install-$$"; rm -rf "$tmp"; git init --quiet "$tmp"; git -C "$tmp" remote add origin "$1"; git -C "$tmp" fetch --quiet --depth 1 origin "$2"; git -C "$tmp" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; mkdir -p "$(dirname "$3")"; mv "$tmp" "$3"; }; copiar() {; dst="$ZSH/custom/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; if [ -d "$ZSH" ]; then; echo "Oh My Zsh já instalado em $ZSH: mantendo (ele se atualiza sozinho)."; else; clonar 'https://github.com/ohmyzsh/ohmyzsh.git' '<ohMyZshCommit>' "$ZSH"; git -C "$ZSH" config core.eol lf; git -C "$ZSH" config core.autocrlf false; git -C "$ZSH" config fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config fetch.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config receive.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config oh-my-zsh.remote origin; git -C "$ZSH" config oh-my-zsh.branch master; git -C "$ZSH" checkout --quiet -b master; echo "Oh My Zsh instalado em $ZSH."; fi; if [ -d "$ZSH/custom/plugins/zsh-autosuggestions" ]; then; echo "Plugin zsh-autosuggestions já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-autosuggestions.git' '<zshAutosuggestionsCommit>' "$ZSH/custom/plugins/zsh-autosuggestions"; fi; if [ -d "$ZSH/custom/plugins/zsh-syntax-highlighting" ]; then; echo "Plugin zsh-syntax-highlighting já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-syntax-highlighting.git' '<zshSyntaxHighlightingCommit>' "$ZSH/custom/plugins/zsh-syntax-highlighting"; fi; copiar '/run/host/opt/post-install/Config/comum/zsh/aliases.zsh' 'aliases.zsh'; copiar '/run/host/opt/post-install/Config/comum/zsh/themes/detail.zsh-theme' 'themes/detail.zsh-theme'; if [ ! -e "$HOME/.zshrc" ] || ! grep -q 'oh-my-zsh\.sh' "$HOME/.zshrc"; then; if [ -e "$HOME/.zshrc" ] || [ -h "$HOME/.zshrc" ]; then; antigo="$HOME/.zshrc.pre-oh-my-zsh"; [ -e "$antigo" ] && antigo="$antigo-$ts"; mv "$HOME/.zshrc" "$antigo"; echo "O ~/.zshrc anterior não carregava o Oh My Zsh: guardado em $antigo."; fi; cp "$ZSH/templates/zshrc.zsh-template" "$HOME/.zshrc"; fi'
+[INFO] [dry-run] ajustar o ~/.zshrc: plugins=(git zsh-autosuggestions zoxide zsh-syntax-highlighting), ZSH_THEME="detail" e export PATH="$HOME/.local/bin:$PATH"
+[OK] Zsh e Oh My Zsh configurados também na box dev.
 
 == firefox_thunderbird (Firefox e Thunderbird)
 [INFO] O Firefox já vem na imagem do Silverblue.
@@ -345,6 +350,7 @@
 [INFO] Reinicie a máquina para entrar no sistema atualizado pelo rpm-ostree e aplicar as mudanças de grupo.
 
 == Consultas que o cenário não responde (falham na máquina falsa)
+comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- bash -lc 'printf '\''%s\n'\'' '\''<<<post-install:zshrc>>>'\''; cat "$HOME/.zshrc"; printf '\''%s'\'' '\''<<<post-install:fim>>>'\'''
 comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- test -e /usr/local/bin/tea
 comando: flatpak info be.alexandervanhee.gradia
 comando: flatpak info io.github.pwr_solaar.solaar
@@ -360,5 +366,6 @@ comando: rpm -q qemu-kvm
 comando: rpm -q tailscale
 comando: rpm -q xclip
 comando: rpm -q yaru-icon-theme
+comando: rpm -q zoxide
 comando: rpm -q zsh
 comando: test -L /usr/local/bin/code
