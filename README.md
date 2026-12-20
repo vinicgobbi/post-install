@@ -7,8 +7,7 @@ bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
 ProtonPlus, PrismLauncher), AppImages (ArtCraft Launcher), Tailscale + Trayscale, Chrome, Bitwarden,
 temas e ícones Yaru (com todas as variantes do tema nos apps Flatpak),
 extensões e atalhos do GNOME, o ambiente do usuário (zsh,
-Oh My Zsh com plugins, tema e aliases, FiraCode Nerd Font), mise com Node + pnpm, Rust (eza, topgrade, cargo-update)
-e Ruby (Bundler e Jekyll), Claude Code, deploy-dev, importação de perfis OpenVPN, a configuração do Claude Code (pasta `Claude/`) e as extensões "Abrir com o
+Oh My Zsh com plugins, tema e aliases, FiraCode Nerd Font), mise com Node + pnpm e Rust (eza, topgrade, cargo-update), Claude Code, deploy-dev, importação de perfis OpenVPN, a configuração do Claude Code (pasta `Claude/`) e as extensões "Abrir com o
 VSCode"/"Copiar caminho" no Nautilus.
 
 ## Sistemas suportados
@@ -105,7 +104,7 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 | `podman` | `podman` + `podman-compose` |
 | `vscode` / `mise` | repositórios RPM oficiais |
 | `php_sqlserver` | repositório da Microsoft para o **RHEL** (a Microsoft não publica para o Fedora; o módulo avisa), extensões em `/etc/php.d` |
-| `rust` / `ruby` | dependências de compilação do Fedora |
+| `rust` | dependências de compilação do Fedora |
 | `tailscale` | repositório RPM oficial |
 | `firewall` | a interface do firewalld, que o Fedora já traz ativo: `firewall-config` no GNOME e `plasma-firewall` no KDE (a zona padrão não muda) |
 | `virt_manager` | libvirt com os daemons modulares (`virtqemud`...), o padrão do Fedora |
@@ -172,7 +171,7 @@ não funciona por cima de um deployment com base nova. No host, o
 | `camadas` | (só no Silverblue) os pacotes do host, numa transação só |
 | `atualizacao` / `limpeza` | `rpm-ostree upgrade` + `flatpak update` / `flatpak uninstall --unused`, `rpm-ostree cleanup -m` e `dnf clean all` na box |
 | `box_dev` | (só no Silverblue) cria a distrobox `dev` (o `distrobox` entra pelas camadas) |
-| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `ruby`, `claude_code`, `deploy_dev` | na box, como no Fedora |
+| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `claude_code`, `deploy_dev` | na box, como no Fedora |
 | `shell` | Zsh e zoxide (camadas) e Oh My Zsh no host, e também na box; a Nerd Font só no host |
 | `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
@@ -267,7 +266,7 @@ O tema do CachyOS não muda.
 | `flatpaks` | só o Flatpak, o Flathub e a lista de apps (o Discover e o GNOME Software já mostram os Flatpaks) |
 | `git_gcm` | o `.tar.gz` da release, como no Fedora |
 | `php_sqlserver` | PHP e Composer dos repositórios; `msodbcsql`, `mssql-tools` e `php-sqlsrv` do AUR; as extensões entram em `/etc/php/conf.d` só se o PHP ainda não as carregar |
-| `rust` / `ruby` | dependências de compilação do Arch (`base-devel`...) |
+| `rust` | dependências de compilação do Arch (`base-devel`...) |
 | `firewall` | `ufw` + `gufw` (não ativa nem cria regras) |
 | `ovpn` | `networkmanager-openvpn` |
 | `virt_manager` | `virt-manager`, `qemu-desktop`, `libvirt` e `dnsmasq`, com o `libvirtd` |
@@ -348,7 +347,6 @@ desmarcado sozinho.
 | | `node` | Node LTS + pnpm pelo mise |
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
-| | `ruby` | Ruby pelo mise, Bundler e Jekyll |
 | | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS, que não tem repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
@@ -365,8 +363,8 @@ desmarcado sozinho.
 
 O `shell` roda antes do `mise` porque o instalador do Oh My Zsh troca o
 `~/.zshrc`, e o `mise` acrescenta a ativação nele. Desmarcado o `shell`, ele
-escreve só nos arquivos que existirem (`.zshrc`/`.bashrc`). `node`, `rust` e
-`ruby` dependem do `mise` e o marcam junto.
+escreve só nos arquivos que existirem (`.zshrc`/`.bashrc`). `node` e `rust`
+dependem do `mise` e o marcam junto.
 
 Os IDs `atalhos`, `menu_apps` e `extensoes` se chamavam `atalhos_gnome`,
 `apps_gnome` e `extensoes_gnome` (o grupo, "GNOME e aparência"), de quando só
@@ -406,7 +404,7 @@ KDE, os painéis), além do `openlogi_config` (a configuração do mouse do auto
 estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
 pelo `--modules`.
 
-## mise (Node, pnpm, Rust, Ruby)
+## mise (Node, pnpm, Rust)
 
 O módulo `mise` instala o [mise](https://mise.jdx.dev) pelo repositório
 oficial, como indica a documentação dele: pelo `extrepo` no Ubuntu 22.04 e
@@ -415,15 +413,20 @@ oficial, como indica a documentação dele: pelo `extrepo` no Ubuntu 22.04 e
 `~/.bashrc`.
 
 As ferramentas ficam como globais do usuário em `~/.config/mise/config.toml`
-(`mise use -g`): `node@lts` e `pnpm@latest` (módulo `node`), `rust@stable`
-(módulo `rust`) e `ruby@latest` (módulo `ruby`). Para atualizar, use
+(`mise use -g`): `node@lts` e `pnpm@latest` (módulo `node`) e `rust@stable`
+(módulo `rust`). Para atualizar, use
 `mise upgrade`. Para fixar outra versão num projeto, use `mise use node@22`
 dentro dele, o que grava um `mise.toml` no projeto.
 
-Ao rodar de novo numa máquina configurada por uma versão anterior, os módulos
-`node` e `ruby` tiram dos rc as linhas do fnm e do `GEM_HOME` que o
-post-install tinha escrito. A pasta `~/.local/share/fnm` e as gems antigas em
-`~/.local/share/gem` ficam como estão e podem ser apagadas à mão.
+Ao rodar de novo numa máquina configurada por uma versão anterior, o módulo
+`node` tira dos rc as linhas do fnm que o post-install tinha escrito. A pasta
+`~/.local/share/fnm` fica como está e pode ser apagada à mão.
+
+O módulo `ruby` (Ruby, Bundler e Jekyll) foi removido. Numa máquina em que ele
+já rodou, o Ruby continua no mise: `mise unuse -g ruby` o tira da
+configuração global e apaga a instalação, e o `~/.default-gems` e o
+`~/.bundle/config` podem ser apagados à mão. As linhas do `GEM_HOME` que
+versões bem antigas escreviam nos rc também ficam e podem ser apagadas à mão.
 
 ## Como usar
 
@@ -1126,24 +1129,6 @@ modo claro/escuro. Uma variante de cor nova do Yaru precisa de mais um link:
 basta rodar de novo `sudo ./post-install --modules temas_yaru`. Para forçar
 a cópia à mão: `sudo yaru-flatpak-sync --force`.
 
-## Ruby, Bundler e Jekyll
-
-O módulo `ruby` instala o Ruby pelo mise (`ruby@latest`), que o compila na
-máquina com o ruby-build. Por isso instala antes as dependências de
-compilação (`build-essential`, `libssl-dev`, `libyaml-dev`, `zlib1g-dev`,
-`libffi-dev` e outras), que também servem às gems nativas. O Ruby fica na home
-do usuário, e nada de Ruby exige `sudo` depois:
-
-- o Bundler e o Jekyll são instalados como gems desse Ruby e listados no
-  `~/.default-gems`, que o mise reinstala a cada versão nova do Ruby;
-- `bundle config set --global path vendor/bundle` (em `~/.bundle/config`):
-  o `bundle install` de cada projeto grava as gems dentro do próprio projeto,
-  em `vendor/bundle` — que o Jekyll já ignora no build e o `.gitignore` do
-  `jekyll new` já exclui.
-
-Para um projeto específico usar as gems do Ruby do mise em vez de
-`vendor/bundle`: `bundle config set --local path.system true`.
-
 ## AppImages
 
 O módulo `appimages` instala os apps de `config.AppImages`
@@ -1278,7 +1263,7 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório
   oficial, ele ainda é instalado pelo `install.sh`, como o usuário alvo (não
   como root). O mise vem do
-  repositório assinado (extrepo ou PPA), e Node, pnpm, Rust e Ruby vêm dele,
+  repositório assinado (extrepo ou PPA), e Node, pnpm e Rust vêm dele,
   que confere os downloads de cada ferramenta. O Tailscale vem do repositório
   oficial assinado.
 - **O que não é verificado.** O `.deb` do Chrome e o do Bitwarden (e, no
