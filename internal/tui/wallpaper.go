@@ -18,7 +18,7 @@ import (
 
 // A última opção da lista é "não alterar".
 func (m Model) updateWallpaper(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	walls := m.perg.Wallpapers
+	walls := m.perg.PapelDeParede.Imagens
 	n := len(walls) + 1
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
@@ -52,10 +52,10 @@ func (m Model) viewWallpaper() string {
 	b.WriteString(subtleStyle.Render("A imagem é copiada para ~/.local/share/backgrounds e aplicada ao final da configuração."))
 	b.WriteString("\n\n")
 
-	for i, w := range m.perg.Wallpapers {
+	for i, w := range m.perg.PapelDeParede.Imagens {
 		b.WriteString(m.wallLine(i, filepath.Base(w), imageInfo(w)))
 	}
-	b.WriteString(m.wallLine(len(m.perg.Wallpapers), "Não alterar o papel de parede", ""))
+	b.WriteString(m.wallLine(len(m.perg.PapelDeParede.Imagens), "Não alterar o papel de parede", ""))
 	b.WriteString("\n")
 	b.WriteString(help("↑/↓", "mover", "enter", "escolher", "q", "sair"))
 	return b.String()

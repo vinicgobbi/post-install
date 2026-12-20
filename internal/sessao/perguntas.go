@@ -75,17 +75,43 @@ type Pergunta struct {
 	Tipo TipoPergunta
 	// Avisos são mostrados junto da pergunta, antes dela.
 	Avisos []runlog.Entry
-	// NovaVersao é a versão oferecida (PerguntaAtualizacao).
-	NovaVersao string
-	// Sugestao é o usuário detectado ("" = nenhum; PerguntaUsuario).
+	// O que só vale para o tipo da pergunta: só o do Tipo é preenchido.
+	Atualizacao   DadosAtualizacao
+	Usuario       DadosUsuario
+	PapelDeParede DadosPapelDeParede
+	Extensoes     DadosExtensoes
+	Confirmacao   DadosConfirmacao
+}
+
+// DadosAtualizacao é o que a PerguntaAtualizacao apresenta.
+type DadosAtualizacao struct {
+	// Versao é a versão oferecida.
+	Versao string
+}
+
+// DadosUsuario é o que a PerguntaUsuario apresenta.
+type DadosUsuario struct {
+	// Sugestao é o usuário detectado ("" = nenhum).
 	Sugestao string
-	// Wallpapers são as imagens a escolher (PerguntaPapelDeParede).
-	Wallpapers []string
-	// Shell é a versão do GNOME Shell da máquina (PerguntaExtensoes).
+}
+
+// DadosPapelDeParede é o que a PerguntaPapelDeParede apresenta.
+type DadosPapelDeParede struct {
+	// Imagens são as imagens a escolher.
+	Imagens []string
+}
+
+// DadosExtensoes é o que a PerguntaExtensoes apresenta.
+type DadosExtensoes struct {
+	// Shell é a versão do GNOME Shell da máquina.
 	Shell string
-	// Extensoes são as extensões incompatíveis (PerguntaExtensoes).
-	Extensoes []Extensao
-	// Modulos são os módulos que vão rodar (PerguntaConfirmacao).
+	// Incompativeis são as extensões sem versão para ele.
+	Incompativeis []Extensao
+}
+
+// DadosConfirmacao é o que a PerguntaConfirmacao apresenta.
+type DadosConfirmacao struct {
+	// Modulos são os módulos que vão rodar.
 	Modulos []core.Module
 }
 
@@ -231,7 +257,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			case !pr.Interativo || pr.Sim:
 				decidida(tipo, avisos(runlog.Warn, novidade+" Execute de forma interativa para atualizar."))
 			default:
-				return &Pergunta{Tipo: tipo, NovaVersao: pr.NovaVersao}, false
+				return &Pergunta{Tipo: tipo, Atualizacao: DadosAtualizacao{Versao: pr.NovaVersao}}, false
 			}
 		case PerguntaVersaoNaoTestada:
 			// O aviso em si sai com os demais de Sys.Warnings; no dry-run,
@@ -256,7 +282,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 				s.impedir(avisos(runlog.Error, "Sem terminal interativo: informe o usuário com --user NOME."))
 				return nil, false
 			}
-			return &Pergunta{Tipo: tipo, Sugestao: s.usuarioSugerido()}, false
+			return &Pergunta{Tipo: tipo, Usuario: DadosUsuario{Sugestao: s.usuarioSugerido()}}, false
 		case PerguntaPapelDeParede:
 			if pr.WallpaperDado || len(pr.Wallpapers) == 0 || !s.Marcado("papel_parede") {
 				continue
@@ -265,7 +291,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 				decidida(tipo, avisos(runlog.Warn, "Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado."))
 				continue
 			}
-			return &Pergunta{Tipo: tipo, Wallpapers: pr.Wallpapers}, false
+			return &Pergunta{Tipo: tipo, PapelDeParede: DadosPapelDeParede{Imagens: pr.Wallpapers}}, false
 		case PerguntaExtensoes:
 			if !verificar && s.extensoes == nil && s.verificacaoNecessaria() {
 				return nil, true
@@ -284,7 +310,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 				decidida(tipo, verificados)
 				continue
 			}
-			return &Pergunta{Tipo: tipo, Avisos: verificados, Shell: shell, Extensoes: incompativeis}, false
+			return &Pergunta{Tipo: tipo, Avisos: verificados, Extensoes: DadosExtensoes{Shell: shell, Incompativeis: incompativeis}}, false
 		case PerguntaConfirmacao:
 			var avs []runlog.Entry
 			if !s.cfg.Inicial.modulosDados && !pr.Interativo {
@@ -296,7 +322,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 				decidida(tipo, avs)
 				continue
 			}
-			return &Pergunta{Tipo: tipo, Avisos: avs, Modulos: mods}, false
+			return &Pergunta{Tipo: tipo, Avisos: avs, Confirmacao: DadosConfirmacao{Modulos: mods}}, false
 		}
 	}
 	return nil, false

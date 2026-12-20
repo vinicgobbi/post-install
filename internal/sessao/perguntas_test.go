@@ -183,7 +183,7 @@ func TestPapelDeParedePerguntaComOModuloMarcado(t *testing.T) {
 	r.responderTodas(t, s)
 
 	p, ok := r.pergunta(sessao.PerguntaPapelDeParede)
-	if !ok || !slices.Equal(p.Wallpapers, fundos) {
+	if !ok || !slices.Equal(p.PapelDeParede.Imagens, fundos) {
 		t.Fatalf("pergunta do papel de parede: %+v (recebida %v)", p, ok)
 	}
 	if got := s.Escolhas().Wallpaper; got != fundos[1] {
@@ -216,8 +216,8 @@ func TestPapelDeParedeNaoAlterarDesmarcaOModulo(t *testing.T) {
 	if s.Marcado("papel_parede") {
 		t.Error(`"não alterar" deixou o papel de parede marcado`)
 	}
-	if p, ok := r.pergunta(sessao.PerguntaConfirmacao); !ok || slices.Contains(ids(p.Modulos), "papel_parede") {
-		t.Errorf("a confirmação lista %q (recebida %v)", ids(p.Modulos), ok)
+	if p, ok := r.pergunta(sessao.PerguntaConfirmacao); !ok || slices.Contains(ids(p.Confirmacao.Modulos), "papel_parede") {
+		t.Errorf("a confirmação lista %q (recebida %v)", ids(p.Confirmacao.Modulos), ok)
 	}
 }
 
@@ -263,7 +263,7 @@ func TestExtensoesIncompativeisPerguntaQuaisForcar(t *testing.T) {
 
 	p, ok := r.pergunta(sessao.PerguntaExtensoes)
 	want := []string{verificando, "Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente."}
-	if !ok || p.Shell != "48" || !slices.Equal(p.Extensoes, incompativeis) || !slices.Equal(textos(p), want) {
+	if !ok || p.Extensoes.Shell != "48" || !slices.Equal(p.Extensoes.Incompativeis, incompativeis) || !slices.Equal(textos(p), want) {
 		t.Fatalf("pergunta das extensões: %+v, avisos %q (recebida %v)", p, textos(p), ok)
 	}
 	if got := s.Escolhas().ForcarExtensoes; !slices.Equal(got, []string{"b@y"}) {
@@ -354,8 +354,8 @@ func TestExtensoesVerificadasUmaVez(t *testing.T) {
 	s.Verificar()
 
 	p, _ := r.pergunta(sessao.PerguntaExtensoes)
-	if p.Shell != "48" || !slices.Equal(p.Extensoes, incompativeis) {
-		t.Errorf("pergunta das extensões com %q, %v", p.Shell, p.Extensoes)
+	if p.Extensoes.Shell != "48" || !slices.Equal(p.Extensoes.Incompativeis, incompativeis) {
+		t.Errorf("pergunta das extensões com %q, %v", p.Extensoes.Shell, p.Extensoes.Incompativeis)
 	}
 	if v.chamadas != 1 {
 		t.Errorf("verificou as extensões %d vezes, queria 1", v.chamadas)
@@ -443,8 +443,8 @@ func TestConfirmacaoFinal(t *testing.T) {
 		if ok != cc.perguntar || !slices.Equal(textosDe(r.vistos), avisos) || !slices.Equal(ids(s.Selecionados()), []string{"base", "lib", "solto"}) {
 			t.Errorf("%s: perguntou %v, avisos %q, marcados %q", cc.nome, ok, textosDe(r.vistos), ids(s.Selecionados()))
 		}
-		if ok && !slices.Equal(ids(p.Modulos), ids(s.Selecionados())) {
-			t.Errorf("%s: a confirmação lista %q", cc.nome, ids(p.Modulos))
+		if ok && !slices.Equal(ids(p.Confirmacao.Modulos), ids(s.Selecionados())) {
+			t.Errorf("%s: a confirmação lista %q", cc.nome, ids(p.Confirmacao.Modulos))
 		}
 	}
 }
@@ -497,8 +497,8 @@ func TestUsuarioSugeridoPelaMaquina(t *testing.T) {
 
 		p, _ := s.Proxima()
 
-		if p.Tipo != sessao.PerguntaUsuario || p.Sugestao != cc.want {
-			t.Errorf("%s: pergunta %v, sugestão %q; queria %q", cc.nome, p.Tipo, p.Sugestao, cc.want)
+		if p.Tipo != sessao.PerguntaUsuario || p.Usuario.Sugestao != cc.want {
+			t.Errorf("%s: pergunta %v, sugestão %q; queria %q", cc.nome, p.Tipo, p.Usuario.Sugestao, cc.want)
 		}
 	}
 }
@@ -636,8 +636,8 @@ func TestOfertaDeAtualizacao(t *testing.T) {
 
 		p, ok := r.pergunta(sessao.PerguntaAtualizacao)
 		avisou := len(r.vistos) > 0 && r.vistos[0] == cc.aviso
-		if ok != cc.perguntar || (ok && p.NovaVersao != "v5.1.0") || avisou != (cc.aviso.Text != "") {
-			t.Errorf("%s: perguntou %v, versão %q, avisos %v", cc.nome, ok, p.NovaVersao, r.vistos)
+		if ok != cc.perguntar || (ok && p.Atualizacao.Versao != "v5.1.0") || avisou != (cc.aviso.Text != "") {
+			t.Errorf("%s: perguntou %v, versão %q, avisos %v", cc.nome, ok, p.Atualizacao.Versao, r.vistos)
 		}
 	}
 }
@@ -727,7 +727,7 @@ func TestSelecaoConfirmadaRecalculaAsPerguntas(t *testing.T) {
 	responder(sessao.PerguntaPapelDeParede, sessao.Resposta{Wallpaper: fundos[1]})
 	responder(sessao.PerguntaExtensoes, sessao.Resposta{Extensoes: []string{"b@y"}})
 	p, ok := s.Proxima()
-	if !ok || p.Tipo != sessao.PerguntaConfirmacao || !slices.Contains(ids(p.Modulos), "papel_parede") {
+	if !ok || p.Tipo != sessao.PerguntaConfirmacao || !slices.Contains(ids(p.Confirmacao.Modulos), "papel_parede") {
 		t.Fatalf("confirmação %+v (ok %v), queria com o papel de parede", p, ok)
 	}
 	if esc := s.Escolhas(); esc.Wallpaper != fundos[1] || !slices.Equal(esc.ForcarExtensoes, []string{"b@y"}) {

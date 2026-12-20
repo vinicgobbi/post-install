@@ -268,7 +268,7 @@ func (m *Model) tela(p sessao.Pergunta) (state, bool) {
 	case sessao.PerguntaVersaoNaoTestada:
 		return stateVersao, true
 	case sessao.PerguntaUsuario:
-		m.typing = p.Sugestao == ""
+		m.typing = p.Usuario.Sugestao == ""
 		if m.typing {
 			m.input.Focus()
 		}
@@ -428,7 +428,7 @@ func (m Model) updateUser(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.input.Focus()
 				return m, textinput.Blink
 			}
-			return m.chooseUser(m.perg.Sugestao)
+			return m.chooseUser(m.perg.Usuario.Sugestao)
 		}
 		return m, nil
 	}
@@ -437,7 +437,7 @@ func (m Model) updateUser(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "ctrl+c":
 		return m, tea.Quit
 	case "esc":
-		if m.perg.Sugestao == "" {
+		if m.perg.Usuario.Sugestao == "" {
 			return m, tea.Quit
 		}
 		m.typing, m.userErr = false, ""
@@ -476,7 +476,7 @@ func (m Model) viewUser() string {
 	b.WriteString(subtleStyle.Render("Grupos, shell, dotfiles, mise (Node, pnpm, Rust, Ruby) e Claude Code serão aplicados a este usuário."))
 	b.WriteString("\n\n")
 
-	if d := m.perg.Sugestao; d != "" {
+	if d := m.perg.Usuario.Sugestao; d != "" {
 		opcoes := []struct{ nome, info string }{
 			{d, "usuário detectado (quem executou o sudo)"},
 			{"Outro usuário…", ""},
@@ -505,7 +505,7 @@ func (m Model) viewUser() string {
 	switch {
 	case !m.typing:
 		b.WriteString(help("↑/↓", "mover", "enter", "escolher", "esc", "sair"))
-	case m.perg.Sugestao != "":
+	case m.perg.Usuario.Sugestao != "":
 		b.WriteString(help("enter", "continuar", "esc", "voltar"))
 	default:
 		b.WriteString(help("enter", "continuar", "esc", "sair"))
@@ -709,7 +709,7 @@ func (m Model) viewConfirm() string {
 	b.WriteString(m.header())
 	b.WriteString("\n")
 	// A lista é a da pergunta: a final, com as respostas já aplicadas.
-	selecionados := m.perg.Modulos
+	selecionados := m.perg.Confirmacao.Modulos
 	fmt.Fprintf(&b, "%s\n\n", boldStyle.Render(fmt.Sprintf("Iniciar a configuração com os %d módulos abaixo?", len(selecionados))))
 
 	var items []string

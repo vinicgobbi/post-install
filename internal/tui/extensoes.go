@@ -41,7 +41,7 @@ func (m Model) viewVerificando() string {
 // desmarcadas: por padrão não são instaladas, e o usuário marca as que quer
 // instalar mesmo assim.
 func (m Model) updateExtensoes(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	exts := m.perg.Extensoes
+	exts := m.perg.Extensoes.Incompativeis
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		return m, tea.Quit
@@ -76,14 +76,14 @@ func (m Model) viewExtensoes() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	b.WriteString(warnStyle.Bold(true).Render(fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s", m.perg.Shell)))
+	b.WriteString(warnStyle.Bold(true).Render(fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s", m.perg.Extensoes.Shell)))
 	b.WriteString("\n")
 	b.WriteString(lipgloss.NewStyle().Width(max(20, min(m.w, 100))).Render(
 		"Estas extensões não serão instaladas automaticamente. Marque as que quiser instalar mesmo assim — " +
 			"elas podem não funcionar corretamente (será instalada a versão mais recente publicada)."))
 	b.WriteString("\n\n")
 
-	for i, e := range m.perg.Extensoes {
+	for i, e := range m.perg.Extensoes.Incompativeis {
 		check := subtleStyle.Render("[ ]")
 		if slices.Contains(m.extMarcadas, e.UUID) {
 			check = warnStyle.Render("[✓]")

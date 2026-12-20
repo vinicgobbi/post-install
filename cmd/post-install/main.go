@@ -549,7 +549,7 @@ func runPlain(sys *sysinfo.Info, s *sessao.Sessao, upd *update.Release, out *pla
 			out.Handle(a)
 		}
 		if p.Tipo == sessao.PerguntaConfirmacao {
-			mostrarSelecionados(out, p.Modulos)
+			mostrarSelecionados(out, p.Confirmacao.Modulos)
 			confirmou = true
 		}
 		if code, sair := perguntarTexto(out, s, p, upd); sair {
@@ -617,14 +617,14 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 	var r sessao.Resposta
 	switch p.Tipo {
 	case sessao.PerguntaAtualizacao:
-		novidade := fmt.Sprintf("Nova versão disponível: %s (você está na %s).", p.NovaVersao, version)
+		novidade := fmt.Sprintf("Nova versão disponível: %s (você está na %s).", p.Atualizacao.Versao, version)
 		if confirmDefaultYes(novidade + " Atualizar agora (depois é preciso executar de novo)?") {
 			return aplicarAtualizacao(out, s, upd), true
 		}
 	case sessao.PerguntaVersaoNaoTestada, sessao.PerguntaConfirmacao:
 		pergunta := "Continuar mesmo assim, aceitando os riscos?"
 		if p.Tipo == sessao.PerguntaConfirmacao {
-			pergunta = fmt.Sprintf("Iniciar a configuração com os %d módulos acima?", len(p.Modulos))
+			pergunta = fmt.Sprintf("Iniciar a configuração com os %d módulos acima?", len(p.Confirmacao.Modulos))
 		}
 		if !confirm(pergunta) {
 			out.Warn("Operação cancelada pelo usuário.")
@@ -633,14 +633,14 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 		r.Sim = true
 	case sessao.PerguntaUsuario:
 		// promptUser já entrega o nome à sessão, que o valida.
-		if _, ok := promptUser(out, p.Sugestao, func(u string) error { return s.Responder(sessao.Resposta{Usuario: u}) }); !ok {
+		if _, ok := promptUser(out, p.Usuario.Sugestao, func(u string) error { return s.Responder(sessao.Resposta{Usuario: u}) }); !ok {
 			return fail(out, "Entrada encerrada sem um usuário: nada foi alterado."), true
 		}
 		return 0, false
 	case sessao.PerguntaPapelDeParede:
-		r.Wallpaper = promptWallpaper(out, p.Wallpapers)
+		r.Wallpaper = promptWallpaper(out, p.PapelDeParede.Imagens)
 	case sessao.PerguntaExtensoes:
-		for _, e := range p.Extensoes {
+		for _, e := range p.Extensoes.Incompativeis {
 			if confirm(fmt.Sprintf("Instalar %s mesmo assim (suporta até o GNOME %s; pode não funcionar corretamente)?", e.UUID, e.MaiorShell)) {
 				r.Extensoes = append(r.Extensoes, e.UUID)
 			}
