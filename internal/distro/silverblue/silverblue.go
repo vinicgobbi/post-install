@@ -9,7 +9,6 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/rede"
-	"github.com/vinicgobbi/post-install/internal/comum/repo"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/core"
@@ -189,27 +188,27 @@ const scriptCodeHost = "#!/bin/sh\n" +
 	"# Gerado pelo post-install: abre o VSCode da distrobox " + NomeBox + ".\n" +
 	"exec distrobox-enter -n " + NomeBox + " -- /usr/bin/code \"$@\"\n"
 
-// ConfigurarShell põe o Zsh e os dotfiles no host e, como a box tem
-// home própria, também nela: o mesmo bootstrap dos dotfiles roda lá dentro.
-// dotfiles são os dotfiles no commit fixado.
-func ConfigurarShell(c *core.Ctx, dotfiles repo.Pin) error {
-	if err := terminal.ConfigurarShell(c, dotfiles, "zsh", "git", "curl"); err != nil {
+// ConfigurarShell põe o Zsh e o Oh My Zsh no host e, como a box tem home
+// própria, também nela: o mesmo AplicarZsh roda lá dentro, lendo os
+// arquivos do pacote do host por /run/host.
+func ConfigurarShell(c *core.Ctx, z terminal.Zsh) error {
+	if err := terminal.ConfigurarShell(c, z, "zsh", "git", "zoxide"); err != nil {
 		return err
 	}
 	if !TemBox(c) {
 		return nil
 	}
 	box := NaBox(c)
-	c.Log.Infof("Configurando o Zsh e os dotfiles também na box %s...", NomeBox)
+	c.Log.Infof("Configurando o Zsh e o Oh My Zsh também na box %s...", NomeBox)
 	err := step(
-		func() error { return box.Pacotes.Instalar(box, nil, "zsh", "git", "curl") },
+		func() error { return box.Pacotes.Instalar(box, nil, "zsh", "git", "zoxide") },
 		func() error { return box.Run("usermod", "-s", "/usr/bin/zsh", c.User) },
-		func() error { return box.AsUser(terminal.ScriptDotfiles(dotfiles)) },
+		func() error { return terminal.AplicarZsh(box, z) },
 	)
 	if err != nil {
 		return err
 	}
-	c.Log.Successf("Zsh e dotfiles configurados também na box %s.", NomeBox)
+	c.Log.Successf("Zsh e Oh My Zsh configurados também na box %s.", NomeBox)
 	return nil
 }
 
@@ -284,15 +283,15 @@ func step(fns ...func() error) error {
 	return nil
 }
 
-// Shell é o módulo do Zsh e dos dotfiles. A box tem home própria: o Zsh e
-// os dotfiles vão para os dois lados.
-func Shell(dotfiles repo.Pin) core.Module {
+// Shell é o módulo do Zsh e do Oh My Zsh. A box tem home própria: o Zsh e
+// o Oh My Zsh vão para os dois lados.
+func Shell(z terminal.Zsh) core.Module {
 	return core.Module{
 		ID:      "shell",
 		Grupo:   core.GrupoTerminal,
-		Title:   "Zsh e dotfiles",
-		Desc:    "Zsh como shell padrão e os dotfiles pessoais (Oh My Zsh, plugins, tema, fontes e configurações), no host e na box " + NomeBox,
-		Camadas: []string{"zsh", "git", "curl"},
-		Run:     func(c *core.Ctx) error { return ConfigurarShell(c, dotfiles) },
+		Title:   "Zsh e Oh My Zsh",
+		Desc:    "Zsh como shell padrão, com o Oh My Zsh, os plugins (autosuggestions, syntax-highlighting e zoxide), o tema, os aliases do autor e a FiraCode Nerd Font (ícones do ls), no host e na box " + NomeBox,
+		Camadas: []string{"zsh", "git", "zoxide"},
+		Run:     func(c *core.Ctx) error { return ConfigurarShell(c, z) },
 	}
 }

@@ -73,7 +73,8 @@ func InstalarRuby(c *core.Ctx, pkgs ...string) error {
 }
 
 // ScriptMise ativa o mise no .zshrc e no .bashrc (uma vez só). Roda depois
-// do módulo shell, porque o instalador do Oh My Zsh troca o ~/.zshrc.
+// do módulo shell, que troca pelo template do Oh My Zsh um ~/.zshrc que
+// não o carrega.
 const ScriptMise = `for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
     [ -f "$rc" ] || continue
     sh=$(basename "$rc" rc | tr -d .)

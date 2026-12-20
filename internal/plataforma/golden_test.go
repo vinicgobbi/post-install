@@ -152,7 +152,7 @@ var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
 
 // fixturesConfig são os arquivos de testdata/config copiados para Config/
 // (os mesmos caminhos).
-var fixturesConfig = []string{core.ArqExtensoes, core.ArqExtensoesDconf, core.ArqAtalhosGNOME, core.ArqAtalhosCinnamon, core.ArqFavoritos, core.ArqPastas, core.ArqPainelKDE, core.ArqPainelKDEViews}
+var fixturesConfig = []string{core.ArqExtensoes, core.ArqExtensoesDconf, core.ArqAtalhosGNOME, core.ArqAtalhosCinnamon, core.ArqFavoritos, core.ArqPastas, core.ArqPainelKDE, core.ArqPainelKDEViews, core.ArqOpenLogi}
 
 func arq(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s), Mode: 0o644} }
 
@@ -284,7 +284,22 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	h.arquivos[ovpn+"empresa.ovpn"] = arq("client\nremote vpn.exemplo.test 1194\ndhcp-option DNS 10.0.0.1\ndhcp-option DOMAIN corp.exemplo.test\n")
 	h.arquivos[ovpn+"escritorio.ovpn"] = &fstest.MapFile{Data: []byte("client\n"), Mode: 0o600}
 	comConfigClaude(h)
+	comConfigZsh(h)
 	return c
+}
+
+// comConfigZsh põe em Config/comum/zsh do pacote um alias e o tema, que o
+// módulo shell copia para o custom do Oh My Zsh, e responde a leitura do
+// ~/.zshrc (ainda o template do Oh My Zsh) e a última release das Nerd
+// Fonts.
+func comConfigZsh(h *hostFalso) {
+	zsh := strings.TrimPrefix(dirPacote, "/") + "/Config/" + core.DirZsh + "/"
+	h.arquivos[zsh+"aliases.zsh"] = arq("alias cls=\"clear\"\n")
+	h.arquivos[zsh+"themes/detail.zsh-theme"] = arq("PROMPT='%n> '\n")
+	h.comandos[`[ana] printf '%s\n' '<<<post-install:zshrc>>>'; cat "$HOME/.zshrc"; printf '%s' '<<<post-install:fim>>>'`] =
+		"<<<post-install:zshrc>>>\nexport ZSH=\"$HOME/.oh-my-zsh\"\nZSH_THEME=\"robbyrussell\"\nplugins=(git)\nsource $ZSH/oh-my-zsh.sh\n<<<post-install:fim>>>"
+	h.http["https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"] =
+		`{"assets":[{"name":"FiraCode.tar.xz","browser_download_url":"https://github.com/ryanoasis/nerd-fonts/releases/download/v9.9.9/FiraCode.tar.xz","digest":"sha256:` + sha + `"}]}`
 }
 
 // comConfigClaude põe na pasta Claude/ do pacote um CLAUDE.md e um agente
@@ -532,6 +547,7 @@ func silverblueLimpo(t *testing.T) cenario {
 	h.arquivos["etc/group"] = arq("root:x:0:\nwheel:x:10:ana\nana:x:1000:\n")
 	h.arquivos["usr/lib/group"] = arq("root:x:0:\nkvm:x:36:qemu\nlibvirt:x:968:\n")
 	comConfigClaude(h)
+	comConfigZsh(h)
 	return c
 }
 
@@ -595,7 +611,9 @@ func normalizar(s string) string {
 	s = strings.NewReplacer(aur...).Replace(s)
 	return strings.NewReplacer(
 		runner.Marca, "<data-hora>",
-		pins.Dotfiles.Commit, "<dotfilesCommit>",
+		pins.OhMyZsh.Commit, "<ohMyZshCommit>",
+		pins.PluginsZsh[0].Commit, "<zshAutosuggestionsCommit>",
+		pins.PluginsZsh[1].Commit, "<zshSyntaxHighlightingCommit>",
 		pins.VSCodeNautilus.Commit, "<vscodeNautilusCommit>",
 		pins.CopiarCaminho.Commit, "<copypathCommit>",
 	).Replace(s)

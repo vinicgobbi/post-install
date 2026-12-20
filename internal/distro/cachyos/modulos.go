@@ -4,6 +4,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/appimage"
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/rede"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
@@ -25,7 +26,7 @@ func sistemaEApps() []core.Module {
 		Ferramentas(),
 		// O padrão do CachyOS é o fish; o módulo troca para o zsh como nas
 		// outras.
-		terminal.Shell(pins.Dotfiles, "zsh", "git", "curl"),
+		terminal.Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh}, "zsh", "git", "zoxide"),
 		FirefoxThunderbird(),
 		Chrome(pins.AUR),
 		Bitwarden(),
@@ -34,6 +35,7 @@ func sistemaEApps() []core.Module {
 		flatpak.Jogos(flatpak.Flathub),
 		appimage.AppImages(),
 		OpenLogi(),
+		openlogi.ModuloConfig(false),
 		GitGCM(),
 		Podman(),
 		VSCode(pins.AUR),
