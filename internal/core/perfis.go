@@ -29,7 +29,7 @@ var Perfis = []Perfil{PerfilEssencial, PerfilDev, PerfilCompleto}
 var Cuidados = map[string]string{
 	"remover_libreoffice": "remove o LibreOffice instalado",
 	"flatpaks_jogos":      "instala lojas e launchers de jogos",
-	"shell":               "troca o shell padrão e aplica os dotfiles do autor no ~/.zshrc",
+	"shell":               "troca o shell padrão e aplica o tema do autor no ~/.zshrc",
 	"deploy_dev":          "ferramenta de deploy dos projetos do autor",
 	"menu_apps":           "substitui os favoritos e as pastas do menu (no KDE, os painéis)",
 }

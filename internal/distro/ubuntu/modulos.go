@@ -25,9 +25,9 @@ func sistemaEApps(kde bool) []core.Module {
 		Mirrors(),
 		Atualizacao(),
 		// O shell vem antes dos módulos que escrevem no ~/.zshrc (mise, node,
-		// ruby): o instalador do Oh My Zsh troca o arquivo.
+		// ruby): ele troca pelo template do Oh My Zsh um .zshrc que não o carrega.
 		Ferramentas(),
-		terminal.Shell(pins.Dotfiles, "zsh", "git", "curl"),
+		terminal.Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh}, "zsh", "git", "zoxide"),
 		FirefoxThunderbird(),
 		Chrome(),
 		Bitwarden(),

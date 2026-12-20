@@ -26,7 +26,7 @@ func sistemaEApps(kde bool) []core.Module {
 		Atualizacao(),
 		Ferramentas(),
 		// O chsh fica no util-linux, que já vem no Workstation.
-		terminal.Shell(pins.Dotfiles, "zsh", "git", "curl", "util-linux"),
+		terminal.Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh}, "zsh", "git", "zoxide", "util-linux"),
 		FirefoxThunderbird(),
 		Chrome(),
 		Bitwarden(),

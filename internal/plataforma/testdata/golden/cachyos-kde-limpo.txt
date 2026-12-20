@@ -19,9 +19,9 @@
 [INFO] [dry-run] pacman -Rns --noconfirm tea
 [OK] Ferramentas de terminal instaladas.
 
-== shell (Zsh e dotfiles)
-[INFO] Configurando o Zsh e os dotfiles para ana...
-[INFO] [dry-run] pacman -S --needed --noconfirm zsh git curl
+== shell (Zsh e Oh My Zsh)
+[INFO] Configurando o Zsh e o Oh My Zsh para ana...
+[INFO] [dry-run] pacman -S --needed --noconfirm zsh git zoxide
 => ERRO: zsh não encontrado: exec: "zsh": executable file not found in $PATH
 
 == firefox_thunderbird (Firefox e Thunderbird)

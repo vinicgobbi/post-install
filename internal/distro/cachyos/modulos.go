@@ -25,7 +25,7 @@ func sistemaEApps() []core.Module {
 		Ferramentas(),
 		// O padrão do CachyOS é o fish; o módulo troca para o zsh como nas
 		// outras.
-		terminal.Shell(pins.Dotfiles, "zsh", "git", "curl"),
+		terminal.Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh}, "zsh", "git", "zoxide"),
 		FirefoxThunderbird(),
 		Chrome(pins.AUR),
 		Bitwarden(),
