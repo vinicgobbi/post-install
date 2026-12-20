@@ -6,6 +6,8 @@ package sessao
 
 import (
 	"context"
+	"os"
+	"slices"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/sistema"
@@ -41,17 +43,71 @@ type Config struct {
 	// Travas reconhece o gerenciador de pacotes ocupado (nil = as do
 	// sistema).
 	Travas runner.Travas
+	// Modulos são os módulos disponíveis nesta distribuição e desktop, na
+	// ordem de execução: é sobre eles que a seleção é feita.
+	Modulos []core.Module
+	// Inicial são os módulos que começam marcados (veja
+	// SelecionarInicial).
+	Inicial Inicial
+	// Preparo decide as perguntas: as respostas vindas por flag e o que
+	// foi consultado antes da interface.
+	Preparo Preparo
+	// Getenv lê as variáveis de ambiente, para sugerir o usuário alvo
+	// (nil = as do processo).
+	Getenv func(string) string
+	// VerificarExtensoes consulta, pelo runner dado (que usa o Host), a
+	// versão do GNOME Shell da máquina e as extensões sem versão para ela.
+	// Vem de quem conhece o desktop; nil = não há o que verificar. A sessão
+	// a chama no máximo uma vez, só quando a pergunta de extensões passa a
+	// ser necessária.
+	VerificarExtensoes func(r *runner.Runner) (shell string, incompativeis []Extensao, err error)
+	// Executavel e Argumentos são a linha de comando desta execução (o
+	// caminho do binário e os argumentos, sem ele), para montar os
+	// comandos que a repetem ("" = não há como repetir).
+	Executavel string
+	Argumentos []string
 }
 
 // Sessao é uma execução do post-install.
-type Sessao struct{ cfg Config }
+type Sessao struct {
+	cfg Config
+	// sel diz, para cada módulo de cfg.Modulos, se ele está marcado.
+	sel []bool
+	// esc são as escolhas das flags e das respostas.
+	esc core.Escolhas
+	// confirmada diz se a seleção já foi confirmada (veja
+	// SelecaoConfirmada).
+	confirmada bool
+	// avisos são os do que foi decidido sem perguntar, ainda não lidos
+	// (veja Avisos).
+	avisos []runlog.Entry
+	// impedida diz que a execução não pode seguir (veja Impedida).
+	impedida bool
+	// feitas são as perguntas já respondidas (ou decididas sem perguntar).
+	feitas map[TipoPergunta]bool
+	// pendente é a pergunta devolvida por Proxima e ainda não respondida.
+	pendente *Pergunta
+	// extensoes é o resultado da verificação das extensões (nil = ainda
+	// não verificadas).
+	extensoes *verificacao
+}
 
-// Nova devolve a sessão com a configuração dada.
+// Nova devolve a sessão com a configuração dada, com os módulos de
+// cfg.Inicial marcados.
 func Nova(cfg Config) *Sessao {
 	if cfg.Travas == nil {
 		cfg.Travas = pacotes.NovasTravas()
 	}
-	return &Sessao{cfg: cfg}
+	if cfg.Getenv == nil {
+		cfg.Getenv = os.Getenv
+	}
+	s := &Sessao{cfg: cfg, sel: make([]bool, len(cfg.Modulos)), feitas: map[TipoPergunta]bool{}}
+	for i, m := range cfg.Modulos {
+		s.sel[i] = slices.Contains(cfg.Inicial.marcados, m.ID)
+	}
+	p := cfg.Preparo
+	s.esc = core.Escolhas{User: p.Usuario, Wallpaper: p.PapelDeParede, ForcarExtensoes: p.ForcarExtensoes}
+	return s
 }
 
 // Contexto monta o Ctx que os módulos mods recebem, com as escolhas esc e

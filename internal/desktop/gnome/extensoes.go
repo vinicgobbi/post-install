@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -250,44 +249,59 @@ func getExtensoes(transporte http.RoundTripper) func(u string) ([]byte, error) {
 }
 
 // VerificarExtensoes roda antes da execução (sem root, sem o Ctx) para a
-// interface perguntar sobre as extensões sem versão compatível. Devolve a
-// versão do GNOME Shell e as incompatíveis; sem GNOME ou sem a lista (o
-// extensoes.txt), nada.
-func VerificarExtensoes(lista string) (string, []ExtInfo) {
-	ativar, _, git, err := lerListaExtensoes(maquinaReal, lista)
-	if err != nil || !runner.Exists("gnome-shell") {
-		return "", nil
+// interface perguntar sobre as extensões sem versão compatível. Consulta a
+// máquina e o extensions.gnome.org pelo runner r (e, por ele, pelo Host).
+// Devolve a versão do GNOME Shell e as incompatíveis; sem GNOME ou sem a
+// lista (o extensoes.txt), nada. Erro: não deu para verificar (todas, se
+// faltar a versão do GNOME Shell, ou as citadas, que ficam de fora das
+// devolvidas).
+func VerificarExtensoes(r *runner.Runner, lista string) (string, []ExtInfo, error) {
+	ativar, _, git, err := lerListaExtensoes(r, lista)
+	if errors.Is(err, os.ErrNotExist) || !r.Exists("gnome-shell") {
+		return "", nil, nil
 	}
-	out, err := exec.Command("gnome-shell", "--version").Output()
 	if err != nil {
-		return "", nil
+		return "", nil, err
 	}
-	shell := majorDaVersao(string(out))
+	out, err := r.Output("gnome-shell", "--version")
+	if err != nil {
+		return "", nil, err
+	}
+	shell := majorDaVersao(out)
 
-	get := getExtensoes(nil)
+	var transporte http.RoundTripper
+	if r.Host != nil {
+		transporte = r.Host.Transport()
+	}
+	get := getExtensoes(transporte)
 
-	var (
-		mu      sync.Mutex
-		wg      sync.WaitGroup
-		incompt []ExtInfo
-	)
-	for _, uuid := range ativar {
-		if _, ok := git[uuid]; ok || extensaoDoSistema(maquinaReal, uuid) {
+	infos := make([]ExtInfo, len(ativar))
+	errs := make([]error, len(ativar))
+	var wg sync.WaitGroup
+	for i, uuid := range ativar {
+		if _, ok := git[uuid]; ok || extensaoDoSistema(r, uuid) {
 			continue
 		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if info, err := ConsultarExtensao(get, uuid, shell); err == nil && !info.Compativel {
-				mu.Lock()
-				incompt = append(incompt, info)
-				mu.Unlock()
+			info, err := ConsultarExtensao(get, uuid, shell)
+			if err != nil {
+				errs[i] = fmt.Errorf("%s: %w", uuid, err)
+				return
 			}
+			infos[i] = info
 		}()
 	}
 	wg.Wait()
+	var incompt []ExtInfo
+	for _, info := range infos {
+		if info.UUID != "" && !info.Compativel {
+			incompt = append(incompt, info)
+		}
+	}
 	slices.SortFunc(incompt, func(a, b ExtInfo) int { return strings.Compare(a.UUID, b.UUID) })
-	return shell, incompt
+	return shell, incompt, errors.Join(errs...)
 }
 
 // semControle troca caracteres de controle crus por espaço: o
@@ -327,7 +341,7 @@ func mesclar(base, incluir, remover []string) []string {
 // Extensoes instala, ativa e configura as extensões de Config/gnome/extensoes.txt.
 func Extensoes() core.Module {
 	return core.Module{
-		ID:    "extensoes",
+		ID:    core.IDExtensoes,
 		Grupo: core.GrupoDesktop,
 		Title: "Extensões do GNOME",
 		Desc:  "Instala (extensions.gnome.org ou repositório git), ativa e configura as extensões de Config/gnome/extensoes.txt e Config/gnome/extensoes.dconf",

@@ -5,6 +5,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/vinicgobbi/post-install/internal/sessao"
 )
 
 // ---- Tela: versão da distribuição não testada ----
@@ -26,7 +28,7 @@ func (m Model) updateVersao(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.versaoChoice == 0 {
 			return m, tea.Quit
 		}
-		m.state = m.depoisVersao
+		return m.responder(sessao.Resposta{Sim: true})
 	}
 	return m, nil
 }

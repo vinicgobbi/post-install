@@ -6,6 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/vinicgobbi/post-install/internal/sessao"
 )
 
 // ---- Tela: nova versão disponível ----
@@ -37,8 +39,7 @@ func (m Model) updateAtualizacao(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.updChoice = 1
 	case "enter", " ":
 		if m.updChoice == 1 {
-			m.state = m.depoisAtualizacao
-			return m, nil
+			return m.responder(sessao.Resposta{})
 		}
 		m.atualizando, m.updErr = true, ""
 		apply := m.cfg.ApplyUpdate

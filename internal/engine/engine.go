@@ -202,3 +202,16 @@ func runSafe(m core.Module, c *core.Ctx) (err error) {
 	}()
 	return m.Run(c)
 }
+
+// NaoConcluidos são os IDs dos módulos que falharam, foram pulados ou
+// cancelados: os que uma nova execução precisa rodar.
+func NaoConcluidos(results []Result) []string {
+	var ids []string
+	for _, r := range results {
+		switch r.Status {
+		case Failed, Skipped, Canceled:
+			ids = append(ids, r.Module.ID)
+		}
+	}
+	return ids
+}

@@ -18,13 +18,27 @@ import (
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
-	"github.com/vinicgobbi/post-install/internal/tui"
 )
 
-// maquina é uma máquina falsa só com os arquivos dados.
-type maquina struct{ arquivos fstest.MapFS }
+// maquina é uma máquina falsa só com os arquivos e as consultas dados.
+type maquina struct {
+	arquivos fstest.MapFS
+	// comandos é a saída de cada consulta que dá certo, pela linha de
+	// comando ("id -u -- ana"); as demais falham.
+	comandos map[string]string
+	// erros é o erro de cada consulta que não chega a rodar, pela linha de
+	// comando (ex.: o binário não existe).
+	erros map[string]error
+}
 
-func (m maquina) Consultar(string, []string) ([]byte, []byte, error) {
+func (m maquina) Consultar(name string, args []string) ([]byte, []byte, error) {
+	linha := strings.Join(append([]string{name}, args...), " ")
+	if out, ok := m.comandos[linha]; ok {
+		return []byte(out), nil, nil
+	}
+	if err, ok := m.erros[linha]; ok {
+		return nil, nil, err
+	}
 	return nil, nil, errors.New("sem resposta na máquina falsa")
 }
 func (m maquina) LookPath(name string) (string, error) { return "", exec.ErrNotFound }
@@ -123,7 +137,7 @@ func TestExecutaPeloEngine(t *testing.T) {
 		}
 	}
 	// A repetição roda de novo o que falhou e o que foi pulado por causa dele.
-	if got := tui.NaoConcluidos(res); !slices.Equal(got, []string{"base", "depende"}) {
+	if got := engine.NaoConcluidos(res); !slices.Equal(got, []string{"base", "depende"}) {
 		t.Errorf("a repetição rodaria %q, queria [base depende]", got)
 	}
 	if len(eventos) == 0 {
@@ -171,5 +185,286 @@ func TestContextoLevaEscolhasEDistro(t *testing.T) {
 	cancelar()
 	if c.Runner.Ctx.Err() == nil {
 		t.Error("o contexto dos módulos não foi cancelado junto")
+	}
+}
+
+// catalogo são módulos de teste de vários grupos: "go" e "mise" de
+// desenvolvimento (go depende de mise), "tailscale" de rede, "shell" com
+// cuidado e "atualizacao" e "limpeza" de sistema.
+func catalogo() []core.Module {
+	return []core.Module{
+		{ID: "atualizacao", Title: "Atualização", Grupo: core.GrupoSistema},
+		{ID: "mise", Title: "Mise", Grupo: core.GrupoDesenvolvimento},
+		{ID: "go", Title: "Go", Grupo: core.GrupoDesenvolvimento, Deps: []string{"mise"}},
+		{ID: "tailscale", Title: "Tailscale", Grupo: core.GrupoRede},
+		{ID: "shell", Title: "Zsh e dotfiles", Grupo: core.GrupoTerminal},
+		{ID: "limpeza", Title: "Limpeza", Grupo: core.GrupoSistema},
+	}
+}
+
+// sessaoCom é uma sessão com os módulos mods disponíveis, sem nenhum
+// marcado.
+func sessaoCom(t *testing.T, mods []core.Module) *sessao.Sessao {
+	t.Helper()
+	return selecionada(t, mods, sessao.Inicial{}, sessao.Preparo{})
+}
+
+// selecionada é a sessão com os módulos mods disponíveis, a seleção inicial
+// ini e o preparo pr.
+func selecionada(t *testing.T, mods []core.Module, ini sessao.Inicial, pr sessao.Preparo) *sessao.Sessao {
+	t.Helper()
+	var reg registro
+	return sessao.Nova(sessao.Config{
+		Sys:     &sysinfo.Info{Familia: sysinfo.Ubuntu},
+		Distro:  core.Distro{Nome: "teste"},
+		Log:     reg.logger(t),
+		DryRun:  true,
+		WorkDir: "/tmp/post-install-teste",
+		Host:    maquina{arquivos: fstest.MapFS{}},
+		Modulos: mods,
+		Inicial: ini,
+		Preparo: pr,
+	})
+}
+
+// selecionando faz a seleção inicial pedida sobre os módulos mods (conhecidos,
+// mais os IDs extras, conhecidos só em outras distribuições) e devolve a
+// sessão com ela, os avisos e o erro.
+func selecionando(t *testing.T, mods []core.Module, pedido sessao.SelecaoInicial, extras ...string) (*sessao.Sessao, []string, error) {
+	t.Helper()
+	ini, avisos, err := sessao.SelecionarInicial(mods, append(ids(mods), extras...), pedido)
+	return selecionada(t, mods, ini, sessao.Preparo{}), avisos, err
+}
+
+// ids são os IDs dos módulos mods, na ordem.
+func ids(mods []core.Module) []string {
+	var out []string
+	for _, m := range mods {
+		out = append(out, m.ID)
+	}
+	return out
+}
+
+func TestSelecaoInicialPeloPerfil(t *testing.T) {
+	casos := []struct {
+		perfil core.Perfil
+		want   []string
+	}{
+		{core.PerfilEssencial, []string{"atualizacao", "limpeza"}},
+		{core.PerfilDev, []string{"atualizacao", "mise", "go", "limpeza"}},
+		{core.PerfilCompleto, []string{"atualizacao", "mise", "go", "tailscale", "shell", "limpeza"}},
+	}
+	for _, cc := range casos {
+		s, avisos, err := selecionando(t, catalogo(), sessao.SelecaoInicial{Perfil: cc.perfil})
+		if err != nil || len(avisos) != 0 {
+			t.Errorf("perfil %s: avisos %q, erro %v", cc.perfil, avisos, err)
+		}
+		if got := ids(s.Selecionados()); !slices.Equal(got, cc.want) {
+			t.Errorf("perfil %s: marcados %q, queria %q", cc.perfil, got, cc.want)
+		}
+	}
+}
+
+func TestSelecaoInicialPelasFlags(t *testing.T) {
+	casos := []struct {
+		nome   string
+		pedido sessao.SelecaoInicial
+		want   []string
+		avisos []string
+	}{
+		{"--modules ignora o perfil", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "shell, go"}, []string{"go", "shell"}, nil},
+		{"--skip desmarca do perfil", sessao.SelecaoInicial{Perfil: core.PerfilDev, Pular: "go"}, []string{"atualizacao", "mise", "limpeza"}, nil},
+		{"--modules e --skip", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,tailscale", Pular: "tailscale"}, []string{"go"}, nil},
+		{"--perfil dado com --modules", sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "limpeza"}, []string{"limpeza"},
+			[]string{"Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados."}},
+		{"ID de outra distribuição", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,podman"}, []string{"go"},
+			[]string{`Módulo "podman" não está disponível nesta distribuição: ignorado.`}},
+	}
+	for _, cc := range casos {
+		s, avisos, err := selecionando(t, catalogo(), cc.pedido, "podman")
+		if err != nil {
+			t.Errorf("%s: erro %v", cc.nome, err)
+			continue
+		}
+		if !slices.Equal(avisos, cc.avisos) {
+			t.Errorf("%s: avisos %q, queria %q", cc.nome, avisos, cc.avisos)
+		}
+		if got := ids(s.Selecionados()); !slices.Equal(got, cc.want) {
+			t.Errorf("%s: marcados %q, queria %q", cc.nome, got, cc.want)
+		}
+	}
+}
+
+func TestSelecaoInicialComIDDesconhecido(t *testing.T) {
+	for _, pedido := range []sessao.SelecaoInicial{{Modulos: "go,nao_existe"}, {Pular: "nao_existe"}} {
+		_, _, err := selecionando(t, catalogo(), pedido)
+		if err == nil || !strings.Contains(err.Error(), `módulo desconhecido: "nao_existe"`) {
+			t.Errorf("%+v: erro %v, queria módulo desconhecido", pedido, err)
+		}
+	}
+}
+
+// Os IDs renomeados continuam valendo em --modules e --skip, com um aviso.
+func TestSelecaoInicialComIDAntigo(t *testing.T) {
+	mods := append(catalogo(), core.Module{ID: "extensoes", Title: "Extensões", Grupo: core.GrupoDesktop})
+	aviso := `O módulo "extensoes_gnome" agora se chama "extensoes"; o nome antigo continua valendo.`
+
+	s, avisos, err := selecionando(t, mods, sessao.SelecaoInicial{Modulos: "extensoes_gnome"})
+	if err != nil || !slices.Equal(avisos, []string{aviso}) || !slices.Equal(ids(s.Selecionados()), []string{"extensoes"}) {
+		t.Errorf("--modules: marcados %q, avisos %q, erro %v", ids(s.Selecionados()), avisos, err)
+	}
+
+	s, avisos, err = selecionando(t, mods, sessao.SelecaoInicial{Perfil: core.PerfilCompleto, Pular: "extensoes_gnome"})
+	if err != nil || !slices.Equal(avisos, []string{aviso}) || slices.Contains(ids(s.Selecionados()), "extensoes") {
+		t.Errorf("--skip: marcados %q, avisos %q, erro %v", ids(s.Selecionados()), avisos, err)
+	}
+}
+
+// cadeia são três módulos em que "app" depende de "lib" e "lib" de "base".
+func cadeia() []core.Module {
+	return []core.Module{
+		{ID: "base", Title: "Base"},
+		{ID: "lib", Title: "Lib", Deps: []string{"base"}},
+		{ID: "app", Title: "App", Deps: []string{"lib"}},
+		{ID: "solto", Title: "Solto"},
+	}
+}
+
+func TestMarcarPuxaAsDependencias(t *testing.T) {
+	s := sessaoCom(t, cadeia())
+
+	puxados := s.Marcar("app")
+
+	if !slices.Equal(puxados, []string{"Lib", "Base"}) {
+		t.Errorf("marcados junto: %q, queria [Lib Base]", puxados)
+	}
+	if got := ids(s.Selecionados()); !slices.Equal(got, []string{"base", "lib", "app"}) {
+		t.Errorf("marcados %q", got)
+	}
+	if !s.Marcado("app") || s.Marcado("solto") {
+		t.Errorf("Marcado: app %v, solto %v", s.Marcado("app"), s.Marcado("solto"))
+	}
+	if puxados := s.Marcar("lib"); len(puxados) != 0 {
+		t.Errorf("com as dependências já marcadas, marcou junto %q", puxados)
+	}
+}
+
+func TestDesmarcarDerrubaOsDependentes(t *testing.T) {
+	s := sessaoCom(t, cadeia())
+	s.MarcarTodos()
+
+	derrubados := s.Desmarcar("base")
+
+	if !slices.Equal(derrubados, []string{"Lib", "App"}) {
+		t.Errorf("desmarcados junto: %q, queria [Lib App]", derrubados)
+	}
+	if got := ids(s.Selecionados()); !slices.Equal(got, []string{"solto"}) {
+		t.Errorf("marcados %q", got)
+	}
+	s.DesmarcarTodos()
+	if got := s.Selecionados(); len(got) != 0 {
+		t.Errorf("DesmarcarTodos deixou %q", ids(got))
+	}
+}
+
+// Uma seleção vinda de --modules pode deixar dependências de fora: a
+// confirmação (decidida sem perguntar, sem terminal) as marca, com um aviso
+// cada; confirmada de novo, já não há o que avisar.
+func TestConfirmacaoCompletaAsDependencias(t *testing.T) {
+	ini, _, err := sessao.SelecionarInicial(cadeia(), ids(cadeia()), sessao.SelecaoInicial{Modulos: "app"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := selecionada(t, cadeia(), ini, sessao.Preparo{Usuario: "ana"})
+	s.SelecaoConfirmada()
+
+	_, ok := s.Proxima()
+
+	want := []string{
+		"'App' depende de 'Lib': selecionando automaticamente.",
+		"'App' depende de 'Base': selecionando automaticamente.",
+	}
+	if avisos := textosDe(s.Avisos()); ok || !slices.Equal(avisos, want) {
+		t.Errorf("perguntou %v, avisos %q; queria só os avisos %q", ok, avisos, want)
+	}
+	if got := ids(s.Selecionados()); !slices.Equal(got, []string{"base", "lib", "app"}) {
+		t.Errorf("marcados %q", got)
+	}
+	s.SelecaoConfirmada()
+	s.Proxima()
+	if avisos := s.Avisos(); len(avisos) != 0 {
+		t.Errorf("com tudo resolvido, avisou %q", textosDe(avisos))
+	}
+}
+
+// Com --perfil dado e --modules, o aviso do perfil aparece mesmo que um ID
+// seja desconhecido, como antes de a seleção vir para a sessão.
+func TestSelecaoInicialComErroMantemAvisoDoPerfil(t *testing.T) {
+	_, avisos, err := selecionando(t, catalogo(), sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "apps_gnome,nao_existe"})
+	want := []string{"Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados."}
+	if err == nil || !slices.Equal(avisos, want) {
+		t.Errorf("avisos %q, erro %v; queria %q e erro", avisos, err, want)
+	}
+}
+
+// repetindo executa, numa sessão com a linha de comando args e o --user
+// usuario, os módulos go (que falha), node (que depende dele) e mise (que
+// conclui), e devolve o comando para repetir o que não terminou.
+func repetindo(t *testing.T, args []string, usuario string) string {
+	t.Helper()
+	var reg registro
+	mods := []core.Module{
+		modulo("mise", nada),
+		modulo("go", func(*core.Ctx) error { return errors.New("quebrou") }),
+		modulo("node", nada, "go"),
+	}
+	s := sessao.Nova(sessao.Config{
+		Sys:        &sysinfo.Info{Familia: sysinfo.Ubuntu},
+		Distro:     core.Distro{Nome: "teste"},
+		DryRun:     true,
+		Host:       maquina{arquivos: fstest.MapFS{}, comandos: map[string]string{"id -u -- " + usuario: "1000\n"}},
+		Log:        reg.logger(t),
+		WorkDir:    "/tmp/post-install-teste",
+		Modulos:    mods,
+		Executavel: "/opt/pi/post-install",
+		Argumentos: args,
+		Preparo:    sessao.Preparo{Usuario: usuario},
+	})
+	s.MarcarTodos()
+	res := s.Executar(context.Background(), s.Escolhas(), s.Selecionados(), func(any) {})
+	return s.Repetir(res)
+}
+
+// O comando para repetir roda de novo o que falhou e o que foi pulado por
+// causa disso, com as opções da execução: troca o --modules e o --skip
+// pelos módulos que não terminaram e acrescenta o --user escolhido.
+func TestRepetirOQueNaoTerminou(t *testing.T) {
+	casos := []struct {
+		args    []string
+		usuario string
+		want    string
+	}{
+		{nil, "ana", "sudo /opt/pi/post-install --user ana --modules go,node"},
+		{[]string{"--no-tui", "--modules", "go,mise,node", "--yes"}, "ana", "sudo /opt/pi/post-install --no-tui --yes --user ana --modules go,node"},
+		{[]string{"-skip=flatpaks_jogos", "--user", "bia", "--wallpaper", "praia azul.jpg"}, "bia", "sudo /opt/pi/post-install --user bia --wallpaper 'praia azul.jpg' --modules go,node"},
+		{[]string{"--user=bia", "--modules=go"}, "bia", "sudo /opt/pi/post-install --user=bia --modules go,node"},
+	}
+	for _, c := range casos {
+		if got := repetindo(t, c.args, c.usuario); got != c.want {
+			t.Errorf("args %q: repetir %q, queria %q", c.args, got, c.want)
+		}
+	}
+}
+
+// Sem nada que não terminou, não há o que repetir.
+func TestRepetirSemFalhasNaoMostraComando(t *testing.T) {
+	var reg registro
+	s := sessao.Nova(sessao.Config{Sys: &sysinfo.Info{}, Log: reg.logger(t), DryRun: true, Host: maquina{arquivos: fstest.MapFS{}},
+		Executavel: "/opt/pi/post-install", Preparo: sessao.Preparo{Usuario: "ana"}})
+
+	res := s.Executar(context.Background(), s.Escolhas(), []core.Module{modulo("a", nada)}, func(any) {})
+
+	if got := s.Repetir(res); got != "" {
+		t.Errorf("sem falhas, repetir %q", got)
 	}
 }

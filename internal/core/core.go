@@ -138,3 +138,14 @@ type Escolhas struct {
 	Wallpaper       string
 	ForcarExtensoes []string
 }
+
+// ExtensaoIncompativel é uma extensão do GNOME sem versão compatível com o
+// GNOME Shell da máquina, como a pergunta de extensões a mostra. Fica aqui
+// para quem conhece o desktop entregá-la à sessão sem que uma importe a
+// outra.
+type ExtensaoIncompativel struct {
+	// UUID identifica a extensão.
+	UUID string
+	// MaiorShell é a maior versão do GNOME Shell que ela suporta.
+	MaiorShell string
+}
