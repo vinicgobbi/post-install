@@ -109,29 +109,13 @@ func PHPSQLServer(pins map[string]repo.Pin) core.Module {
 	}
 }
 
-// Ruby instala o Ruby pelo mise, o Bundler e o Jekyll.
-//
-// A lista da wiki do ruby-build para o Arch.
-func Ruby() core.Module {
-	return core.Module{
-		ID:    "ruby",
-		Grupo: core.GrupoDesenvolvimento,
-		Title: "Ruby, Bundler e Jekyll",
-		Desc:  "Ruby pelo mise (compilado na máquina) e, como gems dele, Bundler e Jekyll; o Bundler instala as gems de cada projeto em vendor/bundle",
-		Deps:  []string{"mise"},
-		Run: func(c *core.Ctx) error {
-			return dev.InstalarRuby(c, "base-devel", "rust", "libffi", "libyaml", "openssl", "zlib")
-		},
-	}
-}
-
 // Mise instala o mise e o ativa no shell.
 func Mise() core.Module {
 	return core.Module{
 		ID:    "mise",
 		Grupo: core.GrupoDesenvolvimento,
 		Title: "mise",
-		Desc:  "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo pacote dos repositórios oficiais, ativado no .zshrc e no .bashrc",
+		Desc:  "Gerenciador de versões de ferramentas (Node, pnpm, Rust...) pelo pacote dos repositórios oficiais, ativado no .zshrc e no .bashrc",
 		Run: func(c *core.Ctx) error {
 			c.Log.Infof("Instalando o mise pelos repositórios oficiais...")
 			err := step(

@@ -21,7 +21,7 @@ func resultados() []engine.Result {
 		r("go", engine.Done, nil),
 		r("mise", engine.Failed, errors.New("exit status 1")),
 		r("node", engine.Skipped, errors.New("dependência 'mise' não concluída")),
-		r("ruby", engine.DoneWithWarnings, nil),
+		r("rust", engine.DoneWithWarnings, nil),
 		r("limpeza", engine.Canceled, nil),
 	}
 }

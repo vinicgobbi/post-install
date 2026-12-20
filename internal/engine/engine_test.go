@@ -86,7 +86,7 @@ func TestRunSkipsDependentsOfFailure(t *testing.T) {
 // Só o que falhou, foi pulado ou cancelado precisa rodar de novo.
 func TestNaoConcluidos(t *testing.T) {
 	r := func(id string, s Status) Result { return Result{Module: core.Module{ID: id}, Status: s} }
-	res := []Result{r("go", Done), r("mise", Failed), r("node", Skipped), r("ruby", DoneWithWarnings), r("limpeza", Canceled)}
+	res := []Result{r("go", Done), r("mise", Failed), r("node", Skipped), r("rust", DoneWithWarnings), r("limpeza", Canceled)}
 	if got := NaoConcluidos(res); !slices.Equal(got, []string{"mise", "node", "limpeza"}) {
 		t.Errorf("NaoConcluidos = %v", got)
 	}

@@ -3,7 +3,7 @@
 // recém-instalada: mirrors,
 // atualização, repositórios, Podman/VSCode/PHP/SQL Server, Flatpaks,
 // Tailscale, Chrome, Bitwarden, temas, ambiente do usuário, mise (Node, pnpm,
-// Rust, Ruby), Claude Code,
+// Rust), Claude Code,
 // OpenVPN e virt-manager — com uma TUI para escolher o que rodar.
 package main
 

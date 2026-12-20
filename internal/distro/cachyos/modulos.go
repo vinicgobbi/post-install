@@ -44,7 +44,6 @@ func sistemaEApps() []core.Module {
 		dev.Node(),
 		PHPSQLServer(pins.AUR),
 		Rust(),
-		Ruby(),
 		ClaudeCode(),
 		dev.DeployDev(),
 		Tailscale(),

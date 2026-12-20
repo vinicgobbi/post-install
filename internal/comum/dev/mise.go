@@ -33,52 +33,13 @@ for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
 done
 `
 
-// scriptRuby instala o Ruby pelo mise e o Bundler e o Jekyll como gems dele.
-// O ~/.default-gems faz o mise reinstalá-las em cada Ruby novo. Tira dos rc o
-// GEM_HOME que versões anteriores escreviam: ele desviaria as gems do Ruby do
-// mise para a pasta antiga.
-const scriptRuby = `set -e
-for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
-    [ -f "$rc" ] || continue
-    sed -i -e '/^# Gems do Ruby na home do usuário (gem\/bundle sem sudo) — post-install$/d' \
-        -e '/^export GEM_HOME="\$HOME\/\.local\/share\/gem"$/d' \
-        -e '/^export PATH="\$GEM_HOME\/bin:\$PATH"$/d' "$rc"
-done
-unset GEM_HOME
-
-for gem in bundler jekyll; do
-    grep -qxF "$gem" "$HOME/.default-gems" 2>/dev/null || echo "$gem" >> "$HOME/.default-gems"
-done
-
-mise use -g ruby@latest
-mise exec -- gem install --no-document bundler jekyll
-mise exec -- bundle config set --global path vendor/bundle
-`
-
-func InstalarRuby(c *core.Ctx, pkgs ...string) error {
-	c.Log.Infof("Instalando as dependências de compilação do Ruby...")
-	if err := c.Pacotes.Instalar(c, nil, pkgs...); err != nil {
-		return err
-	}
-
-	c.Log.Infof("Instalando Ruby, Bundler e Jekyll pelo mise para %s (o Ruby é compilado; leva alguns minutos)...", c.User)
-	// "path vendor/bundle" (global, em ~/.bundle/config): o bundle install
-	// de cada projeto grava as gems dentro do próprio projeto. O Jekyll já
-	// ignora vendor/ no build, e o .gitignore do "jekyll new" também.
-	if err := c.AsUser(scriptRuby); err != nil {
-		return err
-	}
-	c.Log.Successf("Ruby (mise), Bundler e Jekyll instalados para %s (projetos em vendor/bundle).", c.User)
-	return nil
-}
-
 // ScriptMise ativa o mise no .zshrc e no .bashrc (uma vez só). Roda depois
 // do módulo shell, que troca pelo template do Oh My Zsh um ~/.zshrc que
 // não o carrega.
 const ScriptMise = `for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
     [ -f "$rc" ] || continue
     sh=$(basename "$rc" rc | tr -d .)
-    grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Ruby, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"
+    grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"
 done
 `
 
