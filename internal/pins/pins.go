@@ -10,7 +10,7 @@ import "github.com/vinicgobbi/post-install/internal/comum/repo"
 // atualizar, troque o commit aqui (o scripts/atualizar-pins.sh faz isso).
 const (
 	dotfilesRepo   = "https://github.com/vinicgobbi/Dotfiles.git"
-	dotfilesCommit = "1e9a97699b70582f87e768f1fe6aa1dde9b58fd6"
+	dotfilesCommit = "9bc3947ae408d60f219c47cc9b2f55187012ca93"
 
 	vscodeNautilusRepo   = "https://github.com/vinicgobbi/vscode_nautilus.git"
 	vscodeNautilusCommit = "77ed67c7b420a3a148c83ce8721f18b9e737cd44"
@@ -20,13 +20,13 @@ const (
 
 	// Applets da Cinnamon Spices (lock keys e KDE Connect), só as pastas deles.
 	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
-	spicesAppletsCommit = "f66a9ef836966186f99e7f379168bc916c92b781"
+	spicesAppletsCommit = "6b0fef6b478d1c6aefa236b28ae1f66957bfe5de"
 
 	// PKGBUILDs do AUR (CachyOS), compilados pelo makepkg (veja repo.InstalarAUR).
 	aurGoogleChromeRepo          = "https://aur.archlinux.org/google-chrome.git"
 	aurGoogleChromeCommit        = "d1468938c8e16b17e8cdd048a08e584a6c93c299"
 	aurVisualStudioCodeBinRepo   = "https://aur.archlinux.org/visual-studio-code-bin.git"
-	aurVisualStudioCodeBinCommit = "8f755ff99b550d48d96b923fa0ab1b67cf5c5796"
+	aurVisualStudioCodeBinCommit = "c3482224be23e2884c3fe5e72553c32373f415d8"
 	aurMsodbcsqlRepo             = "https://aur.archlinux.org/msodbcsql.git"
 	aurMsodbcsqlCommit           = "c3dcdb6b8447f922932b9f86d9f4396f95875562"
 	aurMssqlToolsRepo            = "https://aur.archlinux.org/mssql-tools.git"
