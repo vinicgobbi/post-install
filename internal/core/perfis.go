@@ -32,6 +32,7 @@ var Cuidados = map[string]string{
 	"shell":               "troca o shell padrão e aplica o tema do autor no ~/.zshrc",
 	"deploy_dev":          "ferramenta de deploy dos projetos do autor",
 	"menu_apps":           "substitui os favoritos e as pastas do menu (no KDE, os painéis)",
+	"openlogi_config":     "troca a configuração do OpenLogi pela do mouse do autor",
 }
 
 // NoPerfil diz se o módulo m vem marcado no perfil p.

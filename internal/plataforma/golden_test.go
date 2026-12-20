@@ -143,7 +143,7 @@ var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
 
 // fixturesConfig são os arquivos de testdata/config copiados para Config/
 // (os mesmos caminhos).
-var fixturesConfig = []string{core.ArqExtensoes, core.ArqExtensoesDconf, core.ArqAtalhosGNOME, core.ArqAtalhosCinnamon, core.ArqFavoritos, core.ArqPastas, core.ArqPainelKDE, core.ArqPainelKDEViews}
+var fixturesConfig = []string{core.ArqExtensoes, core.ArqExtensoesDconf, core.ArqAtalhosGNOME, core.ArqAtalhosCinnamon, core.ArqFavoritos, core.ArqPastas, core.ArqPainelKDE, core.ArqPainelKDEViews, core.ArqOpenLogi}
 
 func arq(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s), Mode: 0o644} }
 

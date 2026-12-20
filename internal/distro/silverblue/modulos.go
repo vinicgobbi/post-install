@@ -1,6 +1,7 @@
 package silverblue
 
 import (
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"slices"
 
 	"github.com/vinicgobbi/post-install/internal/comum/appimage"
@@ -34,6 +35,7 @@ func Modulos() []core.Module {
 		// AppImages rodam no host.
 		comCamadas(semDeps(appimage.AppImages(), "fuse-libs")),
 		OpenLogi(),
+		openlogi.ModuloConfig(true),
 		naBox(fedora.GitGCM(), ""),
 		Podman(),
 		// Na box, exportado para o menu de apps e como o comando "code" do host.

@@ -107,6 +107,11 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if systemctl --user enable --now openlogi-agent.service 2>/dev/null; then; exit 0; fi; dir="$HOME/.config/systemd/user/graphical-session.target.wants"; mkdir -p "$dir"; ln -sf /usr/lib/systemd/user/openlogi-agent.service "$dir/openlogi-agent.service"'
 [OK] OpenLogi instalado, com o agente iniciando junto da sessão.
 
+== openlogi_config (Configuração do OpenLogi (do autor))
+[INFO] Aplicando a configuração do OpenLogi de /opt/post-install/Config/comum/openlogi/config.toml...
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; src='/opt/post-install/Config/comum/openlogi/config.toml'; dst="$HOME/.config/openlogi/config.toml"; if [ -e "$dst" ] && cmp -s "$src" "$dst"; then; echo "A configuração do OpenLogi já é a do autor."; exit 0; fi; ativo=0; if systemctl --user is-active --quiet openlogi-agent.service 2>/dev/null; then; systemctl --user stop openlogi-agent.service; ativo=1; fi; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ]; then; bak="$dst.bak-$(date +%Y%m%d-%H%M%S)"; mv "$dst" "$bak"; echo "Backup da configuração anterior: $bak"; fi; cp "$src" "$dst"; if [ "$ativo" = 1 ]; then; systemctl --user start openlogi-agent.service; fi'
+[OK] Configuração do OpenLogi aplicada.
+
 == git_gcm (Git Credential Manager)
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux-x64-2.6.1.deb -> /tmp/post-install-teste/gcm.deb

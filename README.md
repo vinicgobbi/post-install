@@ -177,6 +177,7 @@ não funciona por cima de um deployment com base nova. No host, o
 | `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
 | `openlogi` | o bundle `.flatpak` da release (SHA-256 conferido), com a regra do udev copiada para `/etc/udev/rules.d`; remove o Flatpak do Solaar |
+| `openlogi_config` | a configuração vai para `~/.var/app/org.openlogi.OpenLogi/config/openlogi/` (o Flatpak não vê a home), e o app aberto é fechado antes (`flatpak kill`) |
 | `podman` | o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
 | `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
@@ -338,6 +339,7 @@ desmarcado sozinho.
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
 | | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
+| | `openlogi_config` | troca `~/.config/openlogi/config.toml` pelo de `Config/comum/openlogi/config.toml` (botões, roda lateral e anel de ações do mouse do autor, pelo número de série), com backup datado do anterior; o agente para durante a cópia, para não regravar a configuração que tem em memória. Igual, não mexe em nada |
 | Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME |
 | | `podman` | Podman e podman-compose, rootless (faixas de subuid/subgid para o usuário) |
 | | `vscode` | VSCode (repositório da Microsoft) |
@@ -400,7 +402,7 @@ Os módulos com ⚠ removem algo, trocam uma configuração do usuário ou
 instalam algo pessoal do autor, e só vêm marcados no `completo`:
 `remover_libreoffice`, `flatpaks_jogos`, `shell` (o tema e os aliases do autor no `~/.zshrc`),
 `deploy_dev` e `menu_apps` (substitui os favoritos e as pastas do menu; no
-KDE, os painéis). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
+KDE, os painéis), além do `openlogi_config` (a configuração do mouse do autor). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
 estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
 pelo `--modules`.
 
@@ -654,7 +656,7 @@ internal/
     usuario/                #   home do usuário alvo, grupos e backups da configuração dele
     terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e Oh My Zsh, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
     release/                #   assets das releases do GitHub, com o SHA-256 conferido
-    openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente e a remoção do Solaar
+    openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente, a remoção do Solaar e a configuração do autor
     appimage/               #   AppImages das releases do GitHub
     gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
     flatpak/                #   Flathub e instalação de apps

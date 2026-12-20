@@ -121,6 +121,11 @@
 [OK] OpenLogi instalado via Flatpak, com a regra UDEV em /etc/udev/rules.d/70-openlogi.rules.
 [INFO] Para o OpenLogi iniciar com a sessão, ative em Settings → General → Launch at login.
 
+== openlogi_config (Configuração do OpenLogi (do autor))
+[INFO] Aplicando a configuração do OpenLogi de /opt/post-install/Config/comum/openlogi/config.toml...
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; src='/opt/post-install/Config/comum/openlogi/config.toml'; dst="$HOME/.var/app/org.openlogi.OpenLogi/config/openlogi/config.toml"; if [ -e "$dst" ] && cmp -s "$src" "$dst"; then; echo "A configuração do OpenLogi já é a do autor."; exit 0; fi; if flatpak ps --columns=application 2>/dev/null | grep -qx org.openlogi.OpenLogi; then; flatpak kill org.openlogi.OpenLogi; echo "OpenLogi fechado para trocar a configuração: ele volta no próximo login."; fi; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ]; then; bak="$dst.bak-$(date +%Y%m%d-%H%M%S)"; mv "$dst" "$bak"; echo "Backup da configuração anterior: $bak"; fi; cp "$src" "$dst"'
+[OK] Configuração do OpenLogi aplicada.
+
 == git_gcm (Git Credential Manager)
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz -> /tmp/post-install-teste/gcm.tar.gz
