@@ -303,9 +303,11 @@ func ClaudeCode() core.Module {
 					func() error {
 						return repo.InstalarChaveAPT(c, "https://downloads.claude.ai/keys/claude-code.asc", "/etc/apt/keyrings/claude-code.asc", repo.FprClaudeCode)
 					},
+					// A arquitetura vai fixa: o repositório não publica i386
+					// (veja configurarRepoMozilla).
 					func() error {
 						return c.WriteFile("/etc/apt/sources.list.d/claude-code.list",
-							"deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main\n", 0o644)
+							"deb [arch="+c.Sys.Arch+" signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main\n", 0o644)
 					},
 					func() error { return pacotes.AtualizarListas(c) },
 					func() error { return c.Pacotes.Instalar(c, nil, "claude-code") },

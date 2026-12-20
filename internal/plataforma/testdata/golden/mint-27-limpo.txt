@@ -63,11 +63,12 @@
 [INFO] Configurando o repositório APT da Mozilla (Firefox e Thunderbird sem snap)...
 [INFO] [dry-run] baixar https://packages.mozilla.org/apt/repo-signing-key.gpg -> /tmp/post-install-teste/packages.mozilla.org.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/packages.mozilla.org.asc /etc/apt/keyrings/packages.mozilla.org.asc
-[INFO] [dry-run] escrever /etc/apt/sources.list.d/mozilla.sources (153 bytes)
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/mozilla.sources (174 bytes)
   | Types: deb
   | URIs: https://packages.mozilla.org/apt
   | Suites: mozilla thunderbird-deb
   | Components: main
+  | Architectures: amd64
   | Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
 [INFO] [dry-run] rm -f /etc/apt/sources.list.d/mozilla.list
 [INFO] [dry-run] escrever /etc/apt/preferences.d/mozilla (63 bytes)
@@ -216,8 +217,8 @@
 [INFO] Instalando o Claude Code...
 [INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/claude-code.asc /etc/apt/keyrings/claude-code.asc
-[INFO] [dry-run] escrever /etc/apt/sources.list.d/claude-code.list (113 bytes)
-  | deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/claude-code.list (124 bytes)
+  | deb [arch=amd64 signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main
 [INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y claude-code
 [OK] Claude Code instalado para ana.
