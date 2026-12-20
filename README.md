@@ -324,7 +324,7 @@ desmarcado sozinho.
 
 | Grupo | ID | O que faz |
 |-------|----|-----------|
-| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede, preferindo os que atendem por HTTPS; o `security.ubuntu.com` fica (as atualizações de segurança saem dele primeiro) e, sem nenhum mirror respondendo, os repositórios ficam como estão |
+| Sistema | `mirrors` | aponta o APT para o mirror do Ubuntu mais rápido medido na rede entre os que estão em dia, preferindo os que atendem por HTTPS, inclusive quando o atual é um mirror escolhido à mão (veja [Mirrors do Ubuntu](#mirrors-do-ubuntu)); o `security.ubuntu.com` fica (as atualizações de segurança saem dele primeiro) e, sem nenhum mirror respondendo, os repositórios ficam como estão |
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
@@ -403,6 +403,39 @@ instalam algo pessoal do autor, e só vêm marcados no `completo`:
 KDE, os painéis), além do `openlogi_config` (a configuração do mouse do autor). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
 estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
 pelo `--modules`.
+
+## Mirrors do Ubuntu
+
+No Ubuntu, no Kubuntu, no Mint e no Zorin, o módulo `mirrors` escolhe o
+mirror dos repositórios da base Ubuntu assim:
+
+1. **O mirror atual** é lido pela suíte (`resolute`, `resolute-updates`,
+   `resolute-backports`...), e não pelo endereço. Assim também entra um
+   mirror escolhido à mão ou numa execução anterior. O `security.ubuntu.com`,
+   o `ubuntu-ports` e os repositórios do Mint ficam como estão.
+2. **Os candidatos** são o mirror do GeoIP da Canonical, os mirrors do país
+   do IP público (pela página de mirrors do Launchpad), uma amostra global do
+   Launchpad, o mirror atual e o `archive.ubuntu.com`. Cada um é testado por
+   HTTP e por HTTPS.
+3. **A medição** baixa de cada candidato o `Release` da suíte `-updates` e
+   guarda o tempo e a data dele (`Date:`). O `Release` da suíte base não
+   serve: ele é de quando a versão saiu e não muda mais.
+4. **Os mirrors desatualizados saem**:
+   - quem está há mais de 24 horas sem uma publicação do Ubuntu. O atraso
+     conta de quando saiu a publicação mais antiga que falta no mirror, e
+     não da diferença de data para o mais atualizado: o Ubuntu publica em
+     intervalos irregulares, e um mirror que só não tem a publicação de uma
+     hora atrás não está "um dia atrasado";
+   - quem está mais de 7 dias atrás do mais atualizado, de qualquer forma;
+   - quem o prober do Launchpad marca com um dia ou mais de atraso. Ele é só
+     uma segunda opinião: chega a marcar como em dia mirrors parados há
+     meses.
+5. **O escolhido** é o mais rápido entre os que sobram por HTTPS ou, sem
+   nenhum por HTTPS, o mais rápido por HTTP. Se for o atual, nada muda.
+
+Antes de trocar, o arquivo de fontes anterior é copiado para
+`/var/backups/post-install/<data>/` (o caminho sai no log). Para voltar ao
+mirror antigo, copie-o de volta e rode `sudo apt update`.
 
 ## mise (Node, pnpm, Rust)
 
