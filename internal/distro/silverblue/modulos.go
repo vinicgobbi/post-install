@@ -49,11 +49,10 @@ func Modulos() []core.Module {
 		}, "VSCode pelo repositório oficial da Microsoft, na box "+NomeBox+", exportado para o menu de apps e como o comando code do host"),
 		naBox(fedora.Go(), "Go pelo pacote golang do Fedora, na box "+NomeBox),
 		// Na box, a ativação vai para o .zshrc/.bashrc da home dela.
-		naBox(fedora.Mise(), "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, na box "+NomeBox+", ativado no .zshrc e no .bashrc dela"),
+		naBox(fedora.Mise(), "Gerenciador de versões de ferramentas (Node, pnpm, Rust...) pelo repositório oficial, na box "+NomeBox+", ativado no .zshrc e no .bashrc dela"),
 		naBox(dev.Node(), ""),
 		naBox(fedora.PHPSQLServer(), ""),
 		naBox(fedora.Rust(), ""),
-		naBox(fedora.Ruby(), ""),
 		naBox(fedora.ClaudeCode(), ""),
 		naBox(dev.DeployDev(), ""),
 		comCamadas(Tailscale()),

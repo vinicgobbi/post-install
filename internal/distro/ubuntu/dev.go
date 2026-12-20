@@ -228,28 +228,13 @@ func PHPSQLServer() core.Module {
 	}
 }
 
-// Ruby instala o Ruby pelo mise, o Bundler e o Jekyll.
-func Ruby() core.Module {
-	return core.Module{
-		ID:    "ruby",
-		Grupo: core.GrupoDesenvolvimento,
-		Title: "Ruby, Bundler e Jekyll",
-		Desc:  "Ruby pelo mise (compilado na máquina) e, como gems dele, Bundler e Jekyll; o Bundler instala as gems de cada projeto em vendor/bundle",
-		Deps:  []string{"mise"},
-		Run: func(c *core.Ctx) error {
-			return dev.InstalarRuby(c, "build-essential", "autoconf", "patch", "libssl-dev", "libyaml-dev", "libreadline-dev",
-				"zlib1g-dev", "libgmp-dev", "libncurses-dev", "libffi-dev", "libgdbm-dev", "uuid-dev")
-		},
-	}
-}
-
 // Mise instala o mise e o ativa no shell.
 func Mise() core.Module {
 	return core.Module{
 		ID:    "mise",
 		Grupo: core.GrupoDesenvolvimento,
 		Title: "mise",
-		Desc:  "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, ativado no .zshrc e no .bashrc",
+		Desc:  "Gerenciador de versões de ferramentas (Node, pnpm, Rust...) pelo repositório oficial, ativado no .zshrc e no .bashrc",
 		Run: func(c *core.Ctx) error {
 			var passos []func() error
 			switch {

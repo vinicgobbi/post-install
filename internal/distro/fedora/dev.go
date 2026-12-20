@@ -120,25 +120,6 @@ func PHPSQLServer() core.Module {
 	}
 }
 
-// Ruby instala o Ruby pelo mise, o Bundler e o Jekyll.
-//
-// A lista da wiki do ruby-build para o Fedora (zlib-ng-compat-devel do 40
-// em diante), mais gmp e uuid como no Ubuntu.
-func Ruby() core.Module {
-	return core.Module{
-		ID:    "ruby",
-		Grupo: core.GrupoDesenvolvimento,
-		Title: "Ruby, Bundler e Jekyll",
-		Desc:  "Ruby pelo mise (compilado na máquina) e, como gems dele, Bundler e Jekyll; o Bundler instala as gems de cada projeto em vendor/bundle",
-		Deps:  []string{"mise"},
-		Run: func(c *core.Ctx) error {
-			return dev.InstalarRuby(c, "autoconf", "gcc", "patch", "make", "bzip2", "openssl-devel", "libyaml-devel",
-				"libffi-devel", "readline-devel", "zlib-ng-compat-devel", "gdbm-devel", "ncurses-devel", "perl-FindBin",
-				"gmp-devel", "libuuid-devel")
-		},
-	}
-}
-
 // Mise instala o mise e o ativa no shell.
 //
 // https://mise.jdx.dev/installing-mise.html: o repositório RPM oficial
@@ -148,7 +129,7 @@ func Mise() core.Module {
 		ID:    "mise",
 		Grupo: core.GrupoDesenvolvimento,
 		Title: "mise",
-		Desc:  "Gerenciador de versões de ferramentas (Node, pnpm, Ruby, Rust...) pelo repositório oficial, ativado no .zshrc e no .bashrc",
+		Desc:  "Gerenciador de versões de ferramentas (Node, pnpm, Rust...) pelo repositório oficial, ativado no .zshrc e no .bashrc",
 		Run: func(c *core.Ctx) error {
 			c.Log.Infof("Instalando o mise pelo repositório RPM oficial...")
 			err := step(

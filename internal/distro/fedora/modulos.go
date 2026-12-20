@@ -45,7 +45,6 @@ func sistemaEApps(kde bool) []core.Module {
 		dev.Node(),
 		PHPSQLServer(),
 		Rust(),
-		Ruby(),
 		ClaudeCode(),
 		dev.DeployDev(),
 		Tailscale(),

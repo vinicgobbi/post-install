@@ -1,19 +1,20 @@
 # Cenário ubuntu-26.04-configurado: Ubuntu 26.04.1 LTS, usuário ana, dry-run
 
 == mirrors (Otimizar mirrors)
-[PASSO] [1/35] Otimizar mirrors
+[PASSO] [1/34] Otimizar mirrors
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
-[AVISO] Não foi possível testar a velocidade dos mirrors (sem rede?): mantendo os repositórios atuais.
+[INFO] Mirror atual: http://archive.ubuntu.com/ubuntu/
+[OK] O mirror atual (http://archive.ubuntu.com/ubuntu/) já é o mais rápido entre os atualizados: nada a trocar.
 
 == atualizacao (Atualizar sistema)
-[PASSO] [2/35] Atualizar sistema
+[PASSO] [2/34] Atualizar sistema
 [INFO] Atualizando pacotes do sistema...
 [INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -y --with-new-pkgs
 [OK] Sistema atualizado.
 
 == ferramentas (Ferramentas de terminal)
-[PASSO] [3/35] Ferramentas de terminal
+[PASSO] [3/34] Ferramentas de terminal
 [INFO] Instalando ferramentas de terminal...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git curl jq bat
 [INFO] [dry-run] baixar https://cli.github.com/packages/githubcli-archive-keyring.gpg -> /tmp/post-install-teste/githubcli-archive-keyring.gpg
@@ -29,7 +30,7 @@
 [OK] Ferramentas de terminal instaladas.
 
 == shell (Zsh e Oh My Zsh)
-[PASSO] [4/35] Zsh e Oh My Zsh
+[PASSO] [4/34] Zsh e Oh My Zsh
 [INFO] Configurando o Zsh e o Oh My Zsh para ana...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y zsh git zoxide
 [AVISO] 'ana' é uma conta de domínio (AD/LDAP), não local: pulando 'chsh' (não dá para trocar o shell padrão por aqui nesse caso).
@@ -41,7 +42,7 @@
 [OK] Zsh e Oh My Zsh configurados para ana.
 
 == firefox_thunderbird (Firefox e Thunderbird (sem snap))
-[PASSO] [5/35] Firefox e Thunderbird (sem snap)
+[PASSO] [5/34] Firefox e Thunderbird (sem snap)
 [INFO] Configurando o repositório APT da Mozilla (Firefox e Thunderbird sem snap)...
 [INFO] [dry-run] baixar https://packages.mozilla.org/apt/repo-signing-key.gpg -> /tmp/post-install-teste/packages.mozilla.org.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/packages.mozilla.org.asc /etc/apt/keyrings/packages.mozilla.org.asc
@@ -62,27 +63,27 @@
 [OK] Firefox e Thunderbird instalados pelos .deb da Mozilla.
 
 == chrome (Google Chrome)
-[PASSO] [6/35] Google Chrome
+[PASSO] [6/34] Google Chrome
 [INFO] Instalando o Google Chrome...
 [INFO] [dry-run] baixar https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -> /tmp/post-install-teste/chrome.deb
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y /tmp/post-install-teste/chrome.deb
 [OK] Google Chrome instalado.
 
 == bitwarden (Bitwarden)
-[PASSO] [7/35] Bitwarden
+[PASSO] [7/34] Bitwarden
 [INFO] Instalando Bitwarden nativo (integração com navegador)...
 [INFO] [dry-run] baixar https://vault.bitwarden.com/download/?app=desktop&platform=linux&variant=deb -> /tmp/post-install-teste/bitwarden.deb
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y /tmp/post-install-teste/bitwarden.deb
 [OK] Bitwarden instalado nativamente.
 
 == remover_libreoffice (Remover LibreOffice nativo)
-[PASSO] [8/35] Remover LibreOffice nativo
+[PASSO] [8/34] Remover LibreOffice nativo
 [INFO] Removendo LibreOffice pré-instalado...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold remove --purge -y libreoffice*
 [OK] LibreOffice nativo removido.
 
 == flatpaks (Flatpaks)
-[PASSO] [9/35] Flatpaks
+[PASSO] [9/34] Flatpaks
 [INFO] Configurando Flatpak e instalando apps...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y flatpak gnome-software gnome-software-plugin-flatpak gnome-software-plugin-snap
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
@@ -90,14 +91,14 @@
 [OK] Aplicativos Flatpak instalados.
 
 == flatpaks_jogos (Flatpaks de jogos)
-[PASSO] [10/35] Flatpaks de jogos
+[PASSO] [10/34] Flatpaks de jogos
 [INFO] Instalando Flatpaks de jogos...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak install -y flathub com.heroicgameslauncher.hgl com.valvesoftware.Steam com.vysp3r.ProtonPlus org.prismlauncher.PrismLauncher
 [OK] Flatpaks de jogos instalados.
 
 == appimages (AppImages)
-[PASSO] [11/35] AppImages
+[PASSO] [11/34] AppImages
 [INFO] Instalando o ArtCraft Launcher (última release de storytold/craft-launcher)...
 [INFO] [dry-run] baixar https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage -> /tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir="$HOME/Applications"; app="$dir/artcraft-launcher.AppImage"; mkdir -p "$dir" "$HOME/.local/share/applications" "$HOME/.local/share/icons"; install -m 0755 '/tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage' "$app"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; cd "$tmp"; "$app" --appimage-extract >/dev/null; desk=$(ls squashfs-root/*.desktop 2>/dev/null | head -n 1); if [ -z "$desk" ]; then; echo "O AppImage não traz um .desktop: atalho não criado."; exit 0; fi; icone="$HOME/.local/share/icons/artcraft-launcher.png"; if head -c 256 squashfs-root/.DirIcon 2>/dev/null | grep -q '<svg'; then; icone="$HOME/.local/share/icons/artcraft-launcher.svg"; fi; cp -L squashfs-root/.DirIcon "$icone" 2>/dev/null || icone=artcraft-launcher; sed -e "s|^Exec=[^ ]*|Exec=$app|" -e "s|^Icon=.*|Icon=$icone|" -e '/^TryExec=/d' \; "$desk" > "$HOME/.local/share/applications/artcraft-launcher.desktop"; update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true; )'
@@ -105,7 +106,7 @@
 [OK] AppImages instalados.
 
 == openlogi (OpenLogi (Logitech))
-[PASSO] [12/35] OpenLogi (Logitech)
+[PASSO] [12/34] OpenLogi (Logitech)
 [INFO] Removendo o Solaar, que disputaria o receptor Logitech com o OpenLogi...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold remove --purge -y solaar
 [INFO] [dry-run] rm -f /etc/apt/sources.list.d/solaar-unifying-ubuntu-stable-resolute.sources
@@ -120,13 +121,13 @@
 [OK] OpenLogi instalado, com o agente iniciando junto da sessão.
 
 == openlogi_config (Configuração do OpenLogi (do autor))
-[PASSO] [13/35] Configuração do OpenLogi (do autor)
+[PASSO] [13/34] Configuração do OpenLogi (do autor)
 [INFO] Aplicando a configuração do OpenLogi de /opt/post-install/Config/comum/openlogi/config.toml...
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; src='/opt/post-install/Config/comum/openlogi/config.toml'; dst="$HOME/.config/openlogi/config.toml"; if [ -e "$dst" ] && cmp -s "$src" "$dst"; then; echo "A configuração do OpenLogi já é a do autor."; exit 0; fi; ativo=0; if systemctl --user is-active --quiet openlogi-agent.service 2>/dev/null; then; systemctl --user stop openlogi-agent.service; ativo=1; fi; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ]; then; bak="$dst.bak-$(date +%Y%m%d-%H%M%S)"; mv "$dst" "$bak"; echo "Backup da configuração anterior: $bak"; fi; cp "$src" "$dst"; if [ "$ativo" = 1 ]; then; systemctl --user start openlogi-agent.service; fi; )'
 [OK] Configuração do OpenLogi aplicada.
 
 == git_gcm (Git Credential Manager)
-[PASSO] [14/35] Git Credential Manager
+[PASSO] [14/34] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux-x64-2.6.1.deb -> /tmp/post-install-teste/gcm.deb
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git /tmp/post-install-teste/gcm.deb
@@ -134,7 +135,7 @@
 [OK] Git Credential Manager instalado e configurado para ana.
 
 == podman (Podman)
-[PASSO] [15/35] Podman
+[PASSO] [15/34] Podman
 [INFO] Instalando o Podman e o podman-compose...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y podman podman-compose uidmap
 [INFO] Criando a faixa de IDs subordinados de ana em /etc/subuid (ana:165536:65536).
@@ -149,7 +150,7 @@
 [OK] Podman e podman-compose instalados para ana (rootless).
 
 == vscode (Visual Studio Code)
-[PASSO] [16/35] Visual Studio Code
+[PASSO] [16/34] Visual Studio Code
 [INFO] Instalando o VSCode pelo repositório da Microsoft...
 [INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft.asc -> /tmp/post-install-teste/microsoft.asc
 [INFO] [dry-run] mkdir -p /etc/apt/keyrings
@@ -161,29 +162,29 @@
 [OK] VSCode instalado.
 
 == go (Go)
-[PASSO] [17/35] Go
+[PASSO] [17/34] Go
 [INFO] Instalando o Go...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y golang
 [OK] Go instalado.
 
 == mise (mise)
-[PASSO] [18/35] mise
+[PASSO] [18/34] mise
 [INFO] Instalando o mise pela PPA jdxcode/mise...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y software-properties-common
 [INFO] [dry-run] add-apt-repository -y ppa:jdxcode/mise
 [INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y mise
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sh=$(basename "$rc" rc | tr -d .); grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Ruby, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"; done; )'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sh=$(basename "$rc" rc | tr -d .); grep -qF 'mise activate' "$rc" || printf '\n# mise (Node, pnpm, Rust) — post-install\neval "$(mise activate %s)"\n' "$sh" >> "$rc"; done; )'
 [OK] mise instalado e ativado no shell de ana.
 
 == node (Node.js e pnpm (mise))
-[PASSO] [19/35] Node.js e pnpm (mise)
+[PASSO] [19/34] Node.js e pnpm (mise)
 [INFO] Instalando o Node LTS e o pnpm pelo mise para ana...
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; mise use -g node@lts pnpm@latest; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sed -i -e '/^# fnm (Node) — post-install$/d' \; -e '/^export PATH="\$HOME\/\.local\/share\/fnm:\$PATH"$/d' \; -e '/^eval "\$(fnm env --shell [a-z]*)"$/d' "$rc"; done; )'
 [OK] Node LTS e pnpm instalados pelo mise para ana.
 
 == php_sqlserver (PHP e SQL Server)
-[PASSO] [20/35] PHP e SQL Server
+[PASSO] [20/34] PHP e SQL Server
 [INFO] Instalando PHP, Composer e as ferramentas do SQL Server...
 [INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft-2025.asc -> /tmp/post-install-teste/microsoft-prod.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/microsoft-prod.asc /etc/apt/keyrings/microsoft-prod.asc
@@ -206,22 +207,14 @@
 [OK] PHP, Composer, ferramentas e extensões do SQL Server instalados.
 
 == rust (Rust, eza, topgrade e cargo-update)
-[PASSO] [21/35] Rust, eza, topgrade e cargo-update
+[PASSO] [21/34] Rust, eza, topgrade e cargo-update
 [INFO] Instalando o Rust pelo mise e compilando eza/topgrade/cargo-update via cargo...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y build-essential cmake pkg-config libssl-dev
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; mise use -g rust@stable; mise exec -- cargo install --locked eza topgrade cargo-update; )'
 [OK] Rust (mise), eza, topgrade e cargo-update instalados para ana.
 
-== ruby (Ruby, Bundler e Jekyll)
-[PASSO] [22/35] Ruby, Bundler e Jekyll
-[INFO] Instalando as dependências de compilação do Ruby...
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y build-essential autoconf patch libssl-dev libyaml-dev libreadline-dev zlib1g-dev libgmp-dev libncurses-dev libffi-dev libgdbm-dev uuid-dev
-[INFO] Instalando Ruby, Bundler e Jekyll pelo mise para ana (o Ruby é compilado; leva alguns minutos)...
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sed -i -e '/^# Gems do Ruby na home do usuário (gem\/bundle sem sudo) — post-install$/d' \; -e '/^export GEM_HOME="\$HOME\/\.local\/share\/gem"$/d' \; -e '/^export PATH="\$GEM_HOME\/bin:\$PATH"$/d' "$rc"; done; unset GEM_HOME; for gem in bundler jekyll; do; grep -qxF "$gem" "$HOME/.default-gems" 2>/dev/null || echo "$gem" >> "$HOME/.default-gems"; done; mise use -g ruby@latest; mise exec -- gem install --no-document bundler jekyll; mise exec -- bundle config set --global path vendor/bundle; )'
-[OK] Ruby (mise), Bundler e Jekyll instalados para ana (projetos em vendor/bundle).
-
 == claude_code (Claude Code)
-[PASSO] [23/35] Claude Code
+[PASSO] [22/34] Claude Code
 [INFO] Instalando o Claude Code...
 [INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/claude-code.asc /etc/apt/keyrings/claude-code.asc
@@ -235,14 +228,14 @@
 [OK] Configuração do Claude Code copiada (2 arquivo(s)).
 
 == deploy_dev (deploy-dev)
-[PASSO] [24/35] deploy-dev
+[PASSO] [23/34] deploy-dev
 [INFO] Instalando o deploy-dev (última release do deploy-tools)...
 [INFO] [dry-run] baixar https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64 -> /tmp/post-install-teste/deploy-dev-linux-amd64
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; install -m 0755 '/tmp/post-install-teste/deploy-dev-linux-amd64' "$dir/deploy-dev"; "$dir/deploy-dev" install --add-to-path; )'
 [OK] deploy-dev instalado em ~/.local/bin para ana.
 
 == tailscale (Tailscale + Trayscale)
-[PASSO] [25/35] Tailscale + Trayscale
+[PASSO] [24/34] Tailscale + Trayscale
 [INFO] Instalando o Tailscale e o Trayscale...
 [INFO] [dry-run] baixar https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg -> /tmp/post-install-teste/tailscale-archive-keyring.gpg
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/tailscale-archive-keyring.gpg /usr/share/keyrings/tailscale-archive-keyring.gpg
@@ -257,13 +250,13 @@
 [OK] Tailscale instalado e 'ana' definido como operator.
 
 == firewall (Firewall (ufw))
-[PASSO] [26/35] Firewall (ufw)
+[PASSO] [25/34] Firewall (ufw)
 [INFO] Instalando o ufw e o gufw...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y ufw gufw
 [OK] ufw e gufw instalados.
 
 == ovpn (Importar perfis OpenVPN)
-[PASSO] [27/35] Importar perfis OpenVPN
+[PASSO] [26/34] Importar perfis OpenVPN
 [INFO] Importando perfis OpenVPN para o NetworkManager...
 [AVISO] empresa.ovpn pode ser lido por qualquer usuário (permissão 644) e costuma conter chaves privadas: considere 'chmod 600'.
 [INFO] [dry-run] nmcli connection import type openvpn file /opt/post-install/OVPN/empresa.ovpn
@@ -274,7 +267,7 @@
 [AVISO] Já existe uma conexão 'escritorio' do tipo 802-11-wireless (não VPN): pulando escritorio.ovpn para não sobrescrevê-la.
 
 == virt_manager (virt-manager (QEMU/KVM))
-[PASSO] [28/35] virt-manager (QEMU/KVM)
+[PASSO] [27/34] virt-manager (QEMU/KVM)
 [INFO] Instalando virt-manager (QEMU/KVM + libvirt)...
 [AVISO] CPU sem suporte a virtualização por hardware (VT-x/AMD-V) ou não habilitado na BIOS/UEFI — o KVM pode não funcionar.
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y qemu-system-x86 libvirt-daemon-system libvirt-clients bridge-utils virt-manager
@@ -284,7 +277,7 @@
 [OK] virt-manager instalado. 'ana' foi adicionado aos grupos libvirt/kvm (é preciso reabrir a sessão para valer).
 
 == temas_yaru (Temas Yaru (com Flatpak))
-[PASSO] [29/35] Temas Yaru (com Flatpak)
+[PASSO] [28/34] Temas Yaru (com Flatpak)
 [INFO] Instalando os temas e ícones Yaru...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y yaru-theme-gtk yaru-theme-icon flatpak
 [INFO] [dry-run] escrever /usr/local/sbin/yaru-flatpak-sync (1331 bytes)
@@ -334,11 +327,11 @@
 [OK] Temas e ícones Yaru instalados; as variantes do tema passam a valer nos apps Flatpak (GTK 3) a partir da próxima abertura de cada app.
 
 == papel_parede (Papel de parede)
-[PASSO] [30/35] Papel de parede
+[PASSO] [29/34] Papel de parede
 [INFO] Nenhum papel de parede escolhido: mantendo o atual.
 
 == extensoes (Extensões do GNOME)
-[PASSO] [31/35] Extensões do GNOME
+[PASSO] [30/34] Extensões do GNOME
 [INFO] Instalando extensões do GNOME (GNOME Shell 50)...
 [INFO] [dry-run] baixar https://extensions.gnome.org/download-extension/compativel@exemplo.test.shell-extension.zip?version_tag=101 -> /tmp/post-install-teste/compativel@exemplo.test.zip
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; gnome-extensions install --force '/tmp/post-install-teste/compativel@exemplo.test.zip'; )'
@@ -357,12 +350,12 @@
 [OK] 5 extensões ativadas e configuradas (as novas carregam no próximo login).
 
 == atalhos (Atalhos do GNOME)
-[PASSO] [32/35] Atalhos do GNOME
+[PASSO] [31/34] Atalhos do GNOME
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf ] || dconf dump '/org/gnome/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf; dconf load /org/gnome/ < '/opt/post-install/Config/gnome/atalhos.dconf'; )'
 [OK] Atalhos do GNOME aplicados.
 
 == nautilus (Nautilus: VSCode, copiar caminho e Projetos)
-[PASSO] [33/35] Nautilus: VSCode, copiar caminho e Projetos
+[PASSO] [32/34] Nautilus: VSCode, copiar caminho e Projetos
 [INFO] Instalando extensões do VSCode e de copiar caminho para o Nautilus...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y python3-nautilus python3-gi wl-clipboard xclip git
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git clone --quiet 'https://github.com/vinicgobbi/vscode_nautilus.git' "$dir/vscode_nautilus"; git -C "$dir/vscode_nautilus" -c advice.detachedHead=false checkout --quiet '<vscodeNautilusCommit>'; bash "$dir/vscode_nautilus/install.sh"; git clone --quiet 'https://github.com/vinicgobbi/nautilus-copypath.git' "$dir/nautilus-copypath"; git -C "$dir/nautilus-copypath" -c advice.detachedHead=false checkout --quiet '<copypathCommit>'; bash "$dir/nautilus-copypath/install.sh"; )'
@@ -370,7 +363,7 @@
 [OK] Extensões do Nautilus instaladas e pasta de projetos criada.
 
 == menu_apps (Favoritos e pastas do menu de apps)
-[PASSO] [34/35] Favoritos e pastas do menu de apps
+[PASSO] [33/34] Favoritos e pastas do menu de apps
 [INFO] 4 apps visíveis no menu.
 [INFO] Favoritos: org.gnome.Nautilus.desktop, org.gnome.Ptyxis.desktop, firefox.desktop
 [INFO] Pasta Sistema: 3 apps
@@ -379,7 +372,7 @@
 [OK] Favoritos e pastas do menu de apps aplicados.
 
 == limpeza (Limpeza final)
-[PASSO] [35/35] Limpeza final
+[PASSO] [34/34] Limpeza final
 [INFO] Limpando o sistema...
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold autoremove -y
 [INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold clean
@@ -390,7 +383,7 @@
 == Consultas que o cenário não responde (falham na máquina falsa)
 GET http://mirrors.ubuntu.com/mirrors.txt
 GET https://gitea.com/api/v1/repos/gitea/cli/releases/latest
-GET https://ifconfig.co/country
+GET https://launchpad.net/ubuntu/+archivemirrors
 GET https://launchpad.net/ubuntu/+archivemirrors-rss
 comando: dpkg -s packages-microsoft-prod
 comando: getent -s files passwd ana

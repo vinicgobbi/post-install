@@ -25,8 +25,8 @@ func sistemaEApps(kde bool) []core.Module {
 	return []core.Module{
 		Mirrors(),
 		Atualizacao(),
-		// O shell vem antes dos módulos que escrevem no ~/.zshrc (mise, node,
-		// ruby): ele troca pelo template do Oh My Zsh um .zshrc que não o carrega.
+		// O shell vem antes dos módulos que escrevem no ~/.zshrc (mise e
+		// node): ele troca pelo template do Oh My Zsh um .zshrc que não o carrega.
 		Ferramentas(),
 		terminal.Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh}, "zsh", "git", "zoxide"),
 		FirefoxThunderbird(),
@@ -46,7 +46,6 @@ func sistemaEApps(kde bool) []core.Module {
 		dev.Node(),
 		PHPSQLServer(),
 		Rust(),
-		Ruby(),
 		ClaudeCode(),
 		dev.DeployDev(),
 		Tailscale(),
