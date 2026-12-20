@@ -8,7 +8,7 @@ import (
 // PapelParede copia o papel de parede escolhido e o aplica no GNOME.
 func PapelParede() core.Module {
 	return core.Module{
-		ID:    "papel_parede",
+		ID:    core.IDPapelDeParede,
 		Grupo: core.GrupoDesktop,
 		Title: "Papel de parede",
 		Desc:  "Copia o papel de parede escolhido para ~/.local/share/backgrounds e aplica no GNOME",

@@ -2,9 +2,10 @@ package plataforma
 
 // Testes golden do --dry-run: cada cenário descreve uma máquina (o que está
 // instalado, os arquivos e o que a rede responde) e o teste roda todos os
-// módulos em dry-run contra ela, comparando o que cada um faria com
-// testdata/golden/<cenário>.txt. Qualquer mudança no que um módulo faz
-// aparece como diferença nesses arquivos.
+// módulos em dry-run contra ela pela Sessão, como o programa (limpeza de
+// sobras e engine, com os passos, falhas e módulos pulados), comparando o
+// que cada um faria com testdata/golden/<cenário>.txt. Qualquer mudança no
+// que um módulo faz aparece como diferença nesses arquivos.
 //
 // Para regenerar depois de uma mudança intencional (e revisar o diff):
 //
@@ -29,9 +30,11 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -117,6 +120,12 @@ func (h *hostFalso) RoundTrip(req *http.Request) (*http.Response, error) {
 	}, nil
 }
 
+// travasLivres nunca acham o gerenciador de pacotes ocupado: o teste não lê
+// as travas da máquina real.
+type travasLivres struct{}
+
+func (travasLivres) Ocupada(string, []string) (string, bool, error) { return "", false, nil }
+
 // ---- Cenários ----
 
 type cenario struct {
@@ -134,9 +143,9 @@ const (
 )
 
 var ubuntus = map[string]sysinfo.Info{
-	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64"},
-	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64"},
-	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64"},
+	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64", Desktop: sysinfo.GNOME},
+	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64", Desktop: sysinfo.GNOME},
+	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64", Desktop: sysinfo.GNOME},
 }
 
 var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
@@ -307,7 +316,7 @@ func comConfigClaude(h *hostFalso) {
 // módulos da lista do Fedora.
 func fedoraLimpo(t *testing.T, versao string) cenario {
 	sys := sysinfo.Info{Familia: sysinfo.Fedora, ID: "fedora", PrettyName: "Fedora Linux " + versao + " (Workstation Edition)",
-		VersionID: versao, MSRepoVersion: "10", Arch: "amd64"}
+		VersionID: versao, MSRepoVersion: "10", Arch: "amd64", Desktop: sysinfo.GNOME}
 	h := &hostFalso{
 		arquivos: fstest.MapFS{
 			"etc/subuid":   arq("ana:524288:65536\n"),
@@ -628,6 +637,27 @@ func conteudoGolden(content string) string {
 	return b.String()
 }
 
+// responderFixo é o respondedor falso: com a seleção como está, responde
+// cada pergunta da sessão com a resposta do tipo dela (a zero, se não
+// houver) até não sobrar nenhuma.
+func responderFixo(t *testing.T, s *sessao.Sessao, respostas map[sessao.TipoPergunta]sessao.Resposta) {
+	t.Helper()
+	s.SelecaoConfirmada()
+	for range 20 {
+		p, ok := s.Proxima()
+		if !ok {
+			if s.Impedida() {
+				t.Fatalf("a execução ficou impedida: %v", s.Avisos())
+			}
+			return
+		}
+		if err := s.Responder(respostas[p.Tipo]); err != nil {
+			t.Fatalf("Responder(%v): %v", p.Tipo, err)
+		}
+	}
+	t.Fatal("a sessão não parou de perguntar")
+}
+
 func rodarCenario(t *testing.T, c cenario) string {
 	var (
 		out strings.Builder
@@ -654,38 +684,59 @@ func rodarCenario(t *testing.T, c cenario) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := &Ctx{
-		Runner: &runner.Runner{
-			Ctx:     context.Background(),
-			Log:     log,
-			User:    "ana",
-			DryRun:  true,
-			WorkDir: "/tmp/post-install-teste",
-			Host:    c.host,
-		},
-		Sys:             &sys,
-		Pacotes:         distro.Pacotes,
-		PrepararGrupo:   distro.PrepararGrupo,
-		OVPNDir:         dirPacote + "/OVPN",
-		ClaudeDir:       dirPacote + "/Claude",
-		ConfigDir:       dirPacote + "/Config",
-		Wallpaper:       c.wallpaper,
-		ForcarExtensoes: c.forcar,
-		Selecionados:    distro.Modulos(sys.Desktop),
+	// O usuário ana executou o sudo e existe na máquina: é o que a sessão
+	// consulta para sugeri-lo e conferir a resposta.
+	c.host.comandos["logname"] = "ana\n"
+	c.host.comandos["id -u -- ana"] = "1000\n"
+	configDir := dirPacote + "/Config"
+	pr := sessao.Preparo{Interativo: true}
+	if c.wallpaper == "" {
+		// Sem papel de parede no cenário: o --wallpaper none, que mantém o
+		// módulo marcado sem alterar o fundo.
+		pr.PapelDeParedeDado = true
+	} else {
+		pr.PapeisDeParede = []string{c.wallpaper}
 	}
+	s := sessao.Nova(sessao.Config{
+		Sys:                &sys,
+		Distro:             distro,
+		Log:                log,
+		DryRun:             true,
+		WorkDir:            "/tmp/post-install-teste",
+		OVPNDir:            dirPacote + "/OVPN",
+		ClaudeDir:          dirPacote + "/Claude",
+		ConfigDir:          configDir,
+		Host:               c.host,
+		Travas:             travasLivres{},
+		Modulos:            distro.Modulos(sys.Desktop),
+		Getenv:             func(string) string { return "" },
+		VerificarExtensoes: VerificarExtensoes(&sys, core.CaminhoConfig(configDir, false, core.ArqExtensoes)),
+		Preparo:            pr,
+	})
+	s.MarcarTodos()
+	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
+		sessao.PerguntaUsuario:       {Usuario: "ana"},
+		sessao.PerguntaPapelDeParede: {PapelDeParede: c.wallpaper},
+		sessao.PerguntaExtensoes:     {Extensoes: c.forcar},
+		sessao.PerguntaConfirmacao:   {Sim: true},
+	})
+	mods := s.Selecionados()
+	esc := s.Escolhas()
 
 	fmt.Fprintf(&out, "# Cenário %s: %s, usuário ana, dry-run\n", c.nome, sys.PrettyName)
-	for _, m := range ctx.Selecionados {
+	s.Executar(context.Background(), esc, mods, func(ev any) {
 		mu.Lock()
-		fmt.Fprintf(&out, "\n== %s (%s)\n", m.ID, m.Title)
-		mu.Unlock()
-		err := m.Run(ctx)
-		mu.Lock()
-		if err != nil {
-			fmt.Fprintf(&out, "=> ERRO: %v\n", err)
+		defer mu.Unlock()
+		switch ev := ev.(type) {
+		case engine.ModuleStartEvent:
+			m := mods[ev.Index]
+			fmt.Fprintf(&out, "\n== %s (%s)\n", m.ID, m.Title)
+		case engine.ModuleDoneEvent:
+			if ev.Result.Status == engine.Failed {
+				fmt.Fprintf(&out, "=> ERRO: %v\n", ev.Result.Err)
+			}
 		}
-		mu.Unlock()
-	}
+	})
 
 	pend := make([]string, 0, len(c.host.semResposta))
 	for k := range c.host.semResposta {

@@ -21,7 +21,7 @@ func ehQuit(cmd tea.Cmd) bool {
 
 // Fora da execução, o sinal só fecha a interface.
 func TestSinalForaDaExecucao(t *testing.T) {
-	m := New(Config{Sys: &sysinfo.Info{}, User: "ana", ValidateUser: func(string) error { return nil }})
+	m := New(Config{Sys: &sysinfo.Info{}, Sessao: tudoMarcado([]core.Module{{ID: "a", Title: "A"}})})
 	if _, cmd := m.Update(SinalMsg{}); !ehQuit(cmd) {
 		t.Error("SinalMsg fora da execução não saiu da interface")
 	}
@@ -32,9 +32,8 @@ func TestSinalForaDaExecucao(t *testing.T) {
 func TestSinalDuranteExecucao(t *testing.T) {
 	iniciou := make(chan context.Context, 1)
 	m := New(Config{
-		Sys: &sysinfo.Info{}, User: "ana", ValidateUser: func(string) error { return nil },
-		Modules:  []core.Module{{ID: "a", Title: "A"}},
-		Selected: []bool{true},
+		Sys:    &sysinfo.Info{},
+		Sessao: tudoMarcado([]core.Module{{ID: "a", Title: "A"}}),
 		Start: func(ctx context.Context, _ core.Escolhas, _ []core.Module, _ func(any)) {
 			iniciou <- ctx
 			<-ctx.Done()

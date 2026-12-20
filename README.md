@@ -490,22 +490,26 @@ Releases anteriores a essa mudança não têm atestado.
    um campo para digitar o nome. Sem usuário detectado, o campo aparece direto.
    O nome é validado (inclusive contas de domínio). No modo texto, a pergunta
    é `Configurar o ambiente para o usuário 'fulano'? [S/n]`.
-3. Pergunta qual papel de parede aplicar, entre as imagens de `Wallpapers/`
-   (com resolução e tamanho), ou "Não alterar", que desmarca o módulo
-   `papel_parede`. A tela é pulada se a pasta estiver vazia ou se vier
-   `--wallpaper`.
-4. Se alguma extensão do GNOME de `Config/gnome/extensoes.txt` não tiver versão
-   compatível com o GNOME Shell da máquina, lista essas extensões
-   (desmarcadas) para instalar mesmo assim, se quiser — veja
-   [Extensões do GNOME](#extensões-do-gnome).
-5. Checklist com todos os módulos, com os do perfil (`--perfil`, padrão
+3. Checklist com todos os módulos, com os do perfil (`--perfil`, padrão
    `essencial`; veja [Perfis](#perfis)) já marcados:
    - `↑`/`↓` (ou `j`/`k`) — mover · `espaço` — marcar/desmarcar · `a` — todos
    - os módulos aparecem agrupados (veja [Módulos](#módulos)); o painel
      abaixo mostra a descrição do módulo e as dependências
    - marcar um módulo marca as dependências dele; desmarcar uma dependência
      desmarca quem depende dela (com aviso na tela)
-6. Confirmação com a lista do que vai rodar (e o papel de parede, as extensões forçadas
+   - ao confirmar o checklist (`enter`), as telas 4 e 5 seguem o que ficou
+     marcado nele; voltar da confirmação (`esc`) e confirmar de novo as
+     recalcula
+4. Se o módulo `papel_parede` estiver marcado no checklist, pergunta qual
+   papel de parede aplicar, entre as imagens de `Wallpapers/` (com resolução
+   e tamanho), ou "Não alterar", que desmarca o módulo. A tela é pulada se a
+   pasta estiver vazia ou se vier `--wallpaper`.
+5. Se o módulo `extensoes` estiver marcado no checklist e alguma extensão do
+   GNOME de `Config/gnome/extensoes.txt` não tiver versão compatível com o
+   GNOME Shell da máquina, lista essas extensões (desmarcadas) para instalar
+   mesmo assim, se quiser — veja [Extensões do GNOME](#extensões-do-gnome). A
+   verificação só roda nesse momento, e a tela é pulada com `--force-extensions`.
+6. Confirmação com a lista do que vai rodar, já com as respostas aplicadas (e o papel de parede, as extensões forçadas
    e, com o motivo, os módulos marcados com ⚠).
 7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`

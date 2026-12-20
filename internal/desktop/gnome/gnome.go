@@ -7,8 +7,6 @@ package gnome
 import (
 	"io/fs"
 	"strings"
-
-	"github.com/vinicgobbi/post-install/internal/runner"
 )
 
 // arquivos é o acesso de leitura à máquina. O *runner.Runner implementa (com
@@ -19,10 +17,6 @@ type arquivos interface {
 	WalkDir(root string, fn fs.WalkDirFunc) error
 	LookPath(name string) (string, error)
 }
-
-// maquinaReal lê a máquina real, para quem roda fora de um módulo (a
-// verificação de extensões antes da interface).
-var maquinaReal arquivos = &runner.Runner{}
 
 // existe informa se o caminho existe na máquina lida por a.
 func existe(a arquivos, path string) bool {
