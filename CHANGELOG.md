@@ -1,3 +1,41 @@
+## v5.1.0 (2026-12-20)
+
+### Feat
+
+- **sessao**: recalcula as perguntas da seleção a cada checklist confirmado
+- **sessao**: verifica as extensões só quando a pergunta é necessária
+- **sessao**: descreve as perguntas pendentes como dados
+- **sessao**: adiciona a seleção de módulos à sessão
+- **openlogi**: adiciona o módulo openlogi_config
+- **config**: adiciona a configuração do OpenLogi do autor
+- **shell**: instala a FiraCode Nerd Font
+- **config**: adiciona o tema e os aliases do zsh em Config/comum/zsh
+
+### Fix
+
+- **plataforma**: só verifica as extensões do GNOME no GNOME
+- **tui**: verifica as extensões sem travar a tela
+- **sessao**: distingue usuário inexistente de falha ao rodar o id
+- **tui**: pergunta o papel de parede e as extensões depois do checklist
+
+### Refactor
+
+- trata o erro do Responder no modo texto e na TUI
+- **sessao**: uniformiza os nomes do preparo e da resposta
+- **core**: dá nome aos IDs do papel de parede e das extensões
+- **sessao**: monta numa fonte só o texto da versão nova
+- **sessao**: agrupa os dados de cada tipo de pergunta
+- **sessao**: leva os avisos por um canal próprio, sem pseudo-perguntas
+- **sessao**: cria a sessão já completa, sem o Preparar
+- **sessao**: deixa de exportar o que só a sessão usa
+- **sessao**: monta na sessão o comando para repetir a execução
+- **plataforma**: entrega a verificação das extensões no tipo da sessão
+- **gnome**: faz a verificação das extensões consultar pelo runner
+- faz do modo texto um adapter das perguntas da sessão
+- move a seleção de módulos do main e da TUI para a sessão
+- **shell**: instala o Oh My Zsh sem clonar os dotfiles
+- **sessao**: monta e executa a execução num único módulo
+
 ## v5.0.0 (2026-12-18)
 
 ### BREAKING CHANGE
