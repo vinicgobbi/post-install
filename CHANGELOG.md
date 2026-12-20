@@ -1,3 +1,15 @@
+## v6.0.0 (2026-12-20)
+
+### BREAKING CHANGE
+
+- o módulo ruby não existe mais; --modules ruby e
+--skip ruby passam a dar "módulo desconhecido".
+
+### Feat
+
+- **mirrors**: troca qualquer mirror e descarta os desatualizados
+- remove o módulo ruby (Ruby, Bundler e Jekyll)
+
 ## v5.1.1 (2026-12-20)
 
 ### Fix
