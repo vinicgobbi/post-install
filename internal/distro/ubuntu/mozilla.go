@@ -45,16 +45,19 @@ func configurarRepoMozilla(c *core.Ctx) error {
 
 	// Um único arquivo para as duas suítes; remove o do outro formato, se
 	// existir (ex.: configurado à mão antes), para o apt não acusar
-	// repositório duplicado.
+	// repositório duplicado. A arquitetura vai fixa: o repositório não
+	// publica i386, e com o multiarch ligado (o Mint e o Steam o ligam) o
+	// apt avisaria a cada update que pulou a lista do i386.
 	arquivo, conteudo, antigo := mozillaSources, "Types: deb\n"+
 		"URIs: https://packages.mozilla.org/apt\n"+
 		"Suites: mozilla thunderbird-deb\n"+
 		"Components: main\n"+
+		"Architectures: "+c.Sys.Arch+"\n"+
 		"Signed-By: "+mozillaKeyring+"\n", mozillaList
 	if !usaFormatoDeb822(c.Sys.UbuntuVersion) {
 		arquivo, antigo = mozillaList, mozillaSources
-		conteudo = "deb [signed-by=" + mozillaKeyring + "] https://packages.mozilla.org/apt mozilla main\n" +
-			"deb [signed-by=" + mozillaKeyring + "] https://packages.mozilla.org/apt thunderbird-deb main\n"
+		conteudo = "deb [arch=" + c.Sys.Arch + " signed-by=" + mozillaKeyring + "] https://packages.mozilla.org/apt mozilla main\n" +
+			"deb [arch=" + c.Sys.Arch + " signed-by=" + mozillaKeyring + "] https://packages.mozilla.org/apt thunderbird-deb main\n"
 	}
 
 	return step(
