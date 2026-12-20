@@ -191,11 +191,16 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 			"[ana] gsettings get org.gnome.shell disabled-extensions": "@as []\n",
 		},
 		http: map[string]string{
-			"http://mirrors.ubuntu.com/mirrors.txt":                                  "http://br.archive.ubuntu.com/ubuntu/\n",
-			"https://ifconfig.co/country":                                            "Brazil\n",
-			"https://launchpad.net/ubuntu/+archivemirrors":                           "<tr class=\"head\"><th colspan=\"2\">Brazil</th></tr>\n<tr><td><a href=\"https://mirror.exemplo.br/ubuntu/\">x</a></td></tr>\n<tr class=\"head\"><th colspan=\"2\">Canada</th></tr>\n",
-			"https://launchpad.net/ubuntu/+archivemirrors-rss":                       "<link>http://mirror.exemplo.ca/ubuntu/</link>\n",
-			"http://br.archive.ubuntu.com/ubuntu/dists/" + sys.Codename + "/Release": "Origin: Ubuntu\n",
+			"http://mirrors.ubuntu.com/mirrors.txt":            "http://br.archive.ubuntu.com/ubuntu/\n",
+			"https://ifconfig.co/country":                      "Brazil\n",
+			"https://launchpad.net/ubuntu/+archivemirrors":     "<tr class=\"head\"><th colspan=\"2\">Brazil</th></tr>\n<tr><td><a href=\"https://mirror.exemplo.br/ubuntu/\">x</a></td></tr>\n<tr class=\"head\"><th colspan=\"2\">Canada</th></tr>\n",
+			"https://launchpad.net/ubuntu/+archivemirrors-rss": "<link>http://mirror.exemplo.ca/ubuntu/</link>\n",
+			// O Release da -updates de cada mirror: o br.archive em dia e o
+			// mirror.exemplo.br (o único com HTTPS) dois meses atrás,
+			// descartado. Só um em dia, para o escolhido não depender do
+			// tempo medido.
+			"http://br.archive.ubuntu.com/ubuntu/dists/" + sys.Codename + "-updates/Release": "Origin: Ubuntu\nDate: Sun, 20 Dec 2026 15:43:36 UTC\n",
+			"https://mirror.exemplo.br/ubuntu/dists/" + sys.Codename + "-updates/Release":    "Origin: Ubuntu\nDate: Tue, 20 Oct 2026 15:43:36 UTC\n",
 
 			"https://gitea.com/api/v1/repos/gitea/cli/releases/latest":                                   `{"tag_name":"v2.1.0"}`,
 			"https://gitea.com/gitea/cli/releases/download/v2.1.0/gitea-cli-2.1.0-linux-amd64.xz.sha256": sha + "  gitea-cli-2.1.0-linux-amd64.xz\n",
@@ -273,6 +278,10 @@ func ubuntuConfigurado(t *testing.T) cenario {
 		"https://gitea.com/api/v1/repos/gitea/cli/releases/latest"} {
 		delete(h.http, u)
 	}
+	// Na reexecução, só o mirror atual (o archive.ubuntu.com) responde: ele fica.
+	delete(h.http, "http://br.archive.ubuntu.com/ubuntu/dists/resolute-updates/Release")
+	delete(h.http, "https://mirror.exemplo.br/ubuntu/dists/resolute-updates/Release")
+	h.http["http://archive.ubuntu.com/ubuntu/dists/resolute-updates/Release"] = "Origin: Ubuntu\nDate: Sun, 20 Dec 2026 15:43:36 UTC\n"
 	h.arquivos["etc/subuid"] = arq("outro:100000:65536\n")
 	delete(h.arquivos, "etc/subgid")
 	h.arquivos["proc/cpuinfo"] = arq("flags\t\t: fpu vme sse sse2\n")

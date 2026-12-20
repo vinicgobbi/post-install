@@ -3,6 +3,9 @@
 == mirrors (Otimizar mirrors)
 [PASSO] [1/33] Otimizar mirrors
 [INFO] Otimizando a seleção de espelhos (mirrors) do APT...
+[INFO] Mirror atual: http://archive.ubuntu.com/ubuntu/
+[AVISO] O mirror atual http://archive.ubuntu.com/ubuntu/ não respondeu ao teste (ou não tem o Release da noble-updates).
+[INFO] Descartados por estarem há mais de 24 horas sem as últimas atualizações do Ubuntu: https://mirror.exemplo.br/ubuntu/
 [OK] Mirror mais rápido nos testes: http://br.archive.ubuntu.com/ubuntu/ (nenhum dos testados respondeu por HTTPS; o apt confere a assinatura dos pacotes de qualquer forma)
 [INFO] [dry-run] escrever /etc/apt/sources.list.d/ubuntu.sources (110 bytes)
   | Types: deb
@@ -317,10 +320,10 @@
 [INFO] Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.
 
 == Consultas que o cenário não responde (falham na máquina falsa)
-GET http://mirror.exemplo.ca/ubuntu/dists/noble/Release
-GET https://br.archive.ubuntu.com/ubuntu/dists/noble/Release
-GET https://mirror.exemplo.br/ubuntu/dists/noble/Release
-GET https://mirror.exemplo.ca/ubuntu/dists/noble/Release
+GET http://archive.ubuntu.com/ubuntu/dists/noble-updates/Release
+GET http://mirror.exemplo.ca/ubuntu/dists/noble-updates/Release
+GET https://br.archive.ubuntu.com/ubuntu/dists/noble-updates/Release
+GET https://mirror.exemplo.ca/ubuntu/dists/noble-updates/Release
 comando: dpkg -s network-manager-openvpn
 comando: dpkg -s packages-microsoft-prod
 comando: dpkg -s solaar
