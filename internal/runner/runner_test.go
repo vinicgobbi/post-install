@@ -110,3 +110,39 @@ func TestErroComando(t *testing.T) {
 		t.Errorf("true falhou: %v", err)
 	}
 }
+
+// O "exit 0" de um script com set -e, rodado como o usuário, não pode virar
+// erro por causa do ~/.bash_logout: o login shell o lê no builtin exit, e o
+// do Ubuntu e do Mint chama o clear_console, que falha sem terminal.
+func TestSuScriptIgnoraFalhaDoBashLogout(t *testing.T) {
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, ".bash_logout"), []byte("false\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := &Runner{User: "ana"}
+	casos := []struct {
+		script string
+		status int
+	}{
+		{"set -e\necho pronto\nexit 0", 0},
+		{"set -e\nfalse", 1},
+		{"exit 3", 3},
+		{"true", 0},
+	}
+	for _, c := range casos {
+		args := r.suScript(c.script)
+		cmd := exec.Command("bash", "-l", "-c", args[len(args)-1])
+		cmd.Env = []string{"HOME=" + home, "PATH=/usr/bin:/bin"}
+		err := cmd.Run()
+		status := 0
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			status = ee.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		if status != c.status {
+			t.Errorf("script %q: status %d, esperado %d", c.script, status, c.status)
+		}
+	}
+}
