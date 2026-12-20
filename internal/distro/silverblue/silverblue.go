@@ -290,7 +290,7 @@ func Shell(z terminal.Zsh) core.Module {
 		ID:      "shell",
 		Grupo:   core.GrupoTerminal,
 		Title:   "Zsh e Oh My Zsh",
-		Desc:    "Zsh como shell padrão, com o Oh My Zsh, os plugins (autosuggestions, syntax-highlighting e zoxide), o tema e os aliases do autor, no host e na box " + NomeBox,
+		Desc:    "Zsh como shell padrão, com o Oh My Zsh, os plugins (autosuggestions, syntax-highlighting e zoxide), o tema, os aliases do autor e a FiraCode Nerd Font (ícones do ls), no host e na box " + NomeBox,
 		Camadas: []string{"zsh", "git", "zoxide"},
 		Run:     func(c *core.Ctx) error { return ConfigurarShell(c, z) },
 	}

@@ -281,13 +281,16 @@ func ubuntuConfigurado(t *testing.T) cenario {
 
 // comConfigZsh põe em Config/comum/zsh do pacote um alias e o tema, que o
 // módulo shell copia para o custom do Oh My Zsh, e responde a leitura do
-// ~/.zshrc (ainda o template do Oh My Zsh).
+// ~/.zshrc (ainda o template do Oh My Zsh) e a última release das Nerd
+// Fonts.
 func comConfigZsh(h *hostFalso) {
 	zsh := strings.TrimPrefix(dirPacote, "/") + "/Config/" + core.DirZsh + "/"
 	h.arquivos[zsh+"aliases.zsh"] = arq("alias cls=\"clear\"\n")
 	h.arquivos[zsh+"themes/detail.zsh-theme"] = arq("PROMPT='%n> '\n")
 	h.comandos[`[ana] printf '%s\n' '<<<post-install:zshrc>>>'; cat "$HOME/.zshrc"; printf '%s' '<<<post-install:fim>>>'`] =
 		"<<<post-install:zshrc>>>\nexport ZSH=\"$HOME/.oh-my-zsh\"\nZSH_THEME=\"robbyrussell\"\nplugins=(git)\nsource $ZSH/oh-my-zsh.sh\n<<<post-install:fim>>>"
+	h.http["https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"] =
+		`{"assets":[{"name":"FiraCode.tar.xz","browser_download_url":"https://github.com/ryanoasis/nerd-fonts/releases/download/v9.9.9/FiraCode.tar.xz","digest":"sha256:` + sha + `"}]}`
 }
 
 // comConfigClaude põe na pasta Claude/ do pacote um CLAUDE.md e um agente

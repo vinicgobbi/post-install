@@ -22,7 +22,8 @@ type Zsh struct {
 }
 
 // ConfigurarShell instala os pacotes, põe o Zsh como shell padrão e aplica
-// o Oh My Zsh, os plugins, o tema e o .zshrc (veja AplicarZsh).
+// o Oh My Zsh, os plugins, o tema e o .zshrc (veja AplicarZsh) e a Nerd
+// Font.
 func ConfigurarShell(c *core.Ctx, z Zsh, pkgs ...string) error {
 	c.Log.Infof("Configurando o Zsh e o Oh My Zsh para %s...", c.User)
 	if err := c.Pacotes.Instalar(c, nil, pkgs...); err != nil {
@@ -47,6 +48,7 @@ func ConfigurarShell(c *core.Ctx, z Zsh, pkgs ...string) error {
 	if err := AplicarZsh(c, z); err != nil {
 		return err
 	}
+	InstalarNerdFont(c)
 	c.Log.Successf("Zsh e Oh My Zsh configurados para %s.", c.User)
 	return nil
 }
@@ -245,7 +247,7 @@ func Shell(z Zsh, pkgs ...string) core.Module {
 		ID:    "shell",
 		Grupo: core.GrupoTerminal,
 		Title: "Zsh e Oh My Zsh",
-		Desc:  "Zsh como shell padrão, com o Oh My Zsh, os plugins (autosuggestions, syntax-highlighting e zoxide), o tema e os aliases do autor",
+		Desc:  "Zsh como shell padrão, com o Oh My Zsh, os plugins (autosuggestions, syntax-highlighting e zoxide), o tema, os aliases do autor e a FiraCode Nerd Font (ícones do ls)",
 		Run: func(c *core.Ctx) error {
 			return ConfigurarShell(c, z, pkgs...)
 		},
