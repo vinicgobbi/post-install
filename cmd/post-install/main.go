@@ -534,30 +534,36 @@ func runPlain(sys *sysinfo.Info, s *sessao.Sessao, upd *update.Release, out *pla
 		out.Warn("%s", w)
 	}
 
+	// Sem checklist, a seleção é a inicial.
+	s.SelecaoConfirmada()
+	confirmou := false
 	for {
 		p, ok := s.Proxima()
+		for _, a := range s.Avisos() {
+			out.Handle(a)
+		}
 		if !ok {
 			break
 		}
 		for _, a := range p.Avisos {
 			out.Handle(a)
 		}
-		if p.Impede {
-			return 1
-		}
 		if p.Tipo == sessao.PerguntaConfirmacao {
 			mostrarSelecionados(out, p.Modulos)
-			if len(p.Modulos) == 0 {
-				return 0
-			}
-		}
-		if !p.Perguntar {
-			// Sem como (ou por que) perguntar: a sessão segue com o padrão.
-			s.Responder(sessao.Resposta{})
-			continue
+			confirmou = true
 		}
 		if code, sair := perguntarTexto(out, s, p, upd); sair {
 			return code
+		}
+	}
+	if s.Impedida() {
+		return 1
+	}
+	if !confirmou {
+		// A sessão seguiu sem pedir a confirmação: mostra o que vai rodar.
+		mostrarSelecionados(out, s.Selecionados())
+		if len(s.Selecionados()) == 0 {
+			return 0
 		}
 	}
 

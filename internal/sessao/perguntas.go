@@ -67,19 +67,14 @@ type Preparo struct {
 }
 
 // Pergunta é uma pergunta que falta fazer antes da execução, com o que é
-// preciso para apresentá-la.
+// preciso para apresentá-la. O que a sessão decide sem perguntar (não há
+// terminal, uma flag já decidiu) não vira pergunta: só deixa avisos (veja
+// Avisos).
 type Pergunta struct {
 	// Tipo diz o que a pergunta decide.
 	Tipo TipoPergunta
-	// Avisos são mostrados antes da pergunta (ou no lugar dela).
+	// Avisos são mostrados junto da pergunta, antes dela.
 	Avisos []runlog.Entry
-	// Perguntar diz se a pergunta deve ser feita. Falso: não há terminal
-	// ou uma flag já decidiu, e a sessão segue com o padrão ao receber
-	// qualquer resposta.
-	Perguntar bool
-	// Impede diz que a execução não pode seguir sem a resposta, e não há
-	// como pedi-la: os avisos explicam o motivo.
-	Impede bool
 	// NovaVersao é a versão oferecida (PerguntaAtualizacao).
 	NovaVersao string
 	// Sugestao é o usuário detectado ("" = nenhum; PerguntaUsuario).
@@ -110,8 +105,11 @@ type Resposta struct {
 }
 
 // Proxima devolve a próxima pergunta pendente, calculada a partir da
-// seleção atual e do preparo; ok=false: não falta nenhuma. Chamá-la de
-// novo sem responder devolve a mesma pergunta.
+// seleção atual e do preparo; ok=false: não falta nenhuma, ou a execução
+// não pode seguir (veja Impedida). As perguntas que dependem da seleção
+// (papel de parede, extensões e confirmação) só vêm depois de
+// SelecaoConfirmada. Chamá-la de novo sem responder devolve a mesma
+// pergunta. Os avisos do que ela decidiu sem perguntar ficam em Avisos.
 func (s *Sessao) Proxima() (p Pergunta, ok bool) {
 	if s.pendente == nil {
 		s.pendente, _ = s.calcular(true)
@@ -129,21 +127,19 @@ func (s *Sessao) Responder(r Resposta) error {
 	if !ok {
 		return nil
 	}
-	if p.Perguntar {
-		switch p.Tipo {
-		case PerguntaUsuario:
-			if err := conferirUsuario(s.consultas(), r.Usuario); err != nil {
-				return err
-			}
-			s.esc.User = r.Usuario
-		case PerguntaPapelDeParede:
-			s.esc.Wallpaper = r.Wallpaper
-			if r.Wallpaper == "" {
-				s.Desmarcar("papel_parede")
-			}
-		case PerguntaExtensoes:
-			s.esc.ForcarExtensoes = append(s.esc.ForcarExtensoes, r.Extensoes...)
+	switch p.Tipo {
+	case PerguntaUsuario:
+		if err := conferirUsuario(s.consultas(), r.Usuario); err != nil {
+			return err
 		}
+		s.esc.User = r.Usuario
+	case PerguntaPapelDeParede:
+		s.esc.Wallpaper = r.Wallpaper
+		if r.Wallpaper == "" {
+			s.Desmarcar("papel_parede")
+		}
+	case PerguntaExtensoes:
+		s.esc.ForcarExtensoes = append(s.esc.ForcarExtensoes, r.Extensoes...)
 	}
 	s.feitas[p.Tipo] = true
 	s.pendente = nil
@@ -151,10 +147,12 @@ func (s *Sessao) Responder(r Resposta) error {
 }
 
 // SelecaoConfirmada avisa que a seleção foi confirmada (de novo) no
-// checklist: as perguntas que dependem dela (papel de parede, extensões e
-// confirmação) voltam a ser calculadas, e as respostas anteriores a elas são
+// checklist, ou que não há checklist (o modo texto segue com a seleção
+// inicial): as perguntas que dependem dela (papel de parede, extensões e
+// confirmação) passam a ser calculadas, e as respostas anteriores a elas são
 // esquecidas. A verificação das extensões não se repete.
 func (s *Sessao) SelecaoConfirmada() {
+	s.confirmada = true
 	for _, tipo := range []TipoPergunta{PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
 		delete(s.feitas, tipo)
 	}
@@ -162,6 +160,19 @@ func (s *Sessao) SelecaoConfirmada() {
 	s.esc.Wallpaper = s.cfg.Preparo.Wallpaper
 	s.esc.ForcarExtensoes = slices.Clone(s.cfg.Preparo.ForcarExtensoes)
 }
+
+// Avisos devolve, na ordem, os avisos do que a sessão decidiu sem perguntar
+// desde a última chamada, e os esquece. Quem apresenta as perguntas os
+// mostra antes de cada pergunta e ao fim delas.
+func (s *Sessao) Avisos() []runlog.Entry {
+	out := s.avisos
+	s.avisos = nil
+	return out
+}
+
+// Impedida diz se a execução não pode seguir: falta uma resposta e não há
+// como pedi-la (os avisos explicam o motivo).
+func (s *Sessao) Impedida() bool { return s.impedida }
 
 // Escolhas são as escolhas da sessão até aqui: as das flags e as das
 // respostas.
@@ -192,61 +203,69 @@ func (s *Sessao) Verificar() { s.extensoesIncompativeis() }
 // verificar, para antes de rodar a verificação das extensões e devolve
 // precisa=true se ela é necessária para a próxima pergunta.
 func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
+	if s.impedida {
+		return nil, false
+	}
 	pr := s.cfg.Preparo
+	// decidida: o tipo foi resolvido sem perguntar, com os avisos dados.
+	decidida := func(tipo TipoPergunta, avs []runlog.Entry) {
+		s.avisos = append(s.avisos, avs...)
+		s.feitas[tipo] = true
+	}
 	for _, tipo := range []TipoPergunta{PerguntaAtualizacao, PerguntaVersaoNaoTestada, PerguntaUsuario, PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
 		if s.feitas[tipo] {
 			continue
+		}
+		if tipo >= PerguntaPapelDeParede && !s.confirmada {
+			return nil, false
 		}
 		switch tipo {
 		case PerguntaAtualizacao:
 			if pr.NovaVersao == "" {
 				continue
 			}
-			p := &Pergunta{Tipo: tipo, NovaVersao: pr.NovaVersao}
 			novidade := fmt.Sprintf("Nova versão disponível: %s (você está na %s).", pr.NovaVersao, pr.Versao)
 			switch {
 			case s.cfg.DryRun:
-				p.Avisos = avisos(runlog.Info, novidade+" Execute sem --dry-run para atualizar.")
+				decidida(tipo, avisos(runlog.Info, novidade+" Execute sem --dry-run para atualizar."))
 			case !pr.Interativo || pr.Sim:
-				p.Avisos = avisos(runlog.Warn, novidade+" Execute de forma interativa para atualizar.")
+				decidida(tipo, avisos(runlog.Warn, novidade+" Execute de forma interativa para atualizar."))
 			default:
-				p.Perguntar = true
+				return &Pergunta{Tipo: tipo, NovaVersao: pr.NovaVersao}, false
 			}
-			return p, false
 		case PerguntaVersaoNaoTestada:
 			// O aviso em si sai com os demais de Sys.Warnings; no dry-run,
 			// que não altera nada, não pergunta.
 			if !s.cfg.Sys.NaoTestada || s.cfg.DryRun || pr.VersaoAceita {
 				continue
 			}
-			p := &Pergunta{Tipo: tipo}
 			switch {
 			case pr.Interativo:
-				p.Perguntar = true
+				return &Pergunta{Tipo: tipo}, false
 			case pr.Sim:
-				p.Avisos = avisos(runlog.Warn, "--yes sem terminal interativo: seguindo na versão não testada, por sua conta e risco.")
+				decidida(tipo, avisos(runlog.Warn, "--yes sem terminal interativo: seguindo na versão não testada, por sua conta e risco."))
 			default:
-				p.Impede = true
-				p.Avisos = avisos(runlog.Error, "Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes).")
+				s.impedir(avisos(runlog.Error, "Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes)."))
+				return nil, false
 			}
-			return p, false
 		case PerguntaUsuario:
 			if pr.Usuario != "" {
 				continue
 			}
 			if !pr.Interativo {
-				return &Pergunta{Tipo: tipo, Impede: true, Avisos: avisos(runlog.Error, "Sem terminal interativo: informe o usuário com --user NOME.")}, false
+				s.impedir(avisos(runlog.Error, "Sem terminal interativo: informe o usuário com --user NOME."))
+				return nil, false
 			}
-			return &Pergunta{Tipo: tipo, Perguntar: true, Sugestao: s.usuarioSugerido()}, false
+			return &Pergunta{Tipo: tipo, Sugestao: s.usuarioSugerido()}, false
 		case PerguntaPapelDeParede:
 			if pr.WallpaperDado || len(pr.Wallpapers) == 0 || !s.Marcado("papel_parede") {
 				continue
 			}
-			p := &Pergunta{Tipo: tipo, Perguntar: pr.Interativo, Wallpapers: pr.Wallpapers}
 			if !pr.Interativo {
-				p.Avisos = avisos(runlog.Warn, "Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado.")
+				decidida(tipo, avisos(runlog.Warn, "Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado."))
+				continue
 			}
-			return p, false
+			return &Pergunta{Tipo: tipo, Wallpapers: pr.Wallpapers}, false
 		case PerguntaExtensoes:
 			if !verificar && s.extensoes == nil && s.verificacaoNecessaria() {
 				return nil, true
@@ -255,30 +274,39 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			if len(verificados) == 0 {
 				continue
 			}
-			p := &Pergunta{Tipo: tipo, Avisos: verificados, Shell: shell, Extensoes: incompativeis}
-			if len(incompativeis) == 0 {
-				return p, false
+			if len(incompativeis) > 0 {
+				verificados = append(verificados, avisos(runlog.Warn, fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s: não serão instaladas automaticamente.", shell))...)
 			}
-			p.Perguntar = pr.Interativo
-			p.Avisos = append(p.Avisos, avisos(runlog.Warn, fmt.Sprintf("Extensões sem versão compatível com o GNOME Shell %s: não serão instaladas automaticamente.", shell))...)
-			for _, e := range incompativeis {
-				if !pr.Interativo {
-					p.Avisos = append(p.Avisos, avisos(runlog.Warn, fmt.Sprintf("  - %s (suporta até o GNOME %s); use --force-extensions para instalar mesmo assim.", e.UUID, e.MaiorShell))...)
+			if len(incompativeis) == 0 || !pr.Interativo {
+				for _, e := range incompativeis {
+					verificados = append(verificados, avisos(runlog.Warn, fmt.Sprintf("  - %s (suporta até o GNOME %s); use --force-extensions para instalar mesmo assim.", e.UUID, e.MaiorShell))...)
 				}
+				decidida(tipo, verificados)
+				continue
 			}
-			return p, false
+			return &Pergunta{Tipo: tipo, Avisos: verificados, Shell: shell, Extensoes: incompativeis}, false
 		case PerguntaConfirmacao:
-			p := &Pergunta{Tipo: tipo}
+			var avs []runlog.Entry
 			if !s.cfg.Inicial.modulosDados && !pr.Interativo {
-				p.Avisos = avisos(runlog.Warn, "Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).")
+				avs = avisos(runlog.Warn, "Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).")
 			}
-			p.Avisos = append(p.Avisos, avisos(runlog.Warn, s.completarDependencias()...)...)
-			p.Modulos = s.Selecionados()
-			p.Perguntar = pr.Interativo && !pr.Sim && len(p.Modulos) > 0
-			return p, false
+			avs = append(avs, avisos(runlog.Warn, s.completarDependencias()...)...)
+			mods := s.Selecionados()
+			if !pr.Interativo || pr.Sim || len(mods) == 0 {
+				decidida(tipo, avs)
+				continue
+			}
+			return &Pergunta{Tipo: tipo, Avisos: avs, Modulos: mods}, false
 		}
 	}
 	return nil, false
+}
+
+// impedir guarda os avisos que explicam por que a execução não pode seguir
+// e a para.
+func (s *Sessao) impedir(avs []runlog.Entry) {
+	s.avisos = append(s.avisos, avs...)
+	s.impedida = true
 }
 
 // verificacao é o resultado da verificação das extensões.

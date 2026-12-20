@@ -368,30 +368,32 @@ func TestDesmarcarDerrubaOsDependentes(t *testing.T) {
 }
 
 // Uma seleção vinda de --modules pode deixar dependências de fora: a
-// confirmação as marca, com um aviso cada; confirmada de novo, já não há o
-// que avisar.
+// confirmação (decidida sem perguntar, sem terminal) as marca, com um aviso
+// cada; confirmada de novo, já não há o que avisar.
 func TestConfirmacaoCompletaAsDependencias(t *testing.T) {
 	ini, _, err := sessao.SelecionarInicial(cadeia(), ids(cadeia()), sessao.SelecaoInicial{Modulos: "app"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := selecionada(t, cadeia(), ini, sessao.Preparo{Usuario: "ana"})
+	s.SelecaoConfirmada()
 
-	p, _ := s.Proxima()
+	_, ok := s.Proxima()
 
 	want := []string{
 		"'App' depende de 'Lib': selecionando automaticamente.",
 		"'App' depende de 'Base': selecionando automaticamente.",
 	}
-	if p.Tipo != sessao.PerguntaConfirmacao || !slices.Equal(textos(p), want) {
-		t.Errorf("pergunta %v com avisos %q, queria a confirmação com %q", p.Tipo, textos(p), want)
+	if avisos := textosDe(s.Avisos()); ok || !slices.Equal(avisos, want) {
+		t.Errorf("perguntou %v, avisos %q; queria só os avisos %q", ok, avisos, want)
 	}
 	if got := ids(s.Selecionados()); !slices.Equal(got, []string{"base", "lib", "app"}) {
 		t.Errorf("marcados %q", got)
 	}
 	s.SelecaoConfirmada()
-	if p, _ := s.Proxima(); len(p.Avisos) != 0 {
-		t.Errorf("com tudo resolvido, avisou %q", textos(p))
+	s.Proxima()
+	if avisos := s.Avisos(); len(avisos) != 0 {
+		t.Errorf("com tudo resolvido, avisou %q", textosDe(avisos))
 	}
 }
 

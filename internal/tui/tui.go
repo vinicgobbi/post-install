@@ -61,6 +61,10 @@ type Sessao interface {
 	// SelecaoConfirmada recalcula as perguntas que dependem da seleção,
 	// depois de o checklist ser confirmado.
 	SelecaoConfirmada()
+	// Avisos são os do que a sessão decidiu sem perguntar, desde a última
+	// chamada; Impedida diz se a execução não pode seguir.
+	Avisos() []runlog.Entry
+	Impedida() bool
 	// VerificacaoPendente diz se a próxima pergunta espera a verificação
 	// das extensões, que Verificar roda (e pode demorar).
 	VerificacaoPendente() bool
@@ -205,17 +209,13 @@ func New(cfg Config) Model {
 }
 
 // avancar vai para a tela da próxima pergunta da sessão. As que dependem
-// da seleção (papel de parede, extensões e confirmação) esperam o checklist
-// ser confirmado. As perguntas sem tela (a sessão já decidiu, ou não há como
-// aplicar a atualização) são respondidas com o padrão, e os avisos delas
-// ficam para a confirmação. Sem perguntas, inicia a execução.
+// da seleção (papel de parede, extensões e confirmação) a sessão só faz
+// depois de o checklist ser confirmado. Os avisos do que a sessão decidiu
+// sem perguntar ficam para a confirmação; a atualização, sem como
+// aplicá-la, é recusada. Sem perguntas, inicia a execução.
 func (m *Model) avancar() tea.Cmd {
 	for {
 		if m.cfg.Sessao.VerificacaoPendente() {
-			if !m.checklist {
-				m.state = stateSelect
-				return nil
-			}
 			// A verificação consulta a rede: roda fora do Update, com a
 			// tela de espera, e a resposta volta como verificadoMsg.
 			m.state = stateVerificando
@@ -226,45 +226,42 @@ func (m *Model) avancar() tea.Cmd {
 			}
 		}
 		p, ok := m.cfg.Sessao.Proxima()
+		for _, a := range m.cfg.Sessao.Avisos() {
+			if a.Level == runlog.Warn || a.Level == runlog.Error {
+				m.avisos = append(m.avisos, a)
+			}
+		}
 		if !ok {
+			switch {
+			case m.cfg.Sessao.Impedida():
+				m.impedida = true
+				return tea.Quit
+			case !m.checklist:
+				m.state = stateSelect
+				return nil
+			case m.countSelected() == 0:
+				// A resposta a uma pergunta pode ter desmarcado o último
+				// módulo.
+				m.state = stateSelect
+				m.status = warnStyle.Render("Nenhum módulo selecionado.")
+				return nil
+			}
 			nm, cmd := m.startRun()
 			*m = nm.(Model)
 			return cmd
 		}
-		if !m.checklist && p.Tipo >= sessao.PerguntaPapelDeParede {
-			m.state = stateSelect
-			return nil
-		}
 		m.perg = p
-		if p.Impede {
-			m.impedida = true
-			return tea.Quit
-		}
-		if p.Tipo == sessao.PerguntaConfirmacao && len(p.Modulos) == 0 {
-			// A resposta a uma pergunta pode ter desmarcado o último módulo.
-			m.state = stateSelect
-			m.status = warnStyle.Render("Nenhum módulo selecionado.")
-			return nil
-		}
 		if tela, ok := m.tela(p); ok {
 			m.state = tela
 			return nil
-		}
-		for _, a := range p.Avisos {
-			if a.Level == runlog.Warn || a.Level == runlog.Error {
-				m.avisos = append(m.avisos, a)
-			}
 		}
 		m.cfg.Sessao.Responder(sessao.Resposta{})
 	}
 }
 
-// tela é a tela que apresenta a pergunta p (ok=false: não há o que
-// perguntar) e a prepara.
+// tela é a tela que apresenta a pergunta p (ok=false: não há como
+// apresentá-la) e a prepara.
 func (m *Model) tela(p sessao.Pergunta) (state, bool) {
-	if !p.Perguntar {
-		return 0, false
-	}
 	switch p.Tipo {
 	case sessao.PerguntaAtualizacao:
 		return stateAtualizacao, m.cfg.ApplyUpdate != nil

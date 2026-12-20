@@ -18,25 +18,26 @@ import (
 
 // respondedor é o respondedor falso das perguntas da sessão: responde cada
 // tipo de pergunta com a resposta dada (a zero, se não houver) e guarda as
-// perguntas recebidas, na ordem.
+// perguntas recebidas e os avisos vistos, na ordem em que um adapter os
+// mostraria.
 type respondedor struct {
 	respostas map[sessao.TipoPergunta]sessao.Resposta
 	recebidas []sessao.Pergunta
+	vistos    []runlog.Entry
 }
 
-// responderTodas responde às perguntas até não sobrar nenhuma ou até uma
-// que impede a execução de seguir; devolve se parou numa dessas.
+// responderTodas responde às perguntas até não sobrar nenhuma; devolve se
+// a execução ficou impedida.
 func (r *respondedor) responderTodas(t *testing.T, s *sessao.Sessao) (impedida bool) {
 	t.Helper()
 	for range 20 {
 		p, ok := s.Proxima()
+		r.vistos = append(r.vistos, s.Avisos()...)
 		if !ok {
-			return false
+			return s.Impedida()
 		}
 		r.recebidas = append(r.recebidas, p)
-		if p.Impede {
-			return true
-		}
+		r.vistos = append(r.vistos, p.Avisos...)
 		if err := s.Responder(r.respostas[p.Tipo]); err != nil {
 			t.Fatalf("Responder(%v): %v", p.Tipo, err)
 		}
@@ -64,9 +65,12 @@ func (r *respondedor) tipos() []sessao.TipoPergunta {
 }
 
 // textos são os textos dos avisos da pergunta p.
-func textos(p sessao.Pergunta) []string {
+func textos(p sessao.Pergunta) []string { return textosDe(p.Avisos) }
+
+// textosDe são os textos dos avisos avs.
+func textosDe(avs []runlog.Entry) []string {
 	var out []string
-	for _, a := range p.Avisos {
+	for _, a := range avs {
 		out = append(out, a.Text)
 	}
 	return out
@@ -126,7 +130,8 @@ func comShell(versao string) maquina {
 	return maquina{comandos: map[string]string{"gnome-shell --version": "GNOME Shell " + versao + "\n"}}
 }
 
-// perguntando é a sessão do cenário c.
+// perguntando é a sessão do cenário c, com a seleção já confirmada (como no
+// modo texto, que não tem checklist).
 func perguntando(t *testing.T, c cenario) *sessao.Sessao {
 	t.Helper()
 	var reg registro
@@ -163,6 +168,7 @@ func perguntando(t *testing.T, c cenario) *sessao.Sessao {
 	if c.inicial == nil {
 		s.MarcarTodos()
 	}
+	s.SelecaoConfirmada()
 	return s
 }
 
@@ -177,7 +183,7 @@ func TestPapelDeParedePerguntaComOModuloMarcado(t *testing.T) {
 	r.responderTodas(t, s)
 
 	p, ok := r.pergunta(sessao.PerguntaPapelDeParede)
-	if !ok || !p.Perguntar || !slices.Equal(p.Wallpapers, fundos) {
+	if !ok || !slices.Equal(p.Wallpapers, fundos) {
 		t.Fatalf("pergunta do papel de parede: %+v (recebida %v)", p, ok)
 	}
 	if got := s.Escolhas().Wallpaper; got != fundos[1] {
@@ -235,10 +241,9 @@ func TestPapelDeParedeSemTerminalAvisa(t *testing.T) {
 
 	r.responderTodas(t, s)
 
-	p, ok := r.pergunta(sessao.PerguntaPapelDeParede)
-	want := []string{"Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado."}
-	if !ok || p.Perguntar || !slices.Equal(textos(p), want) {
-		t.Fatalf("pergunta %+v, avisos %q; queria só o aviso %q", p, textos(p), want)
+	want := "Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado."
+	if _, ok := r.pergunta(sessao.PerguntaPapelDeParede); ok || !slices.Contains(textosDe(r.vistos), want) {
+		t.Fatalf("perguntas %v, avisos %q; queria só o aviso %q", r.tipos(), textosDe(r.vistos), want)
 	}
 	if s.Escolhas().Wallpaper != "" || !s.Marcado("papel_parede") {
 		t.Errorf("papel de parede %q, marcado %v", s.Escolhas().Wallpaper, s.Marcado("papel_parede"))
@@ -258,7 +263,7 @@ func TestExtensoesIncompativeisPerguntaQuaisForcar(t *testing.T) {
 
 	p, ok := r.pergunta(sessao.PerguntaExtensoes)
 	want := []string{verificando, "Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente."}
-	if !ok || !p.Perguntar || p.Shell != "48" || !slices.Equal(p.Extensoes, incompativeis) || !slices.Equal(textos(p), want) {
+	if !ok || p.Shell != "48" || !slices.Equal(p.Extensoes, incompativeis) || !slices.Equal(textos(p), want) {
 		t.Fatalf("pergunta das extensões: %+v, avisos %q (recebida %v)", p, textos(p), ok)
 	}
 	if got := s.Escolhas().ForcarExtensoes; !slices.Equal(got, []string{"b@y"}) {
@@ -275,15 +280,15 @@ func TestExtensoesSemTerminalListamAFlag(t *testing.T) {
 
 	r.responderTodas(t, s)
 
-	p, _ := r.pergunta(sessao.PerguntaExtensoes)
 	want := []string{
 		verificando,
 		"Extensões sem versão compatível com o GNOME Shell 48: não serão instaladas automaticamente.",
 		"  - a@x (suporta até o GNOME 45); use --force-extensions para instalar mesmo assim.",
 		"  - b@y (suporta até o GNOME 46); use --force-extensions para instalar mesmo assim.",
+		"Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).",
 	}
-	if p.Perguntar || !slices.Equal(textos(p), want) {
-		t.Errorf("perguntar %v, avisos %q; queria %q", p.Perguntar, textos(p), want)
+	if _, ok := r.pergunta(sessao.PerguntaExtensoes); ok || !slices.Equal(textosDe(r.vistos), want) {
+		t.Errorf("perguntas %v, avisos %q; queria %q", r.tipos(), textosDe(r.vistos), want)
 	}
 	if got := s.Escolhas().ForcarExtensoes; len(got) != 0 {
 		t.Errorf("sem terminal, forçou %q", got)
@@ -297,9 +302,8 @@ func TestExtensoesCompativeisNaoPerguntam(t *testing.T) {
 
 	r.responderTodas(t, s)
 
-	p, ok := r.pergunta(sessao.PerguntaExtensoes)
-	if !ok || p.Perguntar || !slices.Equal(textos(p), []string{verificando}) {
-		t.Errorf("pergunta %+v, avisos %q; queria só o aviso da verificação", p, textos(p))
+	if _, ok := r.pergunta(sessao.PerguntaExtensoes); ok || !slices.Equal(textosDe(r.vistos), []string{verificando}) {
+		t.Errorf("perguntas %v, avisos %q; queria só o aviso da verificação", r.tipos(), textosDe(r.vistos))
 	}
 }
 
@@ -325,9 +329,9 @@ func TestFalhaNaVerificacaoDasExtensoesViraAviso(t *testing.T) {
 				t.Fatalf("a falha na verificação impediu a execução: %v", r.tipos())
 			}
 
-			p, _ := r.pergunta(sessao.PerguntaExtensoes)
-			if !slices.Contains(textos(p), c.aviso) || p.Perguntar != c.pergunta {
-				t.Errorf("perguntar %v, avisos %q; queria o aviso %q", p.Perguntar, textos(p), c.aviso)
+			_, perguntou := r.pergunta(sessao.PerguntaExtensoes)
+			if !slices.Contains(textosDe(r.vistos), c.aviso) || perguntou != c.pergunta {
+				t.Errorf("perguntou %v, avisos %q; queria o aviso %q", perguntou, textosDe(r.vistos), c.aviso)
 			}
 			if _, ok := r.pergunta(sessao.PerguntaConfirmacao); !ok {
 				t.Errorf("não chegou à confirmação: %v", r.tipos())
@@ -436,8 +440,11 @@ func TestConfirmacaoFinal(t *testing.T) {
 
 		p, ok := r.pergunta(sessao.PerguntaConfirmacao)
 		avisos := []string{"'Lib' depende de 'Base': selecionando automaticamente."}
-		if !ok || p.Perguntar != cc.perguntar || !slices.Equal(textos(p), avisos) || !slices.Equal(ids(p.Modulos), []string{"base", "lib", "solto"}) {
-			t.Errorf("%s: perguntar %v, avisos %q, módulos %q (recebida %v)", cc.nome, p.Perguntar, textos(p), ids(p.Modulos), ok)
+		if ok != cc.perguntar || !slices.Equal(textosDe(r.vistos), avisos) || !slices.Equal(ids(s.Selecionados()), []string{"base", "lib", "solto"}) {
+			t.Errorf("%s: perguntou %v, avisos %q, marcados %q", cc.nome, ok, textosDe(r.vistos), ids(s.Selecionados()))
+		}
+		if ok && !slices.Equal(ids(p.Modulos), ids(s.Selecionados())) {
+			t.Errorf("%s: a confirmação lista %q", cc.nome, ids(p.Modulos))
 		}
 	}
 }
@@ -450,10 +457,9 @@ func TestConfirmacaoSemTerminalAvisaDaSelecaoToda(t *testing.T) {
 
 	r.responderTodas(t, s)
 
-	p, _ := r.pergunta(sessao.PerguntaConfirmacao)
 	want := []string{"Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip)."}
-	if !slices.Equal(textos(p), want) || p.Perguntar {
-		t.Errorf("avisos %q, perguntar %v; queria %q", textos(p), p.Perguntar, want)
+	if _, ok := r.pergunta(sessao.PerguntaConfirmacao); ok || !slices.Equal(textosDe(r.vistos), want) {
+		t.Errorf("perguntas %v, avisos %q; queria %q", r.tipos(), textosDe(r.vistos), want)
 	}
 }
 
@@ -491,8 +497,8 @@ func TestUsuarioSugeridoPelaMaquina(t *testing.T) {
 
 		p, _ := s.Proxima()
 
-		if p.Tipo != sessao.PerguntaUsuario || !p.Perguntar || p.Sugestao != cc.want {
-			t.Errorf("%s: pergunta %v (perguntar %v), sugestão %q; queria %q", cc.nome, p.Tipo, p.Perguntar, p.Sugestao, cc.want)
+		if p.Tipo != sessao.PerguntaUsuario || p.Sugestao != cc.want {
+			t.Errorf("%s: pergunta %v, sugestão %q; queria %q", cc.nome, p.Tipo, p.Sugestao, cc.want)
 		}
 	}
 }
@@ -563,10 +569,9 @@ func TestUsuarioSemTerminalImpede(t *testing.T) {
 	if !r.responderTodas(t, s) {
 		t.Fatalf("seguiu sem usuário: %v", r.tipos())
 	}
-	p := r.recebidas[len(r.recebidas)-1]
 	want := []string{"Sem terminal interativo: informe o usuário com --user NOME."}
-	if p.Tipo != sessao.PerguntaUsuario || !slices.Equal(textos(p), want) || p.Avisos[0].Level != runlog.Error {
-		t.Errorf("parou em %v com %q; queria a do usuário com %q (erro)", p.Tipo, textos(p), want)
+	if len(r.recebidas) != 0 || !slices.Equal(textosDe(r.vistos), want) || r.vistos[0].Level != runlog.Error {
+		t.Errorf("perguntas %v, avisos %q; queria só %q (erro)", r.tipos(), textosDe(r.vistos), want)
 	}
 }
 
@@ -580,30 +585,30 @@ func TestVersaoNaoTestada(t *testing.T) {
 		nome      string
 		dryRun    bool
 		preparo   sessao.Preparo
-		recebida  bool
 		perguntar bool
 		impede    bool
-		avisos    []string
+		aviso     string
 	}{
-		{"terminal", false, sessao.Preparo{Interativo: true}, true, true, false, nil},
-		{"terminal com --yes", false, sessao.Preparo{Interativo: true, Sim: true}, true, true, false, nil},
-		{"dry-run", true, sessao.Preparo{}, false, false, false, nil},
-		{"--allow-untested-version", false, sessao.Preparo{VersaoAceita: true}, false, false, false, nil},
-		{"sem terminal com --yes", false, sessao.Preparo{Sim: true}, true, false, false,
-			[]string{"--yes sem terminal interativo: seguindo na versão não testada, por sua conta e risco."}},
-		{"sem terminal", false, sessao.Preparo{}, true, false, true,
-			[]string{"Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes)."}},
+		{"terminal", false, sessao.Preparo{Interativo: true}, true, false, ""},
+		{"terminal com --yes", false, sessao.Preparo{Interativo: true, Sim: true}, true, false, ""},
+		{"dry-run", true, sessao.Preparo{}, false, false, ""},
+		{"--allow-untested-version", false, sessao.Preparo{VersaoAceita: true}, false, false, ""},
+		{"sem terminal com --yes", false, sessao.Preparo{Sim: true}, false, false,
+			"--yes sem terminal interativo: seguindo na versão não testada, por sua conta e risco."},
+		{"sem terminal", false, sessao.Preparo{}, false, true,
+			"Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes)."},
 	}
 	for _, cc := range casos {
 		cc.preparo.Usuario = "ana"
 		s := perguntando(t, cenario{sys: naoTestada(), dryRun: cc.dryRun, preparo: cc.preparo})
 		r := respondedor{respostas: map[sessao.TipoPergunta]sessao.Resposta{sessao.PerguntaVersaoNaoTestada: {Sim: true}}}
 
-		r.responderTodas(t, s)
+		impedida := r.responderTodas(t, s)
 
-		p, ok := r.pergunta(sessao.PerguntaVersaoNaoTestada)
-		if ok != cc.recebida || p.Perguntar != cc.perguntar || p.Impede != cc.impede || !slices.Equal(textos(p), cc.avisos) {
-			t.Errorf("%s: recebida %v, perguntar %v, impede %v, avisos %q", cc.nome, ok, p.Perguntar, p.Impede, textos(p))
+		_, ok := r.pergunta(sessao.PerguntaVersaoNaoTestada)
+		avisou := cc.aviso != "" && slices.Contains(textosDe(r.vistos), cc.aviso)
+		if ok != cc.perguntar || impedida != cc.impede || avisou != (cc.aviso != "") {
+			t.Errorf("%s: perguntou %v, impedida %v, avisos %q", cc.nome, ok, impedida, textosDe(r.vistos))
 		}
 	}
 }
@@ -630,12 +635,9 @@ func TestOfertaDeAtualizacao(t *testing.T) {
 		r.responderTodas(t, s)
 
 		p, ok := r.pergunta(sessao.PerguntaAtualizacao)
-		var avisos []runlog.Entry
-		if cc.aviso.Text != "" {
-			avisos = []runlog.Entry{cc.aviso}
-		}
-		if !ok || p.Perguntar != cc.perguntar || p.NovaVersao != "v5.1.0" || !slices.Equal(p.Avisos, avisos) {
-			t.Errorf("%s: recebida %v, perguntar %v, versão %q, avisos %v", cc.nome, ok, p.Perguntar, p.NovaVersao, p.Avisos)
+		avisou := len(r.vistos) > 0 && r.vistos[0] == cc.aviso
+		if ok != cc.perguntar || (ok && p.NovaVersao != "v5.1.0") || avisou != (cc.aviso.Text != "") {
+			t.Errorf("%s: perguntou %v, versão %q, avisos %v", cc.nome, ok, p.NovaVersao, r.vistos)
 		}
 	}
 }
@@ -673,6 +675,27 @@ func TestOrdemDasPerguntas(t *testing.T) {
 	}
 	if !slices.Equal(r.tipos(), want) {
 		t.Errorf("perguntas %v, queria %v", r.tipos(), want)
+	}
+}
+
+// Antes de a seleção ser confirmada (o checklist da TUI), a sessão só faz
+// as perguntas que não dependem dela.
+func TestPerguntasDaSelecaoEsperamAConfirmacao(t *testing.T) {
+	s := sessao.Nova(sessao.Config{
+		Sys:     &sysinfo.Info{Familia: sysinfo.Ubuntu},
+		Modulos: desktop(),
+		Host:    comShell("48"),
+		Getenv:  func(string) string { return "" },
+		Preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: fundos},
+	})
+	s.MarcarTodos()
+
+	if _, ok := s.Proxima(); ok || s.Impedida() {
+		t.Fatalf("perguntou antes da confirmação da seleção (impedida %v)", s.Impedida())
+	}
+	s.SelecaoConfirmada()
+	if p, ok := s.Proxima(); !ok || p.Tipo != sessao.PerguntaPapelDeParede {
+		t.Errorf("depois da confirmação: pergunta %v (ok %v), queria a do papel de parede", p.Tipo, ok)
 	}
 }
 

@@ -619,17 +619,19 @@ func conteudoGolden(content string) string {
 	return b.String()
 }
 
-// responderFixo é o respondedor falso: responde cada pergunta da sessão com
-// a resposta do tipo dela (a zero, se não houver) até não sobrar nenhuma.
+// responderFixo é o respondedor falso: com a seleção como está, responde
+// cada pergunta da sessão com a resposta do tipo dela (a zero, se não
+// houver) até não sobrar nenhuma.
 func responderFixo(t *testing.T, s *sessao.Sessao, respostas map[sessao.TipoPergunta]sessao.Resposta) {
 	t.Helper()
+	s.SelecaoConfirmada()
 	for range 20 {
 		p, ok := s.Proxima()
 		if !ok {
+			if s.Impedida() {
+				t.Fatalf("a execução ficou impedida: %v", s.Avisos())
+			}
 			return
-		}
-		if p.Impede {
-			t.Fatalf("a pergunta %v impede a execução: %v", p.Tipo, p.Avisos)
 		}
 		if err := s.Responder(respostas[p.Tipo]); err != nil {
 			t.Fatalf("Responder(%v): %v", p.Tipo, err)

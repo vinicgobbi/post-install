@@ -75,7 +75,15 @@ type Sessao struct {
 	sel []bool
 	// esc são as escolhas das flags e das respostas.
 	esc core.Escolhas
-	// feitas são as perguntas já respondidas.
+	// confirmada diz se a seleção já foi confirmada (veja
+	// SelecaoConfirmada).
+	confirmada bool
+	// avisos são os do que foi decidido sem perguntar, ainda não lidos
+	// (veja Avisos).
+	avisos []runlog.Entry
+	// impedida diz que a execução não pode seguir (veja Impedida).
+	impedida bool
+	// feitas são as perguntas já respondidas (ou decididas sem perguntar).
 	feitas map[TipoPergunta]bool
 	// pendente é a pergunta devolvida por Proxima e ainda não respondida.
 	pendente *Pergunta
