@@ -12,7 +12,11 @@ import (
 
 	"github.com/vinicgobbi/post-install/internal/comum/gvariant"
 	"github.com/vinicgobbi/post-install/internal/comum/menu"
+	"github.com/vinicgobbi/post-install/internal/runner"
 )
+
+// maquinaReal lê a máquina real (os arquivos do repositório).
+var maquinaReal arquivos = &runner.Runner{}
 
 func TestIdPasta(t *testing.T) {
 	for nome, want := range map[string]string{"Comunicação": "comunicacao", "Sound & Video": "sound---video", "Games": "games"} {

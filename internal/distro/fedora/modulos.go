@@ -4,6 +4,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/appimage"
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -26,7 +27,7 @@ func sistemaEApps(kde bool) []core.Module {
 		Atualizacao(),
 		Ferramentas(),
 		// O chsh fica no util-linux, que já vem no Workstation.
-		terminal.Shell(pins.Dotfiles, "zsh", "git", "curl", "util-linux"),
+		terminal.Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh}, "zsh", "git", "zoxide", "util-linux"),
 		FirefoxThunderbird(),
 		Chrome(),
 		Bitwarden(),
@@ -35,6 +36,7 @@ func sistemaEApps(kde bool) []core.Module {
 		flatpak.Jogos(flatpak.FlathubCompleto),
 		appimage.AppImages(),
 		OpenLogi(),
+		openlogi.ModuloConfig(false),
 		GitGCM(),
 		Podman(),
 		VSCode(),

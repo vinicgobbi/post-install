@@ -1,6 +1,7 @@
 # Cenário silverblue-45-limpo: Fedora Linux 45.20261120.0 (Silverblue), usuário ana, dry-run
 
 == camadas (Pacotes do host (rpm-ostree))
+[PASSO] [1/35] Pacotes do host (rpm-ostree)
 [INFO] [dry-run] baixar https://pkgs.tailscale.com/stable/fedora/repo.gpg -> /tmp/post-install-teste/tailscale.gpg
 [INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/tailscale.gpg /etc/pki/rpm-gpg/tailscale.gpg
 [INFO] [dry-run] escrever /etc/yum.repos.d/tailscale.repo (175 bytes)
@@ -11,23 +12,26 @@
   | gpgcheck=1
   | gpgkey=file:///etc/pki/rpm-gpg/tailscale.gpg
   | repo_gpgcheck=1
-[INFO] Instalando no host, numa transação só do rpm-ostree: distrobox, zsh, fuse-libs, tailscale, firewall-config, qemu-kvm, libvirt-daemon-kvm, libvirt-daemon-config-network, yaru-icon-theme, adw-gtk3-theme, make, nautilus-python, xclip...
-[INFO] [dry-run] rpm-ostree install --idempotent --apply-live distrobox zsh fuse-libs tailscale firewall-config qemu-kvm libvirt-daemon-kvm libvirt-daemon-config-network yaru-icon-theme adw-gtk3-theme make nautilus-python xclip
+[INFO] Instalando no host, numa transação só do rpm-ostree: distrobox, zsh, zoxide, fuse-libs, tailscale, firewall-config, qemu-kvm, libvirt-daemon-kvm, libvirt-daemon-config-network, yaru-icon-theme, adw-gtk3-theme, make, nautilus-python, xclip...
+[INFO] [dry-run] rpm-ostree install --idempotent --apply-live distrobox zsh zoxide fuse-libs tailscale firewall-config qemu-kvm libvirt-daemon-kvm libvirt-daemon-config-network yaru-icon-theme adw-gtk3-theme make nautilus-python xclip
 [OK] Pacotes instalados no host: já valem agora e continuam no próximo boot.
 
 == atualizacao (Atualizar sistema)
+[PASSO] [2/35] Atualizar sistema
 [INFO] Atualizando o sistema (rpm-ostree) e os Flatpaks...
 [INFO] [dry-run] rpm-ostree upgrade
 [INFO] [dry-run] flatpak update -y
 [OK] Flatpaks atualizados; a atualização do sistema vale a partir do próximo boot.
 
 == box_dev (Distrobox de desenvolvimento)
+[PASSO] [3/35] Distrobox de desenvolvimento
 [INFO] Criando a distrobox dev (registry.fedoraproject.org/fedora-toolbox:45, home em /home/ana/.local/share/distrobox/dev)...
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; if podman container exists dev; then; echo "A box dev já existe: nada a criar."; exit 0; fi; if [[ "$LANG" == pt_* ]]; then proj="$HOME/Projetos"; else proj="$HOME/Projects"; fi; box_home='/home/ana/.local/share/distrobox/dev'; mkdir -p "$proj" "$box_home"; mkdir -p -m 700 "$HOME/.ssh"; distrobox create --yes --name dev --image 'registry.fedoraproject.org/fedora-toolbox:45' --home "$box_home" \; --volume "$proj:$proj" --volume "$HOME/.ssh:$box_home/.ssh:ro"; distrobox enter --no-tty --no-workdir --name dev -- true; ln -sfn "$proj" "$box_home/$(basename "$proj")"'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; if podman container exists dev; then; echo "A box dev já existe: nada a criar."; exit 0; fi; if [[ "$LANG" == pt_* ]]; then proj="$HOME/Projetos"; else proj="$HOME/Projects"; fi; box_home='/home/ana/.local/share/distrobox/dev'; mkdir -p "$proj" "$box_home"; mkdir -p -m 700 "$HOME/.ssh"; distrobox create --yes --name dev --image 'registry.fedoraproject.org/fedora-toolbox:45' --home "$box_home" \; --volume "$proj:$proj" --volume "$HOME/.ssh:$box_home/.ssh:ro"; distrobox enter --no-tty --no-workdir --name dev -- true; ln -sfn "$proj" "$box_home/$(basename "$proj")"; )'
 [INFO] [dry-run] [box dev] dnf upgrade -y
 [OK] Distrobox dev pronta (entre com: distrobox enter dev).
 
 == ferramentas (Ferramentas de terminal)
+[PASSO] [4/35] Ferramentas de terminal
 [INFO] Instalando ferramentas de terminal...
 [INFO] [dry-run] [box dev] dnf install -y git curl jq bat
 [INFO] [dry-run] baixar https://cli.github.com/packages/githubcli-archive-keyring.asc -> /tmp/post-install-teste/githubcli-archive-keyring.asc
@@ -48,19 +52,26 @@
 [INFO] Gitea CLI (gt) instalado; ele não lê os logins do tea: entre de novo com "gt auth login".
 [OK] Ferramentas de terminal instaladas.
 
-== shell (Zsh e dotfiles)
-[INFO] Configurando o Zsh e os dotfiles para ana...
-[INFO] [dry-run] conferir no host (da imagem ou das camadas): zsh git curl
+== shell (Zsh e Oh My Zsh)
+[PASSO] [5/35] Zsh e Oh My Zsh
+[INFO] Configurando o Zsh e o Oh My Zsh para ana...
+[INFO] [dry-run] conferir no host (da imagem ou das camadas): zsh git zoxide
 [INFO] [dry-run] chsh -s /usr/bin/zsh ana
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git clone --quiet 'https://github.com/vinicgobbi/Dotfiles.git' "$dir"; git -C "$dir" -c advice.detachedHead=false checkout --quiet '<dotfilesCommit>'; bash "$dir/bootstrap.sh"'
-[OK] Zsh e dotfiles configurados para ana.
-[INFO] Configurando o Zsh e os dotfiles também na box dev...
-[INFO] [dry-run] [box dev] dnf install -y zsh git curl
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; umask g-w,o-w; ZSH="$HOME/.oh-my-zsh"; ts=$(date +%Y%m%d-%H%M%S); clonar() {; tmp="$3.post-install-$$"; rm -rf "$tmp"; git init --quiet "$tmp"; git -C "$tmp" remote add origin "$1"; git -C "$tmp" fetch --quiet --depth 1 origin "$2"; git -C "$tmp" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; mkdir -p "$(dirname "$3")"; mv "$tmp" "$3"; }; copiar() {; dst="$ZSH/custom/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; if [ -d "$ZSH" ]; then; echo "Oh My Zsh já instalado em $ZSH: mantendo (ele se atualiza sozinho)."; else; clonar 'https://github.com/ohmyzsh/ohmyzsh.git' '<ohMyZshCommit>' "$ZSH"; git -C "$ZSH" config core.eol lf; git -C "$ZSH" config core.autocrlf false; git -C "$ZSH" config fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config fetch.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config receive.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config oh-my-zsh.remote origin; git -C "$ZSH" config oh-my-zsh.branch master; git -C "$ZSH" checkout --quiet -b master; echo "Oh My Zsh instalado em $ZSH."; fi; if [ -d "$ZSH/custom/plugins/zsh-autosuggestions" ]; then; echo "Plugin zsh-autosuggestions já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-autosuggestions.git' '<zshAutosuggestionsCommit>' "$ZSH/custom/plugins/zsh-autosuggestions"; fi; if [ -d "$ZSH/custom/plugins/zsh-syntax-highlighting" ]; then; echo "Plugin zsh-syntax-highlighting já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-syntax-highlighting.git' '<zshSyntaxHighlightingCommit>' "$ZSH/custom/plugins/zsh-syntax-highlighting"; fi; copiar '/opt/post-install/Config/comum/zsh/aliases.zsh' 'aliases.zsh'; copiar '/opt/post-install/Config/comum/zsh/themes/detail.zsh-theme' 'themes/detail.zsh-theme'; if [ ! -e "$HOME/.zshrc" ] || ! grep -q 'oh-my-zsh\.sh' "$HOME/.zshrc"; then; if [ -e "$HOME/.zshrc" ] || [ -h "$HOME/.zshrc" ]; then; antigo="$HOME/.zshrc.pre-oh-my-zsh"; [ -e "$antigo" ] && antigo="$antigo-$ts"; mv "$HOME/.zshrc" "$antigo"; echo "O ~/.zshrc anterior não carregava o Oh My Zsh: guardado em $antigo."; fi; cp "$ZSH/templates/zshrc.zsh-template" "$HOME/.zshrc"; fi; )'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; ts=$(date +%Y%m%d-%H%M%S); cp "$HOME/.zshrc" "$HOME/.zshrc.bak-$ts"; printf '%s' 'export ZSH="$HOME/.oh-my-zsh"; export PATH="$HOME/.local/bin:$PATH"; ZSH_THEME="detail"; plugins=(git zsh-autosuggestions zoxide zsh-syntax-highlighting); source $ZSH/oh-my-zsh.sh; ' > "$HOME/.zshrc"; echo "Backup do ~/.zshrc anterior: $HOME/.zshrc.bak-$ts"; )'
+[INFO] [dry-run] baixar https://github.com/ryanoasis/nerd-fonts/releases/download/v9.9.9/FiraCode.tar.xz -> /tmp/post-install-teste/FiraCode.tar.xz
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir="$HOME/.local/share/fonts/FiraCode"; mkdir -p "$dir"; tar -xJf '/tmp/post-install-teste/FiraCode.tar.xz' -C "$dir"; if command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$dir" >/dev/null; fi; )'
+[OK] FiraCode Nerd Font instalada em ~/.local/share/fonts/FiraCode.
+[OK] Zsh e Oh My Zsh configurados para ana.
+[INFO] Configurando o Zsh e o Oh My Zsh também na box dev...
+[INFO] [dry-run] [box dev] dnf install -y zsh git zoxide
 [INFO] [dry-run] [box dev] usermod -s /usr/bin/zsh ana
-[INFO] [dry-run] [box dev] como ana: 'set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git clone --quiet 'https://github.com/vinicgobbi/Dotfiles.git' "$dir"; git -C "$dir" -c advice.detachedHead=false checkout --quiet '<dotfilesCommit>'; bash "$dir/bootstrap.sh"'
-[OK] Zsh e dotfiles configurados também na box dev.
+[INFO] [dry-run] [box dev] como ana: 'set -e; umask g-w,o-w; ZSH="$HOME/.oh-my-zsh"; ts=$(date +%Y%m%d-%H%M%S); clonar() {; tmp="$3.post-install-$$"; rm -rf "$tmp"; git init --quiet "$tmp"; git -C "$tmp" remote add origin "$1"; git -C "$tmp" fetch --quiet --depth 1 origin "$2"; git -C "$tmp" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; mkdir -p "$(dirname "$3")"; mv "$tmp" "$3"; }; copiar() {; dst="$ZSH/custom/$2"; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ] && ! cmp -s "$1" "$dst"; then; mv "$dst" "$dst.bak-$ts"; echo "Backup do anterior: $dst.bak-$ts"; fi; cp "$1" "$dst"; }; if [ -d "$ZSH" ]; then; echo "Oh My Zsh já instalado em $ZSH: mantendo (ele se atualiza sozinho)."; else; clonar 'https://github.com/ohmyzsh/ohmyzsh.git' '<ohMyZshCommit>' "$ZSH"; git -C "$ZSH" config core.eol lf; git -C "$ZSH" config core.autocrlf false; git -C "$ZSH" config fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config fetch.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config receive.fsck.zeroPaddedFilemode ignore; git -C "$ZSH" config oh-my-zsh.remote origin; git -C "$ZSH" config oh-my-zsh.branch master; git -C "$ZSH" checkout --quiet -b master; echo "Oh My Zsh instalado em $ZSH."; fi; if [ -d "$ZSH/custom/plugins/zsh-autosuggestions" ]; then; echo "Plugin zsh-autosuggestions já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-autosuggestions.git' '<zshAutosuggestionsCommit>' "$ZSH/custom/plugins/zsh-autosuggestions"; fi; if [ -d "$ZSH/custom/plugins/zsh-syntax-highlighting" ]; then; echo "Plugin zsh-syntax-highlighting já instalado: mantendo."; else; clonar 'https://github.com/zsh-users/zsh-syntax-highlighting.git' '<zshSyntaxHighlightingCommit>' "$ZSH/custom/plugins/zsh-syntax-highlighting"; fi; copiar '/run/host/opt/post-install/Config/comum/zsh/aliases.zsh' 'aliases.zsh'; copiar '/run/host/opt/post-install/Config/comum/zsh/themes/detail.zsh-theme' 'themes/detail.zsh-theme'; if [ ! -e "$HOME/.zshrc" ] || ! grep -q 'oh-my-zsh\.sh' "$HOME/.zshrc"; then; if [ -e "$HOME/.zshrc" ] || [ -h "$HOME/.zshrc" ]; then; antigo="$HOME/.zshrc.pre-oh-my-zsh"; [ -e "$antigo" ] && antigo="$antigo-$ts"; mv "$HOME/.zshrc" "$antigo"; echo "O ~/.zshrc anterior não carregava o Oh My Zsh: guardado em $antigo."; fi; cp "$ZSH/templates/zshrc.zsh-template" "$HOME/.zshrc"; fi'
+[INFO] [dry-run] ajustar o ~/.zshrc: plugins=(git zsh-autosuggestions zoxide zsh-syntax-highlighting), ZSH_THEME="detail" e export PATH="$HOME/.local/bin:$PATH"
+[OK] Zsh e Oh My Zsh configurados também na box dev.
 
 == firefox_thunderbird (Firefox e Thunderbird)
+[PASSO] [6/35] Firefox e Thunderbird
 [INFO] O Firefox já vem na imagem do Silverblue.
 [INFO] Instalando pelo Flatpak: Thunderbird...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
@@ -69,6 +80,7 @@
 [OK] Instalado pelo Flatpak: Thunderbird.
 
 == chrome (Google Chrome)
+[PASSO] [7/35] Google Chrome
 [INFO] Instalando pelo Flatpak: Google Chrome...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
@@ -76,6 +88,7 @@
 [OK] Instalado pelo Flatpak: Google Chrome.
 
 == bitwarden (Bitwarden)
+[PASSO] [8/35] Bitwarden
 [INFO] Instalando pelo Flatpak: Bitwarden...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
@@ -83,6 +96,7 @@
 [OK] Instalado pelo Flatpak: Bitwarden.
 
 == flatpaks (Flatpaks)
+[PASSO] [9/35] Flatpaks
 [INFO] Configurando Flatpak e instalando apps...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
@@ -90,6 +104,7 @@
 [OK] Aplicativos Flatpak instalados.
 
 == flatpaks_jogos (Flatpaks de jogos)
+[PASSO] [10/35] Flatpaks de jogos
 [INFO] Instalando Flatpaks de jogos...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
@@ -97,13 +112,15 @@
 [OK] Flatpaks de jogos instalados.
 
 == appimages (AppImages)
+[PASSO] [11/35] AppImages
 [INFO] Instalando o ArtCraft Launcher (última release de storytold/craft-launcher)...
 [INFO] [dry-run] baixar https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage -> /tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir="$HOME/Applications"; app="$dir/artcraft-launcher.AppImage"; mkdir -p "$dir" "$HOME/.local/share/applications" "$HOME/.local/share/icons"; install -m 0755 '/tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage' "$app"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; cd "$tmp"; "$app" --appimage-extract >/dev/null; desk=$(ls squashfs-root/*.desktop 2>/dev/null | head -n 1); if [ -z "$desk" ]; then; echo "O AppImage não traz um .desktop: atalho não criado."; exit 0; fi; icone="$HOME/.local/share/icons/artcraft-launcher.png"; if head -c 256 squashfs-root/.DirIcon 2>/dev/null | grep -q '<svg'; then; icone="$HOME/.local/share/icons/artcraft-launcher.svg"; fi; cp -L squashfs-root/.DirIcon "$icone" 2>/dev/null || icone=artcraft-launcher; sed -e "s|^Exec=[^ ]*|Exec=$app|" -e "s|^Icon=.*|Icon=$icone|" -e '/^TryExec=/d' \; "$desk" > "$HOME/.local/share/applications/artcraft-launcher.desktop"; update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir="$HOME/Applications"; app="$dir/artcraft-launcher.AppImage"; mkdir -p "$dir" "$HOME/.local/share/applications" "$HOME/.local/share/icons"; install -m 0755 '/tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage' "$app"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; cd "$tmp"; "$app" --appimage-extract >/dev/null; desk=$(ls squashfs-root/*.desktop 2>/dev/null | head -n 1); if [ -z "$desk" ]; then; echo "O AppImage não traz um .desktop: atalho não criado."; exit 0; fi; icone="$HOME/.local/share/icons/artcraft-launcher.png"; if head -c 256 squashfs-root/.DirIcon 2>/dev/null | grep -q '<svg'; then; icone="$HOME/.local/share/icons/artcraft-launcher.svg"; fi; cp -L squashfs-root/.DirIcon "$icone" 2>/dev/null || icone=artcraft-launcher; sed -e "s|^Exec=[^ ]*|Exec=$app|" -e "s|^Icon=.*|Icon=$icone|" -e '/^TryExec=/d' \; "$desk" > "$HOME/.local/share/applications/artcraft-launcher.desktop"; update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true; )'
 [OK] ArtCraft Launcher instalado em ~/Applications/artcraft-launcher.AppImage.
 [OK] AppImages instalados.
 
 == openlogi (OpenLogi (Logitech))
+[PASSO] [12/35] OpenLogi (Logitech)
 [INFO] Instalando o OpenLogi pelo bundle Flatpak (última release de AprilNEA/OpenLogi)...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
@@ -116,7 +133,14 @@
 [OK] OpenLogi instalado via Flatpak, com a regra UDEV em /etc/udev/rules.d/70-openlogi.rules.
 [INFO] Para o OpenLogi iniciar com a sessão, ative em Settings → General → Launch at login.
 
+== openlogi_config (Configuração do OpenLogi (do autor))
+[PASSO] [13/35] Configuração do OpenLogi (do autor)
+[INFO] Aplicando a configuração do OpenLogi de /opt/post-install/Config/comum/openlogi/config.toml...
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; src='/opt/post-install/Config/comum/openlogi/config.toml'; dst="$HOME/.var/app/org.openlogi.OpenLogi/config/openlogi/config.toml"; if [ -e "$dst" ] && cmp -s "$src" "$dst"; then; echo "A configuração do OpenLogi já é a do autor."; exit 0; fi; if flatpak ps --columns=application 2>/dev/null | grep -qx org.openlogi.OpenLogi; then; flatpak kill org.openlogi.OpenLogi; echo "OpenLogi fechado para trocar a configuração: ele volta no próximo login."; fi; mkdir -p "$(dirname "$dst")"; if [ -e "$dst" ]; then; bak="$dst.bak-$(date +%Y%m%d-%H%M%S)"; mv "$dst" "$bak"; echo "Backup da configuração anterior: $bak"; fi; cp "$src" "$dst"; )'
+[OK] Configuração do OpenLogi aplicada.
+
 == git_gcm (Git Credential Manager)
+[PASSO] [14/35] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz -> /tmp/post-install-teste/gcm.tar.gz
 [INFO] [dry-run] [box dev] dnf install -y git
@@ -128,18 +152,20 @@
 [OK] Git Credential Manager instalado e configurado para ana.
 
 == podman (Podman)
+[PASSO] [15/35] Podman
 [INFO] Configurando o Podman do host...
 [INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
 [INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
   | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
   | unqualified-search-registries = ["docker.io"]
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; podman system migrate'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; podman system migrate; )'
 [INFO] Instalando o podman-compose na box dev, usando o Podman do host...
 [INFO] [dry-run] [box dev] dnf install -y podman-compose
 [INFO] [dry-run] [box dev] ln -sfn /usr/bin/distrobox-host-exec /usr/local/bin/podman
 [OK] Podman configurado para ana (rootless).
 
 == vscode (Visual Studio Code)
+[PASSO] [16/35] Visual Studio Code
 [INFO] Instalando o VSCode pelo repositório da Microsoft...
 [INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft.asc -> /tmp/post-install-teste/microsoft.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/microsoft.asc /etc/pki/rpm-gpg/microsoft.asc
@@ -160,11 +186,13 @@
   | exec distrobox-enter -n dev -- /usr/bin/code "$@"
 
 == go (Go)
+[PASSO] [17/35] Go
 [INFO] Instalando o Go...
 [INFO] [dry-run] [box dev] dnf install -y golang
 [OK] Go instalado.
 
 == mise (mise)
+[PASSO] [18/35] mise
 [INFO] Instalando o mise pelo repositório RPM oficial...
 [INFO] [dry-run] baixar https://mise.jdx.dev/gpg-key.pub -> /tmp/post-install-teste/mise.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/mise.asc /etc/pki/rpm-gpg/mise.asc
@@ -180,11 +208,13 @@
 [OK] mise instalado e ativado no shell de ana.
 
 == node (Node.js e pnpm (mise))
+[PASSO] [19/35] Node.js e pnpm (mise)
 [INFO] Instalando o Node LTS e o pnpm pelo mise para ana...
 [INFO] [dry-run] [box dev] como ana: 'set -e; mise use -g node@lts pnpm@latest; for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do; [ -f "$rc" ] || continue; sed -i -e '/^# fnm (Node) — post-install$/d' \; -e '/^export PATH="\$HOME\/\.local\/share\/fnm:\$PATH"$/d' \; -e '/^eval "\$(fnm env --shell [a-z]*)"$/d' "$rc"; done'
 [OK] Node LTS e pnpm instalados pelo mise para ana.
 
 == php_sqlserver (PHP e SQL Server)
+[PASSO] [20/35] PHP e SQL Server
 [INFO] Instalando PHP, Composer e as ferramentas do SQL Server...
 [AVISO] A Microsoft não publica o msodbcsql18/mssql-tools18 para o Fedora: usando o repositório do RHEL 10, que costuma funcionar.
 [INFO] [dry-run] baixar https://packages.microsoft.com/keys/microsoft-2025.asc -> /tmp/post-install-teste/microsoft-2025.asc
@@ -210,12 +240,14 @@
 [OK] PHP, Composer, ferramentas e extensões do SQL Server instalados.
 
 == rust (Rust, eza, topgrade e cargo-update)
+[PASSO] [21/35] Rust, eza, topgrade e cargo-update
 [INFO] Instalando o Rust pelo mise e compilando eza/topgrade/cargo-update via cargo...
 [INFO] [dry-run] [box dev] dnf install -y gcc gcc-c++ make cmake pkgconf-pkg-config openssl-devel
 [INFO] [dry-run] [box dev] como ana: 'set -e; mise use -g rust@stable; mise exec -- cargo install --locked eza topgrade cargo-update'
 [OK] Rust (mise), eza, topgrade e cargo-update instalados para ana.
 
 == ruby (Ruby, Bundler e Jekyll)
+[PASSO] [22/35] Ruby, Bundler e Jekyll
 [INFO] Instalando as dependências de compilação do Ruby...
 [INFO] [dry-run] [box dev] dnf install -y autoconf gcc patch make bzip2 openssl-devel libyaml-devel libffi-devel readline-devel zlib-ng-compat-devel gdbm-devel ncurses-devel perl-FindBin gmp-devel libuuid-devel
 [INFO] Instalando Ruby, Bundler e Jekyll pelo mise para ana (o Ruby é compilado; leva alguns minutos)...
@@ -223,6 +255,7 @@
 [OK] Ruby (mise), Bundler e Jekyll instalados para ana (projetos em vendor/bundle).
 
 == claude_code (Claude Code)
+[PASSO] [23/35] Claude Code
 [INFO] Instalando o Claude Code...
 [INFO] [dry-run] baixar https://downloads.claude.ai/keys/claude-code.asc -> /tmp/post-install-teste/claude-code.asc
 [INFO] [dry-run] [box dev] install -D -m 0644 /run/host/tmp/post-install-teste/claude-code.asc /etc/pki/rpm-gpg/claude-code.asc
@@ -240,12 +273,14 @@
 [OK] Configuração do Claude Code copiada (2 arquivo(s)).
 
 == deploy_dev (deploy-dev)
+[PASSO] [24/35] deploy-dev
 [INFO] Instalando o deploy-dev (última release do deploy-tools)...
 [INFO] [dry-run] baixar https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64 -> /tmp/post-install-teste/deploy-dev-linux-amd64
 [INFO] [dry-run] [box dev] como ana: 'set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; install -m 0755 '/run/host/tmp/post-install-teste/deploy-dev-linux-amd64' "$dir/deploy-dev"; "$dir/deploy-dev" install --add-to-path'
 [OK] deploy-dev instalado em ~/.local/bin para ana.
 
 == tailscale (Tailscale + Trayscale)
+[PASSO] [25/35] Tailscale + Trayscale
 [INFO] Instalando o Tailscale e o Trayscale...
 [INFO] [dry-run] conferir no host (da imagem ou das camadas): tailscale
 [INFO] [dry-run] systemctl enable --now tailscaled
@@ -256,15 +291,18 @@
 [OK] Tailscale instalado e 'ana' definido como operator.
 
 == firewall (Firewall (firewalld))
+[PASSO] [26/35] Firewall (firewalld)
 [INFO] Instalando o firewall-config...
 [INFO] [dry-run] conferir no host (da imagem ou das camadas): firewall-config
 [OK] firewall-config instalado; o firewalld segue com a configuração padrão do Fedora.
 
 == ovpn (Importar perfis OpenVPN)
+[PASSO] [27/35] Importar perfis OpenVPN
 [INFO] Importando perfis OpenVPN para o NetworkManager...
 [AVISO] Nenhum arquivo .ovpn encontrado em /opt/post-install/OVPN — pulando importação.
 
 == virt_manager (virt-manager (QEMU/KVM))
+[PASSO] [28/35] virt-manager (QEMU/KVM)
 [INFO] Configurando o QEMU/KVM e o libvirt e instalando o virt-manager (Flatpak)...
 [INFO] [dry-run] conferir no host (da imagem ou das camadas): qemu-kvm libvirt-daemon-kvm libvirt-daemon-config-network
 [INFO] [dry-run] systemctl enable --now virtqemud.socket virtqemud-ro.socket virtqemud-admin.socket virtnetworkd.socket virtnetworkd-ro.socket virtnetworkd-admin.socket virtnodedevd.socket virtnodedevd-ro.socket virtnodedevd-admin.socket virtnwfilterd.socket virtnwfilterd-ro.socket virtnwfilterd-admin.socket virtsecretd.socket virtsecretd-ro.socket virtsecretd-admin.socket virtstoraged.socket virtstoraged-ro.socket virtstoraged-admin.socket
@@ -280,62 +318,69 @@
 [OK] virt-manager instalado. 'ana' foi adicionado aos grupos libvirt/kvm (é preciso reabrir a sessão para valer).
 
 == temas_yaru (Ícones Yaru, tema adw-gtk3 e botões das janelas)
+[PASSO] [29/35] Ícones Yaru, tema adw-gtk3 e botões das janelas
 [INFO] Instalando os ícones Yaru e o tema adw-gtk3...
 [INFO] [dry-run] conferir no host (da imagem ou das camadas): yaru-icon-theme adw-gtk3-theme
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
 [INFO] [dry-run] flatpak install -y flathub org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gsettings set org.gnome.desktop.interface icon-theme "Yaru-dark"; gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark"; gsettings set org.gnome.desktop.wm.preferences button-layout "appmenu:minimize,maximize,close"'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; gsettings set org.gnome.desktop.interface icon-theme "Yaru-dark"; gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark"; gsettings set org.gnome.desktop.wm.preferences button-layout "appmenu:minimize,maximize,close"; )'
 [OK] Ícones Yaru-dark, tema adw-gtk3-dark (nos apps Flatpak, a partir da próxima abertura de cada app) e botões de minimizar e maximizar aplicados.
 
 == papel_parede (Papel de parede)
+[PASSO] [30/35] Papel de parede
 [INFO] Aplicando o papel de parede 'paisagem.jpg'...
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; install -D -m 0644 '/opt/post-install/Wallpapers/paisagem.jpg' '/home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.gnome.desktop.background picture-uri 'file:///home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.gnome.desktop.background picture-uri-dark 'file:///home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.gnome.desktop.background picture-options 'zoom''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; install -D -m 0644 '/opt/post-install/Wallpapers/paisagem.jpg' '/home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.gnome.desktop.background picture-uri 'file:///home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.gnome.desktop.background picture-uri-dark 'file:///home/ana/.local/share/backgrounds/paisagem.jpg'; gsettings set org.gnome.desktop.background picture-options 'zoom'; )'
 [OK] Papel de parede aplicado: /home/ana/.local/share/backgrounds/paisagem.jpg
 
 == extensoes (Extensões do GNOME)
+[PASSO] [31/35] Extensões do GNOME
 [INFO] Instalando extensões do GNOME (GNOME Shell 50)...
 [INFO] [dry-run] baixar https://extensions.gnome.org/download-extension/compativel@exemplo.test.shell-extension.zip?version_tag=101 -> /tmp/post-install-teste/compativel@exemplo.test.zip
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gnome-extensions install --force '/tmp/post-install-teste/compativel@exemplo.test.zip''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; gnome-extensions install --force '/tmp/post-install-teste/compativel@exemplo.test.zip'; )'
 [OK] Extensão compativel@exemplo.test instalada.
 [AVISO] incompativel@exemplo.test não tem versão para o GNOME Shell 50 (última suportada: 41): não será instalada automaticamente.
 [INFO] [dry-run] conferir no host (da imagem ou das camadas): make
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git init --quiet "$dir"; git -C "$dir" fetch --quiet --depth 1 'https://git.exemplo.test/comcommit.git' '0123456789abcdef0123456789abcdef01234567'; git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; make -C "$dir" install'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git init --quiet "$dir"; git -C "$dir" fetch --quiet --depth 1 'https://git.exemplo.test/comcommit.git' '0123456789abcdef0123456789abcdef01234567'; git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; make -C "$dir" install; )'
 [OK] Extensão comcommit@exemplo.test instalada de https://git.exemplo.test/comcommit.git.
 [AVISO] semcommit@exemplo.test: sem commit fixado em extensoes.txt — instalando o que estiver na branch principal de https://git.exemplo.test/semcommit.git.
 [INFO] [dry-run] conferir no host (da imagem ou das camadas): make
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git init --quiet "$dir"; git -C "$dir" fetch --quiet --depth 1 'https://git.exemplo.test/semcommit.git' 'HEAD'; git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; make -C "$dir" install'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git init --quiet "$dir"; git -C "$dir" fetch --quiet --depth 1 'https://git.exemplo.test/semcommit.git' 'HEAD'; git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; make -C "$dir" install; )'
 [OK] Extensão semcommit@exemplo.test instalada de https://git.exemplo.test/semcommit.git.
 [INFO] [dry-run] baixar https://extensions.gnome.org/download-extension/dash-to-dock@micxgx.gmail.com.shell-extension.zip?version_tag=301 -> /tmp/post-install-teste/dash-to-dock@micxgx.gmail.com.zip
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; gnome-extensions install --force '/tmp/post-install-teste/dash-to-dock@micxgx.gmail.com.zip''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; gnome-extensions install --force '/tmp/post-install-teste/dash-to-dock@micxgx.gmail.com.zip'; )'
 [OK] Extensão dash-to-dock@micxgx.gmail.com instalada.
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions '['\''compativel@exemplo.test'\'', '\''comcommit@exemplo.test'\'', '\''semcommit@exemplo.test'\'', '\''dash-to-dock@micxgx.gmail.com'\'']'; gsettings set org.gnome.shell disabled-extensions '['\''ding@rastersoft.com'\'']'; dconf load /org/gnome/shell/extensions/ < '/opt/post-install/Config/gnome/extensoes.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; gsettings set org.gnome.shell disable-user-extensions false; gsettings set org.gnome.shell enabled-extensions '['\''compativel@exemplo.test'\'', '\''comcommit@exemplo.test'\'', '\''semcommit@exemplo.test'\'', '\''dash-to-dock@micxgx.gmail.com'\'']'; gsettings set org.gnome.shell disabled-extensions '['\''ding@rastersoft.com'\'']'; dconf load /org/gnome/shell/extensions/ < '/opt/post-install/Config/gnome/extensoes.dconf'; )'
 [OK] 4 extensões ativadas e configuradas (as novas carregam no próximo login).
 
 == atalhos (Atalhos do GNOME)
+[PASSO] [32/35] Atalhos do GNOME
 [INFO] Gradia não instalado: instalando via Flatpak para os atalhos...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
 [INFO] [dry-run] flatpak install -y flathub be.alexandervanhee.gradia
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf ] || dconf dump '/org/gnome/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf; dconf load /org/gnome/ < '/opt/post-install/Config/gnome/atalhos.dconf''
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf ] || dconf dump '/org/gnome/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome.dconf; dconf load /org/gnome/ < '/opt/post-install/Config/gnome/atalhos.dconf'; )'
 [OK] Atalhos do GNOME aplicados.
 
 == nautilus (Nautilus: VSCode, copiar caminho e Projetos)
+[PASSO] [33/35] Nautilus: VSCode, copiar caminho e Projetos
 [INFO] Instalando extensões do VSCode e de copiar caminho para o Nautilus...
 [INFO] [dry-run] conferir no host (da imagem ou das camadas): nautilus-python python3-gobject wl-clipboard xclip git
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git clone --quiet 'https://github.com/vinicgobbi/vscode_nautilus.git' "$dir/vscode_nautilus"; git -C "$dir/vscode_nautilus" -c advice.detachedHead=false checkout --quiet '<vscodeNautilusCommit>'; bash "$dir/vscode_nautilus/install.sh"; git clone --quiet 'https://github.com/vinicgobbi/nautilus-copypath.git' "$dir/nautilus-copypath"; git -C "$dir/nautilus-copypath" -c advice.detachedHead=false checkout --quiet '<copypathCommit>'; bash "$dir/nautilus-copypath/install.sh"'
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; if [[ "$LANG" == pt_* ]]; then DIR_NAME="Projetos"; else DIR_NAME="Projects"; fi; PROJECTS_DIR="$HOME/$DIR_NAME"; mkdir -p "$PROJECTS_DIR"; xdg-user-dirs-update --set PROJECTS "$PROJECTS_DIR"; BOOKMARKS_FILE="$HOME/.config/gtk-3.0/bookmarks"; mkdir -p "$(dirname "$BOOKMARKS_FILE")"; touch "$BOOKMARKS_FILE"; grep -q "file://$PROJECTS_DIR" "$BOOKMARKS_FILE" || echo "file://$PROJECTS_DIR" >> "$BOOKMARKS_FILE"'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; git clone --quiet 'https://github.com/vinicgobbi/vscode_nautilus.git' "$dir/vscode_nautilus"; git -C "$dir/vscode_nautilus" -c advice.detachedHead=false checkout --quiet '<vscodeNautilusCommit>'; bash "$dir/vscode_nautilus/install.sh"; git clone --quiet 'https://github.com/vinicgobbi/nautilus-copypath.git' "$dir/nautilus-copypath"; git -C "$dir/nautilus-copypath" -c advice.detachedHead=false checkout --quiet '<copypathCommit>'; bash "$dir/nautilus-copypath/install.sh"; )'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; if [[ "$LANG" == pt_* ]]; then DIR_NAME="Projetos"; else DIR_NAME="Projects"; fi; PROJECTS_DIR="$HOME/$DIR_NAME"; mkdir -p "$PROJECTS_DIR"; xdg-user-dirs-update --set PROJECTS "$PROJECTS_DIR"; BOOKMARKS_FILE="$HOME/.config/gtk-3.0/bookmarks"; mkdir -p "$(dirname "$BOOKMARKS_FILE")"; touch "$BOOKMARKS_FILE"; grep -q "file://$PROJECTS_DIR" "$BOOKMARKS_FILE" || echo "file://$PROJECTS_DIR" >> "$BOOKMARKS_FILE"; )'
 [OK] Extensões do Nautilus instaladas e pasta de projetos criada.
 
 == menu_apps (Favoritos e pastas do menu de apps)
+[PASSO] [34/35] Favoritos e pastas do menu de apps
 [INFO] 3 apps visíveis no menu.
 [INFO] Favoritos: org.gnome.Nautilus.desktop, org.gnome.Ptyxis.desktop, firefox.desktop
 [INFO] Pasta Sistema: 2 apps
 [INFO] Fora das pastas (sem categoria conhecida): firefox.desktop
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf ] || dconf dump '/org/gnome/desktop/app-folders/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf; gsettings set org.gnome.shell favorite-apps '['\''org.gnome.Nautilus.desktop'\'', '\''org.gnome.Ptyxis.desktop'\'', '\''firefox.desktop'\'']'; dconf reset -f /org/gnome/desktop/app-folders/; dconf load /org/gnome/desktop/app-folders/ <<'POST_INSTALL_PASTAS'; [/]; folder-children=['games', 'development', 'sistema']; [folders/games]; name='Games'; translate=false; categories=['Game']; apps=@as []; excluded-apps=@as []; [folders/development]; name='Development'; translate=false; categories=['Development', 'IDE']; apps=@as []; excluded-apps=@as []; [folders/sistema]; name='Sistema'; translate=false; categories=['System', 'Settings', 'TerminalEmulator']; apps=['org.gnome.Nautilus.desktop']; excluded-apps=@as []; POST_INSTALL_PASTAS; gsettings reset org.gnome.shell app-picker-layout'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf ] || dconf dump '/org/gnome/shell/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_shell.dconf; mkdir -p "$HOME/.local/share/post-install/backups/<data-hora>"; [ -e "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf ] || dconf dump '/org/gnome/desktop/app-folders/' > "$HOME/.local/share/post-install/backups/<data-hora>"/org_gnome_desktop_app-folders.dconf; gsettings set org.gnome.shell favorite-apps '['\''org.gnome.Nautilus.desktop'\'', '\''org.gnome.Ptyxis.desktop'\'', '\''firefox.desktop'\'']'; dconf reset -f /org/gnome/desktop/app-folders/; dconf load /org/gnome/desktop/app-folders/ <<'POST_INSTALL_PASTAS'; [/]; folder-children=['games', 'development', 'sistema']; [folders/games]; name='Games'; translate=false; categories=['Game']; apps=@as []; excluded-apps=@as []; [folders/development]; name='Development'; translate=false; categories=['Development', 'IDE']; apps=@as []; excluded-apps=@as []; [folders/sistema]; name='Sistema'; translate=false; categories=['System', 'Settings', 'TerminalEmulator']; apps=['org.gnome.Nautilus.desktop']; excluded-apps=@as []; POST_INSTALL_PASTAS; gsettings reset org.gnome.shell app-picker-layout; )'
 [OK] Favoritos e pastas do menu de apps aplicados.
 
 == limpeza (Limpeza final)
+[PASSO] [35/35] Limpeza final
 [INFO] [dry-run] [box dev] dnf clean all
 [INFO] Limpando o sistema...
 [INFO] [dry-run] flatpak uninstall --unused -y
@@ -345,6 +390,9 @@
 [INFO] Reinicie a máquina para entrar no sistema atualizado pelo rpm-ostree e aplicar as mudanças de grupo.
 
 == Consultas que o cenário não responde (falham na máquina falsa)
+comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- bash -lc '(
+printf '\''%s\n'\'' '\''<<<post-install:zshrc>>>'\''; cat "$HOME/.zshrc"; printf '\''%s'\'' '\''<<<post-install:fim>>>'\''
+)'
 comando: [ana] distrobox enter --no-tty --no-workdir --name dev -- test -e /usr/local/bin/tea
 comando: flatpak info be.alexandervanhee.gradia
 comando: flatpak info io.github.pwr_solaar.solaar
@@ -360,5 +408,6 @@ comando: rpm -q qemu-kvm
 comando: rpm -q tailscale
 comando: rpm -q xclip
 comando: rpm -q yaru-icon-theme
+comando: rpm -q zoxide
 comando: rpm -q zsh
 comando: test -L /usr/local/bin/code

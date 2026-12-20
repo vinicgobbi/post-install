@@ -14,12 +14,12 @@ import (
 	"github.com/vinicgobbi/post-install/internal/distro/ubuntu"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
-	"github.com/vinicgobbi/post-install/internal/runner"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
-// ctxDryRun monta um Ctx em dry-run numa máquina falsa da família dada e
-// devolve também as linhas de log.
+// ctxDryRun monta, pela Sessão, um Ctx em dry-run numa máquina falsa da
+// família dada e devolve também as linhas de log.
 func ctxDryRun(t *testing.T, f sysinfo.Familia, h *hostFalso) (*Ctx, *[]string) {
 	t.Helper()
 	log, err := runlog.New("", "")
@@ -31,12 +31,16 @@ func ctxDryRun(t *testing.T, f sysinfo.Familia, h *hostFalso) (*Ctx, *[]string) 
 	if h == nil {
 		h = &hostFalso{arquivos: fstest.MapFS{}, binarios: map[string]bool{}, comandos: map[string]string{}, http: map[string]string{}, semResposta: map[string]bool{}}
 	}
-	return &Ctx{
-		Runner:        &runner.Runner{Ctx: context.Background(), Log: log, User: "ana", DryRun: true, WorkDir: "/tmp/teste", Host: h},
-		Sys:           &sysinfo.Info{Familia: f},
-		Pacotes:       distroDaFamilia(t, f).Pacotes,
-		PrepararGrupo: distroDaFamilia(t, f).PrepararGrupo,
-	}, &linhas
+	s := sessao.Nova(sessao.Config{
+		Sys:     &sysinfo.Info{Familia: f},
+		Distro:  distroDaFamilia(t, f),
+		Log:     log,
+		DryRun:  true,
+		WorkDir: "/tmp/teste",
+		Host:    h,
+		Travas:  travasLivres{},
+	})
+	return s.Contexto(context.Background(), core.Escolhas{User: "ana"}, nil), &linhas
 }
 
 func TestPacotesPorFamilia(t *testing.T) {

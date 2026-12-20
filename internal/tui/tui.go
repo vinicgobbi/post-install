@@ -1,11 +1,14 @@
-// Package tui é a interface interativa (Bubble Tea): usuário alvo → escolha
-// dos módulos → confirmação → execução com progresso ao vivo → resumo.
+// Package tui é a interface interativa (Bubble Tea): apresenta as perguntas
+// da sessão (atualização → versão não testada → usuário → checklist → papel
+// de parede → extensões → confirmação), roda a execução com progresso ao vivo
+// e mostra o resumo. Quando perguntar é decisão da sessão.
 package tui
 
 import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,44 +21,71 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/vinicgobbi/post-install/internal/core"
-	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/runlog"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
+// Selecao é a seleção de módulos que a TUI mostra e altera no checklist
+// (a da sessão). Marcar e desmarcar já seguem as dependências.
+type Selecao interface {
+	// Modulos são os módulos disponíveis, na ordem de execução.
+	Modulos() []core.Module
+	// Marcado diz se o módulo id está marcado.
+	Marcado(id string) bool
+	// Marcar marca id e as dependências; devolve os títulos marcados junto.
+	Marcar(id string) []string
+	// Desmarcar desmarca id e os dependentes; devolve os títulos
+	// desmarcados junto.
+	Desmarcar(id string) []string
+	// MarcarTodos e DesmarcarTodos marcam ou desmarcam tudo.
+	MarcarTodos()
+	DesmarcarTodos()
+	// Selecionados são os módulos marcados, na ordem de execução.
+	Selecionados() []core.Module
+}
+
+// Sessao é a sessão que a TUI apresenta (a do pacote sessao): a seleção do
+// checklist, as perguntas que faltam e as escolhas feitas. A TUI não decide
+// quando perguntar: mostra a pergunta que Proxima descreve e entrega a
+// resposta.
+type Sessao interface {
+	Selecao
+	// Proxima é a próxima pergunta pendente (ok=false: nenhuma).
+	Proxima() (p sessao.Pergunta, ok bool)
+	// Responder responde à pergunta pendente; erro: a resposta não vale.
+	Responder(r sessao.Resposta) error
+	// Escolhas são as escolhas das flags e das respostas até aqui.
+	Escolhas() core.Escolhas
+	// SelecaoConfirmada recalcula as perguntas que dependem da seleção,
+	// depois de o checklist ser confirmado.
+	SelecaoConfirmada()
+	// Avisos são os do que a sessão decidiu sem perguntar, desde a última
+	// chamada; Impedida diz se a execução não pode seguir.
+	Avisos() []runlog.Entry
+	Impedida() bool
+	// VerificacaoPendente diz se a próxima pergunta espera a verificação
+	// das extensões, que Verificar roda (e pode demorar).
+	VerificacaoPendente() bool
+	Verificar()
+	// Repetir é o comando que roda de novo o que não terminou em results,
+	// mostrado no resumo ("" = não mostra).
+	Repetir(results []engine.Result) string
+}
+
+// Config é o que a TUI recebe do main.
 type Config struct {
-	Sys      *sysinfo.Info
-	Version  string
-	DryRun   bool
-	Modules  []core.Module
-	Selected []bool // seleção inicial
-	// User já validado (pula a tela de usuário quando preenchido).
-	User string
-	// DetectedUser é quem executou o sudo (sugerido na tela de usuário).
-	DetectedUser string
-	ValidateUser func(string) error
-	// Wallpapers são as imagens disponíveis; Wallpaper é a escolhida (vazio
-	// = não alterar). Com WallChosen (veio de --wallpaper), não pergunta.
-	Wallpapers []string
-	Wallpaper  string
-	WallChosen bool
-	// ExtIncompativeis são as extensões do GNOME sem versão para o
-	// GNOME Shell da máquina (ShellVersion); ForcarExtensoes, as que o
-	// usuário quer instalar mesmo assim. Com ExtChosen (veio de
-	// --force-extensions), não pergunta.
-	ShellVersion     string
-	ExtIncompativeis []gnome.ExtInfo
-	ForcarExtensoes  []string
-	ExtChosen        bool
+	Sys     *sysinfo.Info
+	Version string
+	DryRun  bool
+	// Sessao guarda a seleção, as perguntas e as escolhas: a TUI só as
+	// apresenta.
+	Sessao Sessao
 	// Start roda a execução dos módulos escolhidos, enviando eventos do
 	// engine (e entradas de log) para emit. Bloqueia até terminar.
 	Start    func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any))
 	LogPaths []string
-	// Repetir monta o comando que roda de novo só os módulos ids para o
-	// usuário user, mostrado no resumo quando algum não terminou (nil = não
-	// mostra).
-	Repetir func(user string, ids []string) string
 	// Ctx é o contexto de onde sai o da execução (nil = context.Background):
 	// cancelado, a execução para como no Ctrl+C confirmado.
 	Ctx context.Context
@@ -69,9 +99,6 @@ type Config struct {
 	UpdateVersion string
 	ApplyUpdate   func() error
 	RerunCommand  string
-	// VersaoAceita (--allow-untested-version) pula a confirmação para seguir
-	// numa versão da distribuição não testada (Sys.NaoTestada).
-	VersaoAceita bool
 }
 
 type state int
@@ -82,6 +109,7 @@ const (
 	stateVersao
 	stateWallpaper
 	stateExtensoes
+	stateVerificando
 	stateSelect
 	stateConfirm
 	stateRunning
@@ -95,6 +123,17 @@ type Model struct {
 	state state
 	w, h  int
 
+	// perg é a pergunta da sessão que a tela atual apresenta.
+	perg sessao.Pergunta
+	// checklist diz se o checklist já foi confirmado: antes disso, as
+	// perguntas que dependem da seleção esperam por ele.
+	checklist bool
+	// avisos são os avisos das perguntas respondidas sem tela desde a
+	// última confirmação do checklist, mostrados na confirmação.
+	avisos []runlog.Entry
+	// impedida: a sessão não pode seguir (a interface sai ao iniciar).
+	impedida bool
+
 	input      textinput.Model
 	userErr    string
 	userChoice int  // 0 = usuário detectado, 1 = outro
@@ -102,18 +141,18 @@ type Model struct {
 
 	wallCursor int
 	extCursor  int
+	// extMarcadas são as extensões incompatíveis marcadas para instalar
+	// mesmo assim.
+	extMarcadas []string
 
-	updChoice         int // 0 = atualizar, 1 = ignorar
-	atualizando       bool
-	atualizado        bool
-	updErr            string
-	depoisAtualizacao state
+	updChoice   int // 0 = atualizar, 1 = ignorar
+	atualizando bool
+	atualizado  bool
+	updErr      string
 
 	versaoChoice int // 0 = sair, 1 = continuar
-	depoisVersao state
 
 	cursor int
-	sel    []bool
 	status string
 
 	// Execução.
@@ -143,16 +182,13 @@ func (m Model) Result() *engine.FinishedEvent { return m.finished }
 func (m Model) Updated() bool { return m.atualizado }
 
 // User é o usuário alvo escolhido (pela flag ou na tela de usuário).
-func (m Model) User() string { return m.cfg.User }
+func (m Model) User() string { return m.cfg.Sessao.Escolhas().User }
 
 func New(cfg Config) Model {
 	in := textinput.New()
 	in.Placeholder = "nome do usuário"
 	in.Prompt = "› "
 	in.CharLimit = 64
-
-	sel := make([]bool, len(cfg.Modules))
-	copy(sel, cfg.Selected)
 
 	sp := spinner.New()
 	sp.Spinner = spinner.MiniDot
@@ -163,63 +199,104 @@ func New(cfg Config) Model {
 	m := Model{
 		cfg:    cfg,
 		input:  in,
-		sel:    sel,
 		spin:   sp,
 		bar:    bar,
 		follow: true,
 		vp:     viewport.New(80, 10),
 	}
-	if cfg.User != "" {
-		m.state = m.afterUser()
-	}
-	if cfg.DetectedUser == "" {
-		m.typing = true
-		m.input.Focus()
-	}
-	// A confirmação da versão vem antes da tela que seria a primeira; a
-	// oferta de atualização, antes de tudo.
-	if cfg.Sys.NaoTestada && !cfg.DryRun && !cfg.VersaoAceita {
-		m.depoisVersao, m.state = m.state, stateVersao
-	}
-	if cfg.UpdateVersion != "" && !cfg.DryRun && cfg.ApplyUpdate != nil {
-		m.depoisAtualizacao, m.state = m.state, stateAtualizacao
-	}
+	m.avancar()
 	return m
 }
 
-// afterUser decide a tela seguinte à do usuário.
-func (m *Model) afterUser() state { return m.proxima(stateUser) }
-
-// proxima devolve a próxima pergunta depois de atual, pulando as que não se
-// aplicam, até chegar ao checklist:
-//   - papel de parede: há imagens, o módulo está marcado e não veio --wallpaper;
-//   - extensões incompatíveis: há alguma, o módulo está marcado e não veio
-//     --force-extensions.
-func (m *Model) proxima(atual state) state {
-	for _, s := range []state{stateWallpaper, stateExtensoes} {
-		if s <= atual {
-			continue
+// avancar vai para a tela da próxima pergunta da sessão. As que dependem
+// da seleção (papel de parede, extensões e confirmação) a sessão só faz
+// depois de o checklist ser confirmado. Os avisos do que a sessão decidiu
+// sem perguntar ficam para a confirmação; a atualização, sem como
+// aplicá-la, é recusada. Sem perguntas, inicia a execução.
+func (m *Model) avancar() tea.Cmd {
+	for {
+		if m.cfg.Sessao.VerificacaoPendente() {
+			// A verificação consulta a rede: roda fora do Update, com a
+			// tela de espera, e a resposta volta como verificadoMsg.
+			m.state = stateVerificando
+			s := m.cfg.Sessao
+			return func() tea.Msg {
+				s.Verificar()
+				return verificadoMsg{}
+			}
 		}
-		switch {
-		case s == stateWallpaper && !m.cfg.WallChosen && len(m.cfg.Wallpapers) > 0 && m.marcado("papel_parede"):
-			return s
-		case s == stateExtensoes && !m.cfg.ExtChosen && len(m.cfg.ExtIncompativeis) > 0 && m.marcado("extensoes"):
-			return s
+		p, ok := m.cfg.Sessao.Proxima()
+		for _, a := range m.cfg.Sessao.Avisos() {
+			if a.Level == runlog.Warn || a.Level == runlog.Error {
+				m.avisos = append(m.avisos, a)
+			}
 		}
+		if !ok {
+			switch {
+			case m.cfg.Sessao.Impedida():
+				m.impedida = true
+				return tea.Quit
+			case !m.checklist:
+				m.state = stateSelect
+				return nil
+			case m.countSelected() == 0:
+				// A resposta a uma pergunta pode ter desmarcado o último
+				// módulo.
+				m.state = stateSelect
+				m.status = warnStyle.Render("Nenhum módulo selecionado.")
+				return nil
+			}
+			nm, cmd := m.startRun()
+			*m = nm.(Model)
+			return cmd
+		}
+		m.perg = p
+		if tela, ok := m.tela(p); ok {
+			m.state = tela
+			return nil
+		}
+		// A atualização sem como aplicá-la: recusar sempre vale.
+		_ = m.cfg.Sessao.Responder(sessao.Resposta{})
 	}
-	return stateSelect
 }
 
-func (m *Model) marcado(id string) bool {
-	for i, mod := range m.cfg.Modules {
-		if mod.ID == id {
-			return m.sel[i]
+// tela é a tela que apresenta a pergunta p (ok=false: não há como
+// apresentá-la) e a prepara.
+func (m *Model) tela(p sessao.Pergunta) (state, bool) {
+	switch p.Tipo {
+	case sessao.PerguntaAtualizacao:
+		return stateAtualizacao, m.cfg.ApplyUpdate != nil
+	case sessao.PerguntaVersaoNaoTestada:
+		return stateVersao, true
+	case sessao.PerguntaUsuario:
+		m.typing = p.Usuario.Sugestao == ""
+		if m.typing {
+			m.input.Focus()
 		}
+		return stateUser, true
+	case sessao.PerguntaPapelDeParede:
+		return stateWallpaper, true
+	case sessao.PerguntaExtensoes:
+		return stateExtensoes, true
+	case sessao.PerguntaConfirmacao:
+		return stateConfirm, true
 	}
-	return false
+	return 0, false
+}
+
+// responder entrega r à sessão e vai para a próxima pergunta.
+func (m Model) responder(r sessao.Resposta) (tea.Model, tea.Cmd) {
+	// Só a resposta do usuário pode ser recusada, e ela passa por
+	// chooseUser, que mostra o erro.
+	_ = m.cfg.Sessao.Responder(r)
+	cmd := m.avancar()
+	return m, cmd
 }
 
 func (m Model) Init() tea.Cmd {
+	if m.impedida {
+		return tea.Quit
+	}
 	return tea.Batch(textinput.Blink, m.spin.Tick)
 }
 
@@ -285,6 +362,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case SinalMsg:
 		return m.sinalRecebido()
 
+	case verificadoMsg:
+		if m.state != stateVerificando {
+			return m, nil
+		}
+		cmd := m.avancar()
+		return m, cmd
+
 	case atualizadoMsg:
 		m.atualizando = false
 		if msg.err != nil {
@@ -306,6 +390,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateWallpaper(msg)
 		case stateExtensoes:
 			return m.updateExtensoes(msg)
+		case stateVerificando:
+			return m.updateVerificando(msg)
 		case stateSelect:
 			return m.updateSelect(msg)
 		case stateConfirm:
@@ -345,7 +431,7 @@ func (m Model) updateUser(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.input.Focus()
 				return m, textinput.Blink
 			}
-			return m.chooseUser(m.cfg.DetectedUser)
+			return m.chooseUser(m.perg.Usuario.Sugestao)
 		}
 		return m, nil
 	}
@@ -354,7 +440,7 @@ func (m Model) updateUser(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "ctrl+c":
 		return m, tea.Quit
 	case "esc":
-		if m.cfg.DetectedUser == "" {
+		if m.perg.Usuario.Sugestao == "" {
 			return m, tea.Quit
 		}
 		m.typing, m.userErr = false, ""
@@ -375,14 +461,13 @@ func (m Model) updateUser(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) chooseUser(nome string) (tea.Model, tea.Cmd) {
-	if err := m.cfg.ValidateUser(nome); err != nil {
+	if err := m.cfg.Sessao.Responder(sessao.Resposta{Usuario: nome}); err != nil {
 		m.userErr = err.Error()
 		return m, nil
 	}
-	m.cfg.User = nome
 	m.userErr = ""
-	m.state = m.afterUser()
-	return m, nil
+	cmd := m.avancar()
+	return m, cmd
 }
 
 func (m Model) viewUser() string {
@@ -391,10 +476,10 @@ func (m Model) viewUser() string {
 	b.WriteString("\n")
 	b.WriteString(boldStyle.Render("Para qual usuário do sistema devo configurar o ambiente?"))
 	b.WriteString("\n")
-	b.WriteString(subtleStyle.Render("Grupos, shell, dotfiles, mise (Node, pnpm, Rust, Ruby) e Claude Code serão aplicados a este usuário."))
+	b.WriteString(subtleStyle.Render("Grupos, shell (Zsh e Oh My Zsh), mise (Node, pnpm, Rust, Ruby) e Claude Code serão aplicados a este usuário."))
 	b.WriteString("\n\n")
 
-	if d := m.cfg.DetectedUser; d != "" {
+	if d := m.perg.Usuario.Sugestao; d != "" {
 		opcoes := []struct{ nome, info string }{
 			{d, "usuário detectado (quem executou o sudo)"},
 			{"Outro usuário…", ""},
@@ -423,7 +508,7 @@ func (m Model) viewUser() string {
 	switch {
 	case !m.typing:
 		b.WriteString(help("↑/↓", "mover", "enter", "escolher", "esc", "sair"))
-	case m.cfg.DetectedUser != "":
+	case m.perg.Usuario.Sugestao != "":
 		b.WriteString(help("enter", "continuar", "esc", "voltar"))
 	default:
 		b.WriteString(help("enter", "continuar", "esc", "sair"))
@@ -433,18 +518,10 @@ func (m Model) viewUser() string {
 
 // ---- Tela: seleção de módulos ----
 
-func (m *Model) countSelected() int {
-	n := 0
-	for _, s := range m.sel {
-		if s {
-			n++
-		}
-	}
-	return n
-}
+func (m *Model) countSelected() int { return len(m.cfg.Sessao.Selecionados()) }
 
 func (m Model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	mods := m.cfg.Modules
+	mods := m.cfg.Sessao.Modulos()
 	switch msg.String() {
 	case "ctrl+c", "q", "esc":
 		return m, tea.Quit
@@ -462,17 +539,19 @@ func (m Model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.cursor = len(mods) - 1
 	case " ", "x":
 		m.status = ""
-		if m.sel[m.cursor] {
-			if removed := engine.DeselectWithDependents(mods, m.sel, m.cursor); len(removed) > 0 {
+		id := mods[m.cursor].ID
+		if m.cfg.Sessao.Marcado(id) {
+			if removed := m.cfg.Sessao.Desmarcar(id); len(removed) > 0 {
 				m.status = warnStyle.Render("Também desmarcado (depende deste): " + strings.Join(removed, ", "))
 			}
-		} else if added := engine.SelectWithDeps(mods, m.sel, m.cursor); len(added) > 0 {
+		} else if added := m.cfg.Sessao.Marcar(id); len(added) > 0 {
 			m.status = infoStyle.Render("Também marcado (dependência): " + strings.Join(added, ", "))
 		}
 	case "a":
-		all := m.countSelected() == len(mods)
-		for i := range m.sel {
-			m.sel[i] = !all
+		if m.countSelected() == len(mods) {
+			m.cfg.Sessao.DesmarcarTodos()
+		} else {
+			m.cfg.Sessao.MarcarTodos()
 		}
 		m.status = ""
 	case "enter":
@@ -480,13 +559,16 @@ func (m Model) updateSelect(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.status = warnStyle.Render("Nenhum módulo selecionado.")
 			return m, nil
 		}
-		m.state = stateConfirm
+		m.checklist, m.avisos, m.status = true, nil, ""
+		m.cfg.Sessao.SelecaoConfirmada()
+		cmd := m.avancar()
+		return m, cmd
 	}
 	return m, nil
 }
 
 func (m Model) viewSelect() string {
-	mods := m.cfg.Modules
+	mods := m.cfg.Sessao.Modulos()
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
@@ -512,7 +594,7 @@ func (m Model) viewSelect() string {
 		}
 		i := l.mod
 		check := subtleStyle.Render("[ ]")
-		if m.sel[i] {
+		if m.cfg.Sessao.Marcado(mods[i].ID) {
 			check = okStyle.Render("[✓]")
 		}
 		title := mods[i].Title
@@ -574,13 +656,13 @@ func (m Model) moduleDetail(mod core.Module) string {
 
 	var reqs, usedBy []string
 	for _, d := range mod.Deps {
-		for _, o := range m.cfg.Modules {
+		for _, o := range m.cfg.Sessao.Modulos() {
 			if o.ID == d {
 				reqs = append(reqs, o.Title)
 			}
 		}
 	}
-	for _, o := range m.cfg.Modules {
+	for _, o := range m.cfg.Sessao.Modulos() {
 		for _, d := range o.Deps {
 			if d == mod.ID {
 				usedBy = append(usedBy, o.Title)
@@ -620,7 +702,7 @@ func (m Model) updateConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "esc", "backspace", "n":
 		m.state = stateSelect
 	case "enter", "s", "y":
-		return m.startRun()
+		return m.responder(sessao.Resposta{Sim: true})
 	}
 	return m, nil
 }
@@ -629,14 +711,13 @@ func (m Model) viewConfirm() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	n := m.countSelected()
-	fmt.Fprintf(&b, "%s\n\n", boldStyle.Render(fmt.Sprintf("Iniciar a configuração com os %d módulos abaixo?", n)))
+	// A lista é a da pergunta: a final, com as respostas já aplicadas.
+	selecionados := m.perg.Confirmacao.Modulos
+	fmt.Fprintf(&b, "%s\n\n", boldStyle.Render(fmt.Sprintf("Iniciar a configuração com os %d módulos abaixo?", len(selecionados))))
 
 	var items []string
-	for i, mod := range m.cfg.Modules {
-		if m.sel[i] {
-			items = append(items, fmt.Sprintf("%s %s", subtleStyle.Render(fmt.Sprintf("%2d.", len(items)+1)), mod.Title))
-		}
+	for _, mod := range selecionados {
+		items = append(items, fmt.Sprintf("%s %s", subtleStyle.Render(fmt.Sprintf("%2d.", len(items)+1)), mod.Title))
 	}
 	// Em duas colunas quando não cabe na altura da tela.
 	rows := max(5, m.h-lipgloss.Height(m.header())-8)
@@ -649,24 +730,29 @@ func (m Model) viewConfirm() string {
 		b.WriteString(strings.Join(items, "\n"))
 	}
 	b.WriteString("\n\n")
-	for i, mod := range m.cfg.Modules {
-		if mod.ID == "papel_parede" && m.sel[i] {
-			nome := "não alterar"
-			if m.cfg.Wallpaper != "" {
-				nome = filepath.Base(m.cfg.Wallpaper)
-			}
-			b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
-		}
+	esc := m.cfg.Sessao.Escolhas()
+	roda := func(id string) bool {
+		return slices.ContainsFunc(selecionados, func(mod core.Module) bool { return mod.ID == id })
 	}
-	if cuidados := cuidadosMarcados(m.cfg.Modules, m.sel); len(cuidados) > 0 {
+	if roda(core.IDPapelDeParede) {
+		nome := "não alterar"
+		if esc.Wallpaper != "" {
+			nome = filepath.Base(esc.Wallpaper)
+		}
+		b.WriteString(subtleStyle.Render("Papel de parede: ") + accentStyle.Render(nome) + "\n\n")
+	}
+	if cuidados := CuidadosMarcados(selecionados); len(cuidados) > 0 {
 		b.WriteString(warnStyle.Render("⚠ Atenção, estes módulos:") + "\n")
 		for _, c := range cuidados {
 			b.WriteString(warnStyle.Width(max(20, m.w)).Render("  • "+c) + "\n")
 		}
 		b.WriteString("\n")
 	}
-	if m.marcado("extensoes") && len(m.cfg.ForcarExtensoes) > 0 {
-		b.WriteString(warnStyle.Render("Instalar mesmo sem versão compatível (podem não funcionar): "+strings.Join(m.cfg.ForcarExtensoes, ", ")) + "\n\n")
+	if roda(core.IDExtensoes) && len(esc.ForcarExtensoes) > 0 {
+		b.WriteString(warnStyle.Render("Instalar mesmo sem versão compatível (podem não funcionar): "+strings.Join(esc.ForcarExtensoes, ", ")) + "\n\n")
+	}
+	for _, a := range append(slices.Clone(m.avisos), m.perg.Avisos...) {
+		b.WriteString(renderEntry(a, 0) + "\n")
 	}
 	if m.cfg.DryRun {
 		b.WriteString(warnStyle.Render("Modo dry-run: nada será alterado no sistema, os comandos só serão listados.") + "\n\n")
@@ -678,12 +764,7 @@ func (m Model) viewConfirm() string {
 // ---- Tela: execução ----
 
 func (m Model) startRun() (tea.Model, tea.Cmd) {
-	m.runMods = nil
-	for i, mod := range m.cfg.Modules {
-		if m.sel[i] {
-			m.runMods = append(m.runMods, mod)
-		}
-	}
+	m.runMods = m.cfg.Sessao.Selecionados()
 	m.results = make([]engine.Result, len(m.runMods))
 	for i, mod := range m.runMods {
 		m.results[i] = engine.Result{Module: mod, Status: engine.Pending}
@@ -700,7 +781,7 @@ func (m Model) startRun() (tea.Model, tea.Cmd) {
 	ctx, cancel := context.WithCancel(pai)
 	m.cancel = cancel
 	ch, mods, saiu := m.events, m.runMods, m.cfg.Saiu
-	esc := core.Escolhas{User: m.cfg.User, Wallpaper: m.cfg.Wallpaper, ForcarExtensoes: m.cfg.ForcarExtensoes}
+	esc := m.cfg.Sessao.Escolhas()
 	go func() {
 		m.cfg.Start(ctx, esc, mods, func(ev any) {
 			select {
@@ -943,10 +1024,7 @@ func (m Model) viewDone() string {
 	var b strings.Builder
 	b.WriteString(m.header())
 	b.WriteString("\n")
-	var repetir string
-	if ids := NaoConcluidos(m.finished.Results); len(ids) > 0 && m.cfg.Repetir != nil {
-		repetir = m.cfg.Repetir(m.cfg.User, ids)
-	}
+	repetir := m.cfg.Sessao.Repetir(m.finished.Results)
 	// O resumo quebra na largura da tela: as linhas de erro podem ser longas.
 	b.WriteString(lipgloss.NewStyle().Width(m.w).Render(Summary(m.finished.Results, m.finished.Elapsed, m.cfg.LogPaths, repetir)))
 	b.WriteString("\n\n")
@@ -954,22 +1032,9 @@ func (m Model) viewDone() string {
 	return b.String()
 }
 
-// NaoConcluidos são os IDs dos módulos que falharam, foram pulados ou
-// cancelados: os que uma nova execução precisa rodar.
-func NaoConcluidos(results []engine.Result) []string {
-	var ids []string
-	for _, r := range results {
-		switch r.Status {
-		case engine.Failed, engine.Skipped, engine.Canceled:
-			ids = append(ids, r.Module.ID)
-		}
-	}
-	return ids
-}
-
 // Summary é o resumo final, usado pela TUI e impresso de novo no terminal
 // depois que ela fecha. repetir, se dado, é o comando que roda de novo o que
-// não terminou (veja NaoConcluidos).
+// não terminou (veja engine.NaoConcluidos).
 func Summary(results []engine.Result, elapsed time.Duration, logPaths []string, repetir string) string {
 	var b strings.Builder
 	counts := map[engine.Status]int{}
@@ -1040,8 +1105,8 @@ func (m Model) header() string {
 		title += " " + warnStyle.Bold(true).Render("[dry-run]")
 	}
 	info := subtleStyle.Render(m.cfg.Sys.Summary())
-	if m.cfg.User != "" {
-		info += subtleStyle.Render(" · usuário ") + accentStyle.Render(m.cfg.User)
+	if u := m.User(); u != "" {
+		info += subtleStyle.Render(" · usuário ") + accentStyle.Render(u)
 	}
 	out := title + "\n" + info
 	if m.cfg.UpdateVersion != "" && m.cfg.DryRun {
@@ -1080,6 +1145,8 @@ func (m Model) View() string {
 		v = m.viewWallpaper()
 	case stateExtensoes:
 		v = m.viewExtensoes()
+	case stateVerificando:
+		v = m.viewVerificando()
 	case stateSelect:
 		v = m.viewSelect()
 	case stateConfirm:
@@ -1102,23 +1169,15 @@ func terminalPequeno(larg, alt int, rodando bool) string {
 	return lipgloss.NewStyle().Width(max(10, larg-1)).Render(warnStyle.Render(msg) + "\n" + subtleStyle.Render("ctrl+c: cancelar"))
 }
 
-// cuidadosMarcados são as linhas "Título: motivo" dos módulos marcados que
-// têm cuidado (core.Cuidados), para a confirmação.
-func cuidadosMarcados(mods []core.Module, sel []bool) []string {
+// CuidadosMarcados são as linhas "Título: motivo" dos módulos mods (os
+// marcados) que têm cuidado (core.Cuidados), para a confirmação da TUI e
+// do modo texto.
+func CuidadosMarcados(mods []core.Module) []string {
 	var out []string
-	for i, mod := range mods {
-		if motivo, ok := core.Cuidados[mod.ID]; ok && sel[i] {
+	for _, mod := range mods {
+		if motivo, ok := core.Cuidados[mod.ID]; ok {
 			out = append(out, mod.Title+": "+motivo)
 		}
 	}
 	return out
-}
-
-// CuidadosMarcados é o cuidadosMarcados para o modo texto.
-func CuidadosMarcados(mods []core.Module) []string {
-	sel := make([]bool, len(mods))
-	for i := range sel {
-		sel[i] = true
-	}
-	return cuidadosMarcados(mods, sel)
 }

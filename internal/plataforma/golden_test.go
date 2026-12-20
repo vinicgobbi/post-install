@@ -2,9 +2,10 @@ package plataforma
 
 // Testes golden do --dry-run: cada cenário descreve uma máquina (o que está
 // instalado, os arquivos e o que a rede responde) e o teste roda todos os
-// módulos em dry-run contra ela, comparando o que cada um faria com
-// testdata/golden/<cenário>.txt. Qualquer mudança no que um módulo faz
-// aparece como diferença nesses arquivos.
+// módulos em dry-run contra ela pela Sessão, como o programa (limpeza de
+// sobras e engine, com os passos, falhas e módulos pulados), comparando o
+// que cada um faria com testdata/golden/<cenário>.txt. Qualquer mudança no
+// que um módulo faz aparece como diferença nesses arquivos.
 //
 // Para regenerar depois de uma mudança intencional (e revisar o diff):
 //
@@ -29,9 +30,11 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
+	"github.com/vinicgobbi/post-install/internal/engine"
 	"github.com/vinicgobbi/post-install/internal/pins"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
@@ -63,12 +66,16 @@ func (h *hostFalso) Gravado(path, content string) {
 
 // chaveComando identifica uma consulta. Os scripts rodados como o usuário
 // (su -s /bin/bash - usuario -c) viram "[usuario] <script>", sem o trecho fixo que o
-// runner põe antes (o da sessão D-Bus, que termina no primeiro "fi").
+// runner põe em volta (o da sessão D-Bus, que termina no primeiro "fi", e o
+// subshell).
 func chaveComando(name string, args []string) string {
 	if name == "su" && len(args) == 6 && args[0] == "-s" && args[2] == "-" && args[4] == "-c" {
 		script := args[5]
 		if _, depois, ok := strings.Cut(script, "fi\n"); ok {
 			script = depois
+		}
+		if s, ok := strings.CutPrefix(script, "(\n"); ok {
+			script, _ = strings.CutSuffix(s, "\n)")
 		}
 		return "[" + args[3] + "] " + strings.TrimSpace(script)
 	}
@@ -117,6 +124,12 @@ func (h *hostFalso) RoundTrip(req *http.Request) (*http.Response, error) {
 	}, nil
 }
 
+// travasLivres nunca acham o gerenciador de pacotes ocupado: o teste não lê
+// as travas da máquina real.
+type travasLivres struct{}
+
+func (travasLivres) Ocupada(string, []string) (string, bool, error) { return "", false, nil }
+
 // ---- Cenários ----
 
 type cenario struct {
@@ -134,16 +147,16 @@ const (
 )
 
 var ubuntus = map[string]sysinfo.Info{
-	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64"},
-	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64"},
-	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64"},
+	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64", Desktop: sysinfo.GNOME},
+	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64", Desktop: sysinfo.GNOME},
+	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64", Desktop: sysinfo.GNOME},
 }
 
 var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
 
 // fixturesConfig são os arquivos de testdata/config copiados para Config/
 // (os mesmos caminhos).
-var fixturesConfig = []string{core.ArqExtensoes, core.ArqExtensoesDconf, core.ArqAtalhosGNOME, core.ArqAtalhosCinnamon, core.ArqFavoritos, core.ArqPastas, core.ArqPainelKDE, core.ArqPainelKDEViews}
+var fixturesConfig = []string{core.ArqExtensoes, core.ArqExtensoesDconf, core.ArqAtalhosGNOME, core.ArqAtalhosCinnamon, core.ArqFavoritos, core.ArqPastas, core.ArqPainelKDE, core.ArqPainelKDEViews, core.ArqOpenLogi}
 
 func arq(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s), Mode: 0o644} }
 
@@ -275,7 +288,22 @@ func ubuntuConfigurado(t *testing.T) cenario {
 	h.arquivos[ovpn+"empresa.ovpn"] = arq("client\nremote vpn.exemplo.test 1194\ndhcp-option DNS 10.0.0.1\ndhcp-option DOMAIN corp.exemplo.test\n")
 	h.arquivos[ovpn+"escritorio.ovpn"] = &fstest.MapFile{Data: []byte("client\n"), Mode: 0o600}
 	comConfigClaude(h)
+	comConfigZsh(h)
 	return c
+}
+
+// comConfigZsh põe em Config/comum/zsh do pacote um alias e o tema, que o
+// módulo shell copia para o custom do Oh My Zsh, e responde a leitura do
+// ~/.zshrc (ainda o template do Oh My Zsh) e a última release das Nerd
+// Fonts.
+func comConfigZsh(h *hostFalso) {
+	zsh := strings.TrimPrefix(dirPacote, "/") + "/Config/" + core.DirZsh + "/"
+	h.arquivos[zsh+"aliases.zsh"] = arq("alias cls=\"clear\"\n")
+	h.arquivos[zsh+"themes/detail.zsh-theme"] = arq("PROMPT='%n> '\n")
+	h.comandos[`[ana] printf '%s\n' '<<<post-install:zshrc>>>'; cat "$HOME/.zshrc"; printf '%s' '<<<post-install:fim>>>'`] =
+		"<<<post-install:zshrc>>>\nexport ZSH=\"$HOME/.oh-my-zsh\"\nZSH_THEME=\"robbyrussell\"\nplugins=(git)\nsource $ZSH/oh-my-zsh.sh\n<<<post-install:fim>>>"
+	h.http["https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"] =
+		`{"assets":[{"name":"FiraCode.tar.xz","browser_download_url":"https://github.com/ryanoasis/nerd-fonts/releases/download/v9.9.9/FiraCode.tar.xz","digest":"sha256:` + sha + `"}]}`
 }
 
 // comConfigClaude põe na pasta Claude/ do pacote um CLAUDE.md e um agente
@@ -292,7 +320,7 @@ func comConfigClaude(h *hostFalso) {
 // módulos da lista do Fedora.
 func fedoraLimpo(t *testing.T, versao string) cenario {
 	sys := sysinfo.Info{Familia: sysinfo.Fedora, ID: "fedora", PrettyName: "Fedora Linux " + versao + " (Workstation Edition)",
-		VersionID: versao, MSRepoVersion: "10", Arch: "amd64"}
+		VersionID: versao, MSRepoVersion: "10", Arch: "amd64", Desktop: sysinfo.GNOME}
 	h := &hostFalso{
 		arquivos: fstest.MapFS{
 			"etc/subuid":   arq("ana:524288:65536\n"),
@@ -523,6 +551,7 @@ func silverblueLimpo(t *testing.T) cenario {
 	h.arquivos["etc/group"] = arq("root:x:0:\nwheel:x:10:ana\nana:x:1000:\n")
 	h.arquivos["usr/lib/group"] = arq("root:x:0:\nkvm:x:36:qemu\nlibvirt:x:968:\n")
 	comConfigClaude(h)
+	comConfigZsh(h)
 	return c
 }
 
@@ -586,7 +615,9 @@ func normalizar(s string) string {
 	s = strings.NewReplacer(aur...).Replace(s)
 	return strings.NewReplacer(
 		runner.Marca, "<data-hora>",
-		pins.Dotfiles.Commit, "<dotfilesCommit>",
+		pins.OhMyZsh.Commit, "<ohMyZshCommit>",
+		pins.PluginsZsh[0].Commit, "<zshAutosuggestionsCommit>",
+		pins.PluginsZsh[1].Commit, "<zshSyntaxHighlightingCommit>",
 		pins.VSCodeNautilus.Commit, "<vscodeNautilusCommit>",
 		pins.CopiarCaminho.Commit, "<copypathCommit>",
 	).Replace(s)
@@ -608,6 +639,27 @@ func conteudoGolden(content string) string {
 		b.WriteString("  (sem quebra de linha no fim)\n")
 	}
 	return b.String()
+}
+
+// responderFixo é o respondedor falso: com a seleção como está, responde
+// cada pergunta da sessão com a resposta do tipo dela (a zero, se não
+// houver) até não sobrar nenhuma.
+func responderFixo(t *testing.T, s *sessao.Sessao, respostas map[sessao.TipoPergunta]sessao.Resposta) {
+	t.Helper()
+	s.SelecaoConfirmada()
+	for range 20 {
+		p, ok := s.Proxima()
+		if !ok {
+			if s.Impedida() {
+				t.Fatalf("a execução ficou impedida: %v", s.Avisos())
+			}
+			return
+		}
+		if err := s.Responder(respostas[p.Tipo]); err != nil {
+			t.Fatalf("Responder(%v): %v", p.Tipo, err)
+		}
+	}
+	t.Fatal("a sessão não parou de perguntar")
 }
 
 func rodarCenario(t *testing.T, c cenario) string {
@@ -636,38 +688,59 @@ func rodarCenario(t *testing.T, c cenario) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := &Ctx{
-		Runner: &runner.Runner{
-			Ctx:     context.Background(),
-			Log:     log,
-			User:    "ana",
-			DryRun:  true,
-			WorkDir: "/tmp/post-install-teste",
-			Host:    c.host,
-		},
-		Sys:             &sys,
-		Pacotes:         distro.Pacotes,
-		PrepararGrupo:   distro.PrepararGrupo,
-		OVPNDir:         dirPacote + "/OVPN",
-		ClaudeDir:       dirPacote + "/Claude",
-		ConfigDir:       dirPacote + "/Config",
-		Wallpaper:       c.wallpaper,
-		ForcarExtensoes: c.forcar,
-		Selecionados:    distro.Modulos(sys.Desktop),
+	// O usuário ana executou o sudo e existe na máquina: é o que a sessão
+	// consulta para sugeri-lo e conferir a resposta.
+	c.host.comandos["logname"] = "ana\n"
+	c.host.comandos["id -u -- ana"] = "1000\n"
+	configDir := dirPacote + "/Config"
+	pr := sessao.Preparo{Interativo: true}
+	if c.wallpaper == "" {
+		// Sem papel de parede no cenário: o --wallpaper none, que mantém o
+		// módulo marcado sem alterar o fundo.
+		pr.PapelDeParedeDado = true
+	} else {
+		pr.PapeisDeParede = []string{c.wallpaper}
 	}
+	s := sessao.Nova(sessao.Config{
+		Sys:                &sys,
+		Distro:             distro,
+		Log:                log,
+		DryRun:             true,
+		WorkDir:            "/tmp/post-install-teste",
+		OVPNDir:            dirPacote + "/OVPN",
+		ClaudeDir:          dirPacote + "/Claude",
+		ConfigDir:          configDir,
+		Host:               c.host,
+		Travas:             travasLivres{},
+		Modulos:            distro.Modulos(sys.Desktop),
+		Getenv:             func(string) string { return "" },
+		VerificarExtensoes: VerificarExtensoes(&sys, core.CaminhoConfig(configDir, false, core.ArqExtensoes)),
+		Preparo:            pr,
+	})
+	s.MarcarTodos()
+	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
+		sessao.PerguntaUsuario:       {Usuario: "ana"},
+		sessao.PerguntaPapelDeParede: {PapelDeParede: c.wallpaper},
+		sessao.PerguntaExtensoes:     {Extensoes: c.forcar},
+		sessao.PerguntaConfirmacao:   {Sim: true},
+	})
+	mods := s.Selecionados()
+	esc := s.Escolhas()
 
 	fmt.Fprintf(&out, "# Cenário %s: %s, usuário ana, dry-run\n", c.nome, sys.PrettyName)
-	for _, m := range ctx.Selecionados {
+	s.Executar(context.Background(), esc, mods, func(ev any) {
 		mu.Lock()
-		fmt.Fprintf(&out, "\n== %s (%s)\n", m.ID, m.Title)
-		mu.Unlock()
-		err := m.Run(ctx)
-		mu.Lock()
-		if err != nil {
-			fmt.Fprintf(&out, "=> ERRO: %v\n", err)
+		defer mu.Unlock()
+		switch ev := ev.(type) {
+		case engine.ModuleStartEvent:
+			m := mods[ev.Index]
+			fmt.Fprintf(&out, "\n== %s (%s)\n", m.ID, m.Title)
+		case engine.ModuleDoneEvent:
+			if ev.Result.Status == engine.Failed {
+				fmt.Fprintf(&out, "=> ERRO: %v\n", ev.Result.Err)
+			}
 		}
-		mu.Unlock()
-	}
+	})
 
 	pend := make([]string, 0, len(c.host.semResposta))
 	for k := range c.host.semResposta {

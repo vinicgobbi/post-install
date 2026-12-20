@@ -9,8 +9,13 @@ import "github.com/vinicgobbi/post-install/internal/comum/repo"
 // na branch principal não chega sozinho às próximas instalações. Para
 // atualizar, troque o commit aqui (o scripts/atualizar-pins.sh faz isso).
 const (
-	dotfilesRepo   = "https://github.com/vinicgobbi/Dotfiles.git"
-	dotfilesCommit = "9bc3947ae408d60f219c47cc9b2f55187012ca93"
+	// Oh My Zsh e os plugins de fora dele (módulo shell).
+	ohMyZshRepo                 = "https://github.com/ohmyzsh/ohmyzsh.git"
+	ohMyZshCommit               = "00c141115932577ef6b619e18e9238bf3ffdb283"
+	zshAutosuggestionsRepo      = "https://github.com/zsh-users/zsh-autosuggestions.git"
+	zshAutosuggestionsCommit    = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5"
+	zshSyntaxHighlightingRepo   = "https://github.com/zsh-users/zsh-syntax-highlighting.git"
+	zshSyntaxHighlightingCommit = "0c549153c86faeac6078497c9c34a4abb11da001"
 
 	vscodeNautilusRepo   = "https://github.com/vinicgobbi/vscode_nautilus.git"
 	vscodeNautilusCommit = "77ed67c7b420a3a148c83ce8721f18b9e737cd44"
@@ -45,8 +50,15 @@ var AUR = map[string]repo.Pin{
 	"php-sqlsrv":             {Repo: aurPhpSqlsrvRepo, Commit: aurPhpSqlsrvCommit},
 }
 
-// Dotfiles são os dotfiles no commit fixado.
-var Dotfiles = repo.Pin{Repo: dotfilesRepo, Commit: dotfilesCommit}
+// OhMyZsh é o Oh My Zsh; PluginsZsh, os plugins de fora dele, na ordem do
+// plugins=(...) do .zshrc (o syntax-highlighting tem de ser o último).
+var (
+	OhMyZsh    = repo.Pin{Repo: ohMyZshRepo, Commit: ohMyZshCommit}
+	PluginsZsh = []repo.Pin{
+		{Repo: zshAutosuggestionsRepo, Commit: zshAutosuggestionsCommit},
+		{Repo: zshSyntaxHighlightingRepo, Commit: zshSyntaxHighlightingCommit},
+	}
+)
 
 // VSCodeNautilus e CopiarCaminho são as extensões do Nautilus; SpicesApplets,
 // os applets da Cinnamon Spices.

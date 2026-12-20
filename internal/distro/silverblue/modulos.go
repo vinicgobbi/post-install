@@ -1,11 +1,13 @@
 package silverblue
 
 import (
+	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"slices"
 
 	"github.com/vinicgobbi/post-install/internal/comum/appimage"
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
 	"github.com/vinicgobbi/post-install/internal/distro/fedora"
@@ -22,7 +24,7 @@ func Modulos() []core.Module {
 		comCamadas(Atualizacao()),
 		comCamadas(BoxDev()),
 		naBox(fedora.Ferramentas(), "git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI), nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages, na box "+NomeBox),
-		comCamadas(Shell(pins.Dotfiles)),
+		comCamadas(Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh})),
 		FirefoxThunderbird(),
 		Chrome(),
 		Bitwarden(),
@@ -33,6 +35,7 @@ func Modulos() []core.Module {
 		// AppImages rodam no host.
 		comCamadas(semDeps(appimage.AppImages(), "fuse-libs")),
 		OpenLogi(),
+		openlogi.ModuloConfig(true),
 		naBox(fedora.GitGCM(), ""),
 		Podman(),
 		// Na box, exportado para o menu de apps e como o comando "code" do host.
