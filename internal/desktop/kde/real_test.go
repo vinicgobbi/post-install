@@ -18,12 +18,12 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/runlog"
-	"github.com/vinicgobbi/post-install/internal/runner"
+	"github.com/vinicgobbi/post-install/internal/sessao"
 	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
-// ctxReal monta um Ctx que executa de verdade, com o log no do teste (como o
-// de internal/plataforma).
+// ctxReal monta, pela Sessão, um Ctx que executa de verdade, com o log no do
+// teste (como o de internal/plataforma).
 func ctxReal(t *testing.T, f sysinfo.Familia) *core.Ctx {
 	t.Helper()
 	if os.Getenv("POST_INSTALL_REAL") != "1" {
@@ -49,11 +49,13 @@ func ctxReal(t *testing.T, f sysinfo.Familia) *core.Ctx {
 			t.Fatal(err)
 		}
 	}
-	return &core.Ctx{
-		Runner:  &runner.Runner{Ctx: context.Background(), Log: log, User: alvo, WorkDir: work},
+	s := sessao.Nova(sessao.Config{
 		Sys:     &sysinfo.Info{Familia: f},
-		Pacotes: pacotes.Apt{}, // os testes daqui rodam como Ubuntu
-	}
+		Distro:  core.Distro{Nome: "ubuntu", Pacotes: pacotes.Apt{}}, // os testes daqui rodam como Ubuntu
+		Log:     log,
+		WorkDir: work,
+	})
+	return s.Contexto(context.Background(), core.Escolhas{User: alvo}, nil)
 }
 
 // O papel de parede é copiado pelo root para a tela de login. Com a imagem,

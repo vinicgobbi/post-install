@@ -1,5 +1,5 @@
 // Package arquitetura confere, pelos imports, a separação entre as
-// distribuições, os desktops e as peças comuns.
+// distribuições, os desktops, as peças comuns, a TUI e o ponto de entrada.
 package arquitetura
 
 import (
@@ -23,13 +23,14 @@ var excecoes = map[string]bool{
 	"distro/silverblue -> distro/fedora": true,
 }
 
-// imports devolve, para cada pacote de internal (ex.: "distro/ubuntu"), os
-// pacotes de internal que ele importa, inclusive nos testes.
+// imports devolve, para cada pacote de internal (ex.: "distro/ubuntu") e de
+// cmd (ex.: "cmd/post-install"), os pacotes de internal que ele importa,
+// inclusive nos testes.
 func imports(t *testing.T) map[string]map[string]bool {
 	t.Helper()
 	out := map[string]map[string]bool{}
 	fset := token.NewFileSet()
-	err := filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
+	ler := func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".go") {
 			return err
 		}
@@ -37,7 +38,7 @@ func imports(t *testing.T) map[string]map[string]bool {
 		if err != nil {
 			return err
 		}
-		pkg := filepath.ToSlash(filepath.Dir(p))
+		pkg := strings.TrimPrefix(filepath.ToSlash(filepath.Dir(p)), "../")
 		if out[pkg] == nil {
 			out[pkg] = map[string]bool{}
 		}
@@ -48,14 +49,19 @@ func imports(t *testing.T) map[string]map[string]bool {
 			}
 		}
 		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
+	}
+	for _, raiz := range []string{".", "../cmd"} {
+		if err := filepath.WalkDir(raiz, ler); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out["cmd/post-install"] == nil {
+		t.Fatal("o ponto de entrada cmd/post-install não foi lido")
 	}
 	return out
 }
 
-// camada é a primeira parte do caminho (distro, desktop, comum, core...).
+// camada é a primeira parte do caminho (distro, desktop, comum, core, cmd...).
 func camada(pkg string) string {
 	c, _, _ := strings.Cut(pkg, "/")
 	return c
@@ -79,6 +85,10 @@ func TestArquitetura(t *testing.T) {
 				t.Errorf("%s: um desktop não importa outro desktop nem uma distribuição", aresta)
 			case (c == "comum" || c == "core") && (d == "distro" || d == "desktop" || d == "plataforma"):
 				t.Errorf("%s: as peças comuns não sabem a distribuição nem o desktop", aresta)
+			case c == "sessao" && (d == "distro" || d == "desktop" || d == "plataforma"):
+				t.Errorf("%s: a sessão recebe a distribuição pronta, não escolhe uma", aresta)
+			case (c == "tui" || c == "cmd") && (d == "distro" || d == "desktop"):
+				t.Errorf("%s: a TUI e o ponto de entrada não importam uma distribuição nem um desktop (isso fica na plataforma)", aresta)
 			}
 		}
 	}
