@@ -255,7 +255,8 @@ func (m *Model) avancar() tea.Cmd {
 			m.state = tela
 			return nil
 		}
-		m.cfg.Sessao.Responder(sessao.Resposta{})
+		// A atualização sem como aplicá-la: recusar sempre vale.
+		_ = m.cfg.Sessao.Responder(sessao.Resposta{})
 	}
 }
 
@@ -285,7 +286,9 @@ func (m *Model) tela(p sessao.Pergunta) (state, bool) {
 
 // responder entrega r à sessão e vai para a próxima pergunta.
 func (m Model) responder(r sessao.Resposta) (tea.Model, tea.Cmd) {
-	m.cfg.Sessao.Responder(r)
+	// Só a resposta do usuário pode ser recusada, e ela passa por
+	// chooseUser, que mostra o erro.
+	_ = m.cfg.Sessao.Responder(r)
 	cmd := m.avancar()
 	return m, cmd
 }

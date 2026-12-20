@@ -645,8 +645,11 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 			}
 		}
 	}
-	// As respostas a estas perguntas sempre valem.
-	s.Responder(r)
+	// Só a resposta do usuário pode ser recusada, e ela já foi entregue
+	// acima; uma recusa aqui é um erro do programa, que não deve seguir.
+	if err := s.Responder(r); err != nil {
+		return fail(out, "%v", err), true
+	}
 	return 0, false
 }
 
