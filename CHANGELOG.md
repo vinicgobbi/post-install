@@ -1,3 +1,10 @@
+## v5.1.1 (2026-12-20)
+
+### Fix
+
+- **runner**: roda os scripts do usuário num subshell
+- atualiza versões fixadas
+
 ## v5.1.0 (2026-12-20)
 
 ### Feat
