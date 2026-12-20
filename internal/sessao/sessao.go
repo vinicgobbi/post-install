@@ -7,6 +7,7 @@ package sessao
 import (
 	"context"
 	"os"
+	"slices"
 
 	"github.com/vinicgobbi/post-install/internal/comum/pacotes"
 	"github.com/vinicgobbi/post-install/internal/comum/sistema"
@@ -45,10 +46,12 @@ type Config struct {
 	// Modulos são os módulos disponíveis nesta distribuição e desktop, na
 	// ordem de execução: é sobre eles que a seleção é feita.
 	Modulos []core.Module
-	// Conhecidos são os IDs dos módulos de todas as distribuições: um ID
-	// de --modules ou --skip que está aqui, mas não em Modulos, só gera
-	// aviso; um que não está em lugar nenhum é erro.
-	Conhecidos []string
+	// Inicial são os módulos que começam marcados (veja
+	// SelecionarInicial).
+	Inicial Inicial
+	// Preparo decide as perguntas: as respostas vindas por flag e o que
+	// foi consultado antes da interface.
+	Preparo Preparo
 	// Getenv lê as variáveis de ambiente, para sugerir o usuário alvo
 	// (nil = as do processo).
 	Getenv func(string) string
@@ -70,10 +73,6 @@ type Sessao struct {
 	cfg Config
 	// sel diz, para cada módulo de cfg.Modulos, se ele está marcado.
 	sel []bool
-	// modulosDados diz se a seleção inicial veio de --modules.
-	modulosDados bool
-	// preparo é o que decide as perguntas (veja Preparar).
-	preparo Preparo
 	// esc são as escolhas das flags e das respostas.
 	esc core.Escolhas
 	// feitas são as perguntas já respondidas.
@@ -85,7 +84,8 @@ type Sessao struct {
 	extensoes *verificacao
 }
 
-// Nova devolve a sessão com a configuração dada.
+// Nova devolve a sessão com a configuração dada, com os módulos de
+// cfg.Inicial marcados.
 func Nova(cfg Config) *Sessao {
 	if cfg.Travas == nil {
 		cfg.Travas = pacotes.NovasTravas()
@@ -93,16 +93,13 @@ func Nova(cfg Config) *Sessao {
 	if cfg.Getenv == nil {
 		cfg.Getenv = os.Getenv
 	}
-	return &Sessao{cfg: cfg, sel: make([]bool, len(cfg.Modulos)), feitas: map[TipoPergunta]bool{}}
-}
-
-// Preparar entrega o que o main só levanta depois da seleção inicial (um
-// --modules inválido não deixa log): o log e o diretório de trabalho, no
-// lugar dos de Config, e o que decide as perguntas.
-func (s *Sessao) Preparar(p Preparo) {
-	s.cfg.Log, s.cfg.WorkDir = p.Log, p.WorkDir
-	s.preparo = p
+	s := &Sessao{cfg: cfg, sel: make([]bool, len(cfg.Modulos)), feitas: map[TipoPergunta]bool{}}
+	for i, m := range cfg.Modulos {
+		s.sel[i] = slices.Contains(cfg.Inicial.marcados, m.ID)
+	}
+	p := cfg.Preparo
 	s.esc = core.Escolhas{User: p.Usuario, Wallpaper: p.Wallpaper, ForcarExtensoes: p.ForcarExtensoes}
+	return s
 }
 
 // Contexto monta o Ctx que os módulos mods recebem, com as escolhas esc e

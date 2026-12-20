@@ -22,9 +22,8 @@ func selecionar(t *testing.T, pedido sessao.SelecaoInicial) (marcados, avisos []
 	for _, m := range all {
 		conhecidos = append(conhecidos, m.ID)
 	}
-	s := sessao.Nova(sessao.Config{Modulos: all, Conhecidos: conhecidos})
-	avisos, err = s.SelecionarInicial(pedido)
-	for _, m := range s.Selecionados() {
+	ini, avisos, err := sessao.SelecionarInicial(all, conhecidos, pedido)
+	for _, m := range sessao.Nova(sessao.Config{Modulos: all, Inicial: ini}).Selecionados() {
 		marcados = append(marcados, m.ID)
 	}
 	return marcados, avisos, err

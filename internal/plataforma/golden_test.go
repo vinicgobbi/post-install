@@ -669,10 +669,20 @@ func rodarCenario(t *testing.T, c cenario) string {
 	c.host.comandos["logname"] = "ana\n"
 	c.host.comandos["id -u -- ana"] = "1000\n"
 	configDir := dirPacote + "/Config"
+	pr := sessao.Preparo{Interativo: true}
+	if c.wallpaper == "" {
+		// Sem papel de parede no cenário: o --wallpaper none, que mantém o
+		// módulo marcado sem alterar o fundo.
+		pr.WallpaperDado = true
+	} else {
+		pr.Wallpapers = []string{c.wallpaper}
+	}
 	s := sessao.Nova(sessao.Config{
 		Sys:                &sys,
 		Distro:             distro,
+		Log:                log,
 		DryRun:             true,
+		WorkDir:            "/tmp/post-install-teste",
 		OVPNDir:            dirPacote + "/OVPN",
 		ClaudeDir:          dirPacote + "/Claude",
 		ConfigDir:          configDir,
@@ -681,17 +691,9 @@ func rodarCenario(t *testing.T, c cenario) string {
 		Modulos:            distro.Modulos(sys.Desktop),
 		Getenv:             func(string) string { return "" },
 		VerificarExtensoes: VerificarExtensoes(core.CaminhoConfig(configDir, false, core.ArqExtensoes)),
+		Preparo:            pr,
 	})
 	s.MarcarTodos()
-	pr := sessao.Preparo{Log: log, WorkDir: "/tmp/post-install-teste", Interativo: true}
-	if c.wallpaper == "" {
-		// Sem papel de parede no cenário: o --wallpaper none, que mantém o
-		// módulo marcado sem alterar o fundo.
-		pr.WallpaperDado = true
-	} else {
-		pr.Wallpapers = []string{c.wallpaper}
-	}
-	s.Preparar(pr)
 	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
 		sessao.PerguntaUsuario:       {Usuario: "ana"},
 		sessao.PerguntaPapelDeParede: {Wallpaper: c.wallpaper},

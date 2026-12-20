@@ -282,22 +282,8 @@ func run() int {
 	for _, m := range plataforma.Todos() {
 		conhecidos = append(conhecidos, m.ID)
 	}
-	s := sessao.Nova(sessao.Config{
-		Sys:                sys,
-		Distro:             distro,
-		DryRun:             o.dryRun,
-		OVPNDir:            o.ovpnDir,
-		ClaudeDir:          o.claudeDir,
-		ConfigDir:          o.configDir,
-		ConfigLegada:       o.configLegada,
-		FailFast:           o.failFast,
-		Modulos:            distro.Modulos(sys.Desktop),
-		Conhecidos:         conhecidos,
-		VerificarExtensoes: plataforma.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes)),
-		Executavel:         exe,
-		Argumentos:         os.Args[1:],
-	})
-	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{
+	modulos := distro.Modulos(sys.Desktop)
+	inicial, avisos, err := sessao.SelecionarInicial(modulos, conhecidos, sessao.SelecaoInicial{
 		Perfil:     perfil,
 		PerfilDado: flagDada("perfil"),
 		Modulos:    o.modules,
@@ -348,41 +334,52 @@ func run() int {
 	// Legível por todos: o apt instala os .deb baixados aqui como o usuário _apt.
 	os.Chmod(workDir, 0o755)
 
-	p := preparo{walls: papelparede.Listar(o.wallDir)}
-	if !o.noUpdate {
-		p.upd = verificarAtualizacao(out)
+	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
+	pr := sessao.Preparo{
+		Interativo: term.IsTerminal(int(os.Stdin.Fd())),
+		// O --yes é do modo texto: a TUI sempre oferece a atualização e
+		// pede a confirmação.
+		Sim:          o.yes && !interactive,
+		VersaoAceita: o.allowUntested,
+		Versao:       version,
+		Usuario:      o.user,
+		Wallpapers:   papelparede.Listar(o.wallDir),
 	}
-	p.esc.Wallpaper, p.wallChosen, err = resolveWallpaper(p.walls, o.wall)
+	var upd *update.Release // versão nova disponível (nil = nenhuma)
+	if !o.noUpdate {
+		upd = verificarAtualizacao(out)
+	}
+	if upd != nil {
+		pr.NovaVersao = upd.Tag
+	}
+	pr.Wallpaper, pr.WallpaperDado, err = resolveWallpaper(pr.Wallpapers, o.wall)
 	if err != nil {
 		return fail("%v", err)
 	}
 	if o.forceExt != "" {
-		p.extChosen = true
+		pr.ExtensoesDadas = true
 		if o.forceExt != "none" {
-			p.esc.ForcarExtensoes = splitList(o.forceExt)
+			pr.ForcarExtensoes = splitList(o.forceExt)
 		}
 	}
-	interactive := !o.noTUI && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
-	pr := sessao.Preparo{
-		Log:        log,
-		WorkDir:    workDir,
-		Interativo: term.IsTerminal(int(os.Stdin.Fd())),
-		// O --yes é do modo texto: a TUI sempre oferece a atualização e
-		// pede a confirmação.
-		Sim:             o.yes && !interactive,
-		VersaoAceita:    o.allowUntested,
-		Versao:          version,
-		Usuario:         o.user,
-		Wallpapers:      p.walls,
-		Wallpaper:       p.esc.Wallpaper,
-		WallpaperDado:   p.wallChosen,
-		ForcarExtensoes: p.esc.ForcarExtensoes,
-		ExtensoesDadas:  p.extChosen,
-	}
-	if p.upd != nil {
-		pr.NovaVersao = p.upd.Tag
-	}
-	s.Preparar(pr)
+	s := sessao.Nova(sessao.Config{
+		Sys:                sys,
+		Distro:             distro,
+		Log:                log,
+		DryRun:             o.dryRun,
+		WorkDir:            workDir,
+		OVPNDir:            o.ovpnDir,
+		ClaudeDir:          o.claudeDir,
+		ConfigDir:          o.configDir,
+		ConfigLegada:       o.configLegada,
+		FailFast:           o.failFast,
+		Modulos:            modulos,
+		Inicial:            inicial,
+		Preparo:            pr,
+		VerificarExtensoes: plataforma.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes)),
+		Executavel:         exe,
+		Argumentos:         os.Args[1:],
+	})
 	start := func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result {
 		log.SetSink(func(e runlog.Entry) { emit(e) })
 		log.Infof("Sistema detectado: %s", sys.Summary())
@@ -402,24 +399,14 @@ func run() int {
 	}
 
 	if interactive {
-		return runTUI(o, sys, s, p, log, start)
+		return runTUI(o, sys, s, upd, log, start)
 	}
-	return runPlain(sys, s, p.upd, out, start)
-}
-
-// preparo reúne o que é levantado antes da interface e as escolhas que já
-// vieram por flag.
-type preparo struct {
-	esc        core.Escolhas
-	walls      []string
-	wallChosen bool
-	extChosen  bool
-	upd        *update.Release // versão nova disponível (nil = nenhuma)
+	return runPlain(sys, s, upd, out, start)
 }
 
 type startFunc func(ctx context.Context, esc core.Escolhas, mods []core.Module, emit func(any)) []engine.Result
 
-func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runlog.Logger, start startFunc) int {
+func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, upd *update.Release, log *runlog.Logger, start startFunc) int {
 	cfg := tui.Config{
 		Sys:      sys,
 		Version:  version,
@@ -453,11 +440,11 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 		})
 	}
 	var rerun string
-	if exe, err := exePath(); err == nil && p.upd != nil {
+	if exe, err := exePath(); err == nil && upd != nil {
 		rerun = s.Reexecucao()
-		cfg.UpdateVersion = p.upd.Tag
+		cfg.UpdateVersion = upd.Tag
 		cfg.RerunCommand = rerun
-		cfg.ApplyUpdate = func() error { return update.Apply(context.Background(), p.upd, exe) }
+		cfg.ApplyUpdate = func() error { return update.Apply(context.Background(), upd, exe) }
 	}
 	prog := tea.NewProgram(tui.New(cfg), tea.WithAltScreen(), tea.WithoutSignalHandler())
 	go func() {
@@ -479,7 +466,7 @@ func runTUI(o options, sys *sysinfo.Info, s *sessao.Sessao, p preparo, log *runl
 		return 1
 	}
 	if final.(tui.Model).Updated() {
-		fmt.Printf("post-install atualizado para %s. Execute de novo para usar a versão nova:\n  %s\n", p.upd.Tag, rerun)
+		fmt.Printf("post-install atualizado para %s. Execute de novo para usar a versão nova:\n  %s\n", upd.Tag, rerun)
 		return 0
 	}
 	if resultados == nil {

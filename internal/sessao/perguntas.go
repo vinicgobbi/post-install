@@ -39,14 +39,9 @@ const (
 // da máquina, como a pergunta de extensões a mostra.
 type Extensao = core.ExtensaoIncompativel
 
-// Preparo é o que o main só levanta depois da seleção inicial: o log, o
-// diretório de trabalho e o que decide as perguntas (as respostas vindas
-// por flag e o que foi consultado antes da interface).
+// Preparo é o que decide as perguntas: as respostas vindas por flag e o
+// que foi consultado antes da interface.
 type Preparo struct {
-	// Log recebe as mensagens da execução.
-	Log *runlog.Logger
-	// WorkDir é o diretório temporário desta execução.
-	WorkDir string
 	// Interativo diz se há terminal para perguntar.
 	Interativo bool
 	// Sim é o --yes: não pede a confirmação final.
@@ -164,8 +159,8 @@ func (s *Sessao) SelecaoConfirmada() {
 		delete(s.feitas, tipo)
 	}
 	s.pendente = nil
-	s.esc.Wallpaper = s.preparo.Wallpaper
-	s.esc.ForcarExtensoes = slices.Clone(s.preparo.ForcarExtensoes)
+	s.esc.Wallpaper = s.cfg.Preparo.Wallpaper
+	s.esc.ForcarExtensoes = slices.Clone(s.cfg.Preparo.ForcarExtensoes)
 }
 
 // Escolhas são as escolhas da sessão até aqui: as das flags e as das
@@ -197,7 +192,7 @@ func (s *Sessao) Verificar() { s.extensoesIncompativeis() }
 // verificar, para antes de rodar a verificação das extensões e devolve
 // precisa=true se ela é necessária para a próxima pergunta.
 func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
-	pr := s.preparo
+	pr := s.cfg.Preparo
 	for _, tipo := range []TipoPergunta{PerguntaAtualizacao, PerguntaVersaoNaoTestada, PerguntaUsuario, PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
 		if s.feitas[tipo] {
 			continue
@@ -274,7 +269,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			return p, false
 		case PerguntaConfirmacao:
 			p := &Pergunta{Tipo: tipo}
-			if !s.modulosDados && !pr.Interativo {
+			if !s.cfg.Inicial.modulosDados && !pr.Interativo {
 				p.Avisos = avisos(runlog.Warn, "Entrada não é um terminal interativo: executando todos os módulos (exceto os de --skip).")
 			}
 			p.Avisos = append(p.Avisos, avisos(runlog.Warn, s.completarDependencias()...)...)
@@ -319,7 +314,7 @@ func (s *Sessao) extensoesIncompativeis() (shell string, incompativeis []Extensa
 // verificação: há uma, o módulo extensoes está marcado e não veio o
 // --force-extensions.
 func (s *Sessao) verificacaoNecessaria() bool {
-	return !s.preparo.ExtensoesDadas && s.cfg.VerificarExtensoes != nil && s.Marcado("extensoes")
+	return !s.cfg.Preparo.ExtensoesDadas && s.cfg.VerificarExtensoes != nil && s.Marcado("extensoes")
 }
 
 // avisos são as entradas de log do nível dado com os textos dados.

@@ -202,25 +202,38 @@ func catalogo() []core.Module {
 	}
 }
 
-// sessaoCom é uma sessão com os módulos mods disponíveis e conhecidos, mais
-// os IDs extras conhecidos só em outras distribuições.
-func sessaoCom(t *testing.T, mods []core.Module, extras ...string) *sessao.Sessao {
+// sessaoCom é uma sessão com os módulos mods disponíveis, sem nenhum
+// marcado.
+func sessaoCom(t *testing.T, mods []core.Module) *sessao.Sessao {
 	t.Helper()
-	conhecidos := slices.Clone(extras)
-	for _, m := range mods {
-		conhecidos = append(conhecidos, m.ID)
-	}
+	return selecionada(t, mods, sessao.Inicial{}, sessao.Preparo{})
+}
+
+// selecionada é a sessão com os módulos mods disponíveis, a seleção inicial
+// ini e o preparo pr.
+func selecionada(t *testing.T, mods []core.Module, ini sessao.Inicial, pr sessao.Preparo) *sessao.Sessao {
+	t.Helper()
 	var reg registro
 	return sessao.Nova(sessao.Config{
-		Sys:        &sysinfo.Info{Familia: sysinfo.Ubuntu},
-		Distro:     core.Distro{Nome: "teste"},
-		Log:        reg.logger(t),
-		DryRun:     true,
-		WorkDir:    "/tmp/post-install-teste",
-		Host:       maquina{arquivos: fstest.MapFS{}},
-		Modulos:    mods,
-		Conhecidos: conhecidos,
+		Sys:     &sysinfo.Info{Familia: sysinfo.Ubuntu},
+		Distro:  core.Distro{Nome: "teste"},
+		Log:     reg.logger(t),
+		DryRun:  true,
+		WorkDir: "/tmp/post-install-teste",
+		Host:    maquina{arquivos: fstest.MapFS{}},
+		Modulos: mods,
+		Inicial: ini,
+		Preparo: pr,
 	})
+}
+
+// selecionando faz a seleção inicial pedida sobre os módulos mods (conhecidos,
+// mais os IDs extras, conhecidos só em outras distribuições) e devolve a
+// sessão com ela, os avisos e o erro.
+func selecionando(t *testing.T, mods []core.Module, pedido sessao.SelecaoInicial, extras ...string) (*sessao.Sessao, []string, error) {
+	t.Helper()
+	ini, avisos, err := sessao.SelecionarInicial(mods, append(ids(mods), extras...), pedido)
+	return selecionada(t, mods, ini, sessao.Preparo{}), avisos, err
 }
 
 // ids são os IDs dos módulos mods, na ordem.
@@ -242,8 +255,7 @@ func TestSelecaoInicialPeloPerfil(t *testing.T) {
 		{core.PerfilCompleto, []string{"atualizacao", "mise", "go", "tailscale", "shell", "limpeza"}},
 	}
 	for _, cc := range casos {
-		s := sessaoCom(t, catalogo())
-		avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{Perfil: cc.perfil})
+		s, avisos, err := selecionando(t, catalogo(), sessao.SelecaoInicial{Perfil: cc.perfil})
 		if err != nil || len(avisos) != 0 {
 			t.Errorf("perfil %s: avisos %q, erro %v", cc.perfil, avisos, err)
 		}
@@ -269,8 +281,7 @@ func TestSelecaoInicialPelasFlags(t *testing.T) {
 			[]string{`Módulo "podman" não está disponível nesta distribuição: ignorado.`}},
 	}
 	for _, cc := range casos {
-		s := sessaoCom(t, catalogo(), "podman")
-		avisos, err := s.SelecionarInicial(cc.pedido)
+		s, avisos, err := selecionando(t, catalogo(), cc.pedido, "podman")
 		if err != nil {
 			t.Errorf("%s: erro %v", cc.nome, err)
 			continue
@@ -286,8 +297,7 @@ func TestSelecaoInicialPelasFlags(t *testing.T) {
 
 func TestSelecaoInicialComIDDesconhecido(t *testing.T) {
 	for _, pedido := range []sessao.SelecaoInicial{{Modulos: "go,nao_existe"}, {Pular: "nao_existe"}} {
-		s := sessaoCom(t, catalogo())
-		_, err := s.SelecionarInicial(pedido)
+		_, _, err := selecionando(t, catalogo(), pedido)
 		if err == nil || !strings.Contains(err.Error(), `módulo desconhecido: "nao_existe"`) {
 			t.Errorf("%+v: erro %v, queria módulo desconhecido", pedido, err)
 		}
@@ -299,14 +309,12 @@ func TestSelecaoInicialComIDAntigo(t *testing.T) {
 	mods := append(catalogo(), core.Module{ID: "extensoes", Title: "Extensões", Grupo: core.GrupoDesktop})
 	aviso := `O módulo "extensoes_gnome" agora se chama "extensoes"; o nome antigo continua valendo.`
 
-	s := sessaoCom(t, mods)
-	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{Modulos: "extensoes_gnome"})
+	s, avisos, err := selecionando(t, mods, sessao.SelecaoInicial{Modulos: "extensoes_gnome"})
 	if err != nil || !slices.Equal(avisos, []string{aviso}) || !slices.Equal(ids(s.Selecionados()), []string{"extensoes"}) {
 		t.Errorf("--modules: marcados %q, avisos %q, erro %v", ids(s.Selecionados()), avisos, err)
 	}
 
-	s = sessaoCom(t, mods)
-	avisos, err = s.SelecionarInicial(sessao.SelecaoInicial{Perfil: core.PerfilCompleto, Pular: "extensoes_gnome"})
+	s, avisos, err = selecionando(t, mods, sessao.SelecaoInicial{Perfil: core.PerfilCompleto, Pular: "extensoes_gnome"})
 	if err != nil || !slices.Equal(avisos, []string{aviso}) || slices.Contains(ids(s.Selecionados()), "extensoes") {
 		t.Errorf("--skip: marcados %q, avisos %q, erro %v", ids(s.Selecionados()), avisos, err)
 	}
@@ -363,12 +371,11 @@ func TestDesmarcarDerrubaOsDependentes(t *testing.T) {
 // confirmação as marca, com um aviso cada; confirmada de novo, já não há o
 // que avisar.
 func TestConfirmacaoCompletaAsDependencias(t *testing.T) {
-	var reg registro
-	s := sessaoCom(t, cadeia())
-	if _, err := s.SelecionarInicial(sessao.SelecaoInicial{Modulos: "app"}); err != nil {
+	ini, _, err := sessao.SelecionarInicial(cadeia(), ids(cadeia()), sessao.SelecaoInicial{Modulos: "app"})
+	if err != nil {
 		t.Fatal(err)
 	}
-	s.Preparar(sessao.Preparo{Log: reg.logger(t), Usuario: "ana"})
+	s := selecionada(t, cadeia(), ini, sessao.Preparo{Usuario: "ana"})
 
 	p, _ := s.Proxima()
 
@@ -391,26 +398,10 @@ func TestConfirmacaoCompletaAsDependencias(t *testing.T) {
 // Com --perfil dado e --modules, o aviso do perfil aparece mesmo que um ID
 // seja desconhecido, como antes de a seleção vir para a sessão.
 func TestSelecaoInicialComErroMantemAvisoDoPerfil(t *testing.T) {
-	s := sessaoCom(t, catalogo())
-	avisos, err := s.SelecionarInicial(sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "apps_gnome,nao_existe"})
+	_, avisos, err := selecionando(t, catalogo(), sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "apps_gnome,nao_existe"})
 	want := []string{"Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados."}
 	if err == nil || !slices.Equal(avisos, want) {
 		t.Errorf("avisos %q, erro %v; queria %q e erro", avisos, err, want)
-	}
-}
-
-// O main cria o log e o diretório de trabalho depois da seleção e os
-// entrega à sessão antes da execução.
-func TestPrepararEntregaLogEDiretorio(t *testing.T) {
-	var reg registro
-	s := sessao.Nova(sessao.Config{Sys: &sysinfo.Info{}, DryRun: true, Host: maquina{arquivos: fstest.MapFS{}}})
-	log := reg.logger(t)
-
-	s.Preparar(sessao.Preparo{Log: log, WorkDir: "/tmp/post-install-depois"})
-
-	c := s.Contexto(context.Background(), core.Escolhas{User: "ana"}, nil)
-	if c.Log != log || c.WorkDir != "/tmp/post-install-depois" {
-		t.Errorf("Contexto: log %p (queria %p), WorkDir %q", c.Log, log, c.WorkDir)
 	}
 }
 
@@ -430,13 +421,14 @@ func repetindo(t *testing.T, args []string, usuario string) string {
 		Distro:     core.Distro{Nome: "teste"},
 		DryRun:     true,
 		Host:       maquina{arquivos: fstest.MapFS{}, comandos: map[string]string{"id -u -- " + usuario: "1000\n"}},
+		Log:        reg.logger(t),
+		WorkDir:    "/tmp/post-install-teste",
 		Modulos:    mods,
-		Conhecidos: ids(mods),
 		Executavel: "/opt/pi/post-install",
 		Argumentos: args,
+		Preparo:    sessao.Preparo{Usuario: usuario},
 	})
 	s.MarcarTodos()
-	s.Preparar(sessao.Preparo{Log: reg.logger(t), WorkDir: "/tmp/post-install-teste", Usuario: usuario})
 	res := s.Executar(context.Background(), s.Escolhas(), s.Selecionados(), func(any) {})
 	return s.Repetir(res)
 }
@@ -465,8 +457,8 @@ func TestRepetirOQueNaoTerminou(t *testing.T) {
 // Sem nada que não terminou, não há o que repetir.
 func TestRepetirSemFalhasNaoMostraComando(t *testing.T) {
 	var reg registro
-	s := sessao.Nova(sessao.Config{Sys: &sysinfo.Info{}, DryRun: true, Host: maquina{arquivos: fstest.MapFS{}}, Executavel: "/opt/pi/post-install"})
-	s.Preparar(sessao.Preparo{Log: reg.logger(t), Usuario: "ana"})
+	s := sessao.Nova(sessao.Config{Sys: &sysinfo.Info{}, Log: reg.logger(t), DryRun: true, Host: maquina{arquivos: fstest.MapFS{}},
+		Executavel: "/opt/pi/post-install", Preparo: sessao.Preparo{Usuario: "ana"}})
 
 	res := s.Executar(context.Background(), s.Escolhas(), []core.Module{modulo("a", nada)}, func(any) {})
 

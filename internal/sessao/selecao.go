@@ -23,18 +23,28 @@ type SelecaoInicial struct {
 	Pular string
 }
 
-// SelecionarInicial marca os módulos do perfil (ou só os de --modules) e
-// desmarca os de --skip. Um ID que existe, mas não nesta distribuição, só
-// gera aviso; um que não existe em lugar nenhum é erro. Devolve os avisos
-// na ordem em que aparecem; com erro, só o do --perfil ignorado.
-func (s *Sessao) SelecionarInicial(p SelecaoInicial) (avisos []string, err error) {
-	all := s.cfg.Modulos
+// Inicial é a seleção inicial já resolvida por SelecionarInicial, que a
+// sessão recebe em Config (a zero não marca nada).
+type Inicial struct {
+	// marcados são os IDs dos módulos que começam marcados.
+	marcados []string
+	// modulosDados diz se a seleção veio de --modules.
+	modulosDados bool
+}
+
+// SelecionarInicial resolve, sobre os módulos disponíveis mods, os que
+// começam marcados: os do perfil (ou só os de --modules), sem os de --skip.
+// É uma função à parte, e não da sessão, para um --modules inválido falhar
+// antes de o main criar o log. Um ID que está em conhecidos, mas não em
+// mods, só gera aviso; um que não está em lugar nenhum é erro. Devolve os
+// avisos na ordem em que aparecem; com erro, só o do --perfil ignorado.
+func SelecionarInicial(mods []core.Module, conhecidos []string, p SelecaoInicial) (ini Inicial, avisos []string, err error) {
 	if p.Modulos != "" && p.PerfilDado {
 		avisos = append(avisos, "Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados.")
 	}
 	doPerfil := len(avisos)
-	ids := make([]string, len(all))
-	for i, m := range all {
+	ids := make([]string, len(mods))
+	for i, m := range mods {
 		ids[i] = m.ID
 	}
 	parse := func(lista string) ([]string, error) {
@@ -48,7 +58,7 @@ func (s *Sessao) SelecionarInicial(p SelecaoInicial) (avisos []string, err error
 			switch {
 			case id == "":
 				continue
-			case !slices.Contains(s.cfg.Conhecidos, id):
+			case !slices.Contains(conhecidos, id):
 				return nil, fmt.Errorf("módulo desconhecido: %q (veja --list)", id)
 			case !slices.Contains(ids, id):
 				avisos = append(avisos, fmt.Sprintf("Módulo %q não está disponível nesta distribuição: ignorado.", id))
@@ -60,21 +70,23 @@ func (s *Sessao) SelecionarInicial(p SelecaoInicial) (avisos []string, err error
 	}
 	so, err := parse(p.Modulos)
 	if err != nil {
-		return avisos[:doPerfil], err
+		return Inicial{}, avisos[:doPerfil], err
 	}
 	pular, err := parse(p.Pular)
 	if err != nil {
-		return avisos[:doPerfil], err
+		return Inicial{}, avisos[:doPerfil], err
 	}
-	s.modulosDados = p.Modulos != ""
+	ini.modulosDados = p.Modulos != ""
 	for i, id := range ids {
 		marcado := slices.Contains(so, id)
 		if len(so) == 0 {
-			marcado = core.NoPerfil(all[i], p.Perfil)
+			marcado = core.NoPerfil(mods[i], p.Perfil)
 		}
-		s.sel[i] = marcado && !slices.Contains(pular, id)
+		if marcado && !slices.Contains(pular, id) {
+			ini.marcados = append(ini.marcados, id)
+		}
 	}
-	return avisos, nil
+	return ini, avisos, nil
 }
 
 // Selecionados são os módulos marcados, na ordem de execução.

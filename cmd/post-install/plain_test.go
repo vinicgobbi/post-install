@@ -47,6 +47,7 @@ func modoTexto(t *testing.T, pr sessao.Preparo, exts []sessao.Extensao, entrada 
 	}
 	s := sessao.Nova(sessao.Config{
 		Sys:     &sysinfo.Info{},
+		Log:     log,
 		DryRun:  true,
 		Host:    maquinaVazia{},
 		Modulos: []core.Module{{ID: "papel_parede", Title: "Papel de parede"}, {ID: "extensoes", Title: "Extensões"}},
@@ -54,10 +55,9 @@ func modoTexto(t *testing.T, pr sessao.Preparo, exts []sessao.Extensao, entrada 
 		VerificarExtensoes: func(*runner.Runner) (string, []sessao.Extensao, error) {
 			return "48", exts, nil
 		},
+		Preparo: pr,
 	})
 	s.MarcarTodos()
-	pr.Log = log
-	s.Preparar(pr)
 	var buf bytes.Buffer
 	start := func(_ context.Context, e core.Escolhas, ms []core.Module, _ func(any)) []engine.Result {
 		esc = e

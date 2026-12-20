@@ -44,9 +44,9 @@ func TestChecklistAntesDoPapelDeParedeEDasExtensoes(t *testing.T) {
 		VerificarExtensoes: func(*runner.Runner) (string, []sessao.Extensao, error) {
 			return "48", []sessao.Extensao{{UUID: "velha@x", MaiorShell: "45"}}, nil
 		},
+		Preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: []string{"/fundos/praia.jpg", "/fundos/serra.jpg"}},
 	})
 	s.Marcar("ferramentas")
-	s.Preparar(sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: []string{"/fundos/praia.jpg", "/fundos/serra.jpg"}})
 	m := New(Config{Sys: &sysinfo.Info{}, Sessao: s})
 	m = apertar(m)
 	nm, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})

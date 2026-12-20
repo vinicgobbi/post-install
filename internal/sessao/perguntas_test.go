@@ -89,12 +89,14 @@ type cenario struct {
 	sys *sysinfo.Info
 	// dryRun liga o dry-run da sessão.
 	dryRun bool
-	// mods são os módulos disponíveis, todos marcados (desktop(), se nil).
+	// mods são os módulos disponíveis (desktop(), se nil), todos marcados
+	// se não houver inicial.
 	mods []core.Module
+	// inicial é a seleção inicial pedida pelas flags (nil = tudo marcado).
+	inicial *sessao.SelecaoInicial
 	// env são as variáveis de ambiente que a sessão vê.
 	env map[string]string
-	// preparo é o que o main levanta antes das perguntas; o log e o
-	// diretório de trabalho são preenchidos aqui.
+	// preparo é o que o main levanta antes das perguntas.
 	preparo sessao.Preparo
 	// verificacao é a verificação das extensões (nil = nenhuma).
 	verificacao *verificacaoFalsa
@@ -138,21 +140,29 @@ func perguntando(t *testing.T, c cenario) *sessao.Sessao {
 		c.mods = desktop()
 	}
 	cfg := sessao.Config{
-		Sys:        c.sys,
-		Distro:     core.Distro{Nome: "teste"},
-		DryRun:     c.dryRun,
-		Host:       c.maquina,
-		Modulos:    c.mods,
-		Conhecidos: ids(c.mods),
-		Getenv:     func(k string) string { return c.env[k] },
+		Sys:     c.sys,
+		Distro:  core.Distro{Nome: "teste"},
+		Log:     reg.logger(t),
+		DryRun:  c.dryRun,
+		WorkDir: "/tmp/post-install-teste",
+		Host:    c.maquina,
+		Modulos: c.mods,
+		Getenv:  func(k string) string { return c.env[k] },
+		Preparo: c.preparo,
 	}
 	if c.verificacao != nil {
 		cfg.VerificarExtensoes = c.verificacao.verificar
 	}
+	if c.inicial != nil {
+		var err error
+		if cfg.Inicial, _, err = sessao.SelecionarInicial(c.mods, ids(c.mods), *c.inicial); err != nil {
+			t.Fatal(err)
+		}
+	}
 	s := sessao.Nova(cfg)
-	s.MarcarTodos()
-	c.preparo.Log, c.preparo.WorkDir = reg.logger(t), "/tmp/post-install-teste"
-	s.Preparar(c.preparo)
+	if c.inicial == nil {
+		s.MarcarTodos()
+	}
 	return s
 }
 
@@ -418,10 +428,8 @@ func TestConfirmacaoFinal(t *testing.T) {
 		{"sem terminal", false, false, false},
 	}
 	for _, cc := range casos {
-		s := perguntando(t, cenario{mods: cadeia(), preparo: sessao.Preparo{Usuario: "ana", Interativo: cc.interativo, Sim: cc.sim}})
-		if _, err := s.SelecionarInicial(sessao.SelecaoInicial{Modulos: "lib,solto"}); err != nil {
-			t.Fatal(err)
-		}
+		s := perguntando(t, cenario{mods: cadeia(), inicial: &sessao.SelecaoInicial{Modulos: "lib,solto"},
+			preparo: sessao.Preparo{Usuario: "ana", Interativo: cc.interativo, Sim: cc.sim}})
 		var r respondedor
 
 		r.responderTodas(t, s)

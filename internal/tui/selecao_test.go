@@ -20,9 +20,8 @@ func tudoMarcado(mods []core.Module) *sessao.Sessao {
 // sessaoCom é uma sessão no sistema sys, com os módulos mods, todos
 // marcados, e o preparo p.
 func sessaoCom(sys *sysinfo.Info, dryRun bool, mods []core.Module, p sessao.Preparo) *sessao.Sessao {
-	s := sessao.Nova(sessao.Config{Sys: sys, DryRun: dryRun, Modulos: mods})
+	s := sessao.Nova(sessao.Config{Sys: sys, DryRun: dryRun, Modulos: mods, Preparo: p})
 	s.MarcarTodos()
-	s.Preparar(p)
 	return s
 }
 

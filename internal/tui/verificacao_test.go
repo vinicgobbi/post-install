@@ -40,9 +40,9 @@ func comVerificacaoLenta(t *testing.T, libera <-chan struct{}) Model {
 			<-libera
 			return "48", []sessao.Extensao{{UUID: "velha@x", MaiorShell: "45"}}, nil
 		},
+		Preparo: sessao.Preparo{Usuario: "ana", Interativo: true},
 	})
 	s.MarcarTodos()
-	s.Preparar(sessao.Preparo{Usuario: "ana", Interativo: true})
 	var m Model
 	semTravar(t, "New", func() { m = New(Config{Sys: &sysinfo.Info{}, Sessao: s}) })
 	nm, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 40})
