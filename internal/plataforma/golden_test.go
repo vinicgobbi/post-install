@@ -143,9 +143,9 @@ const (
 )
 
 var ubuntus = map[string]sysinfo.Info{
-	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64"},
-	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64"},
-	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64"},
+	"22.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 22.04.5 LTS", VersionID: "22.04", UbuntuVersion: "22.04", Codename: "jammy", MSRepoVersion: "22.04", MSRepoCodename: "jammy", Arch: "amd64", Desktop: sysinfo.GNOME},
+	"24.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 24.04.3 LTS", VersionID: "24.04", UbuntuVersion: "24.04", Codename: "noble", MSRepoVersion: "24.04", MSRepoCodename: "noble", Arch: "amd64", Desktop: sysinfo.GNOME},
+	"26.04": {Familia: sysinfo.Ubuntu, ID: "ubuntu", PrettyName: "Ubuntu 26.04.1 LTS", VersionID: "26.04", UbuntuVersion: "26.04", Codename: "resolute", MSRepoVersion: "26.04", MSRepoCodename: "resolute", Arch: "amd64", Desktop: sysinfo.GNOME},
 }
 
 var gnomeShell = map[string]string{"22.04": "42", "24.04": "46", "26.04": "50"}
@@ -301,7 +301,7 @@ func comConfigClaude(h *hostFalso) {
 // módulos da lista do Fedora.
 func fedoraLimpo(t *testing.T, versao string) cenario {
 	sys := sysinfo.Info{Familia: sysinfo.Fedora, ID: "fedora", PrettyName: "Fedora Linux " + versao + " (Workstation Edition)",
-		VersionID: versao, MSRepoVersion: "10", Arch: "amd64"}
+		VersionID: versao, MSRepoVersion: "10", Arch: "amd64", Desktop: sysinfo.GNOME}
 	h := &hostFalso{
 		arquivos: fstest.MapFS{
 			"etc/subuid":   arq("ana:524288:65536\n"),
@@ -692,7 +692,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 		Travas:             travasLivres{},
 		Modulos:            distro.Modulos(sys.Desktop),
 		Getenv:             func(string) string { return "" },
-		VerificarExtensoes: VerificarExtensoes(core.CaminhoConfig(configDir, false, core.ArqExtensoes)),
+		VerificarExtensoes: VerificarExtensoes(&sys, core.CaminhoConfig(configDir, false, core.ArqExtensoes)),
 		Preparo:            pr,
 	})
 	s.MarcarTodos()

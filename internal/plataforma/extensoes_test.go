@@ -9,6 +9,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
+	"github.com/vinicgobbi/post-install/internal/sysinfo"
 )
 
 // verificarNaMaquina roda a verificação de extensões, antes da interface,
@@ -20,7 +21,7 @@ func verificarNaMaquina(t *testing.T, h *hostFalso) (string, []string, error) {
 		t.Fatal(err)
 	}
 	r := &runner.Runner{Ctx: context.Background(), Log: log, DryRun: true, Host: h}
-	shell, exts, err := VerificarExtensoes(dirPacote + "/Config/" + core.ArqExtensoes)(r)
+	shell, exts, err := VerificarExtensoes(&sysinfo.Info{Desktop: sysinfo.GNOME}, dirPacote+"/Config/"+core.ArqExtensoes)(r)
 	var uuids []string
 	for _, e := range exts {
 		uuids = append(uuids, e.UUID+" até "+e.MaiorShell)
@@ -85,5 +86,19 @@ func TestVerificarExtensoesSemGNOME(t *testing.T) {
 
 	if err != nil || shell != "" || exts != nil {
 		t.Errorf("VerificarExtensoes = %q, %q, %v; queria nada", shell, exts, err)
+	}
+}
+
+// Só o GNOME tem extensões do GNOME Shell a verificar: no Cinnamon, cujo
+// módulo de applets também se chama extensoes, e no KDE, não há
+// verificação (e a sessão não pergunta nem avisa nada sobre ela).
+func TestVerificarExtensoesSoNoGNOME(t *testing.T) {
+	for _, d := range []sysinfo.Desktop{sysinfo.Cinnamon, sysinfo.KDE} {
+		if VerificarExtensoes(&sysinfo.Info{Desktop: d}, core.ArqExtensoes) != nil {
+			t.Errorf("%s: há verificação das extensões do GNOME", d)
+		}
+	}
+	if VerificarExtensoes(&sysinfo.Info{Desktop: sysinfo.GNOME}, core.ArqExtensoes) == nil {
+		t.Error("GNOME: sem verificação das extensões")
 	}
 }

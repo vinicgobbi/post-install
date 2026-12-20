@@ -376,7 +376,7 @@ func run() int {
 		Modulos:            modulos,
 		Inicial:            inicial,
 		Preparo:            pr,
-		VerificarExtensoes: plataforma.VerificarExtensoes(core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes)),
+		VerificarExtensoes: plataforma.VerificarExtensoes(sys, core.CaminhoConfig(o.configDir, o.configLegada, core.ArqExtensoes)),
 		Executavel:         exe,
 		Argumentos:         os.Args[1:],
 	})
