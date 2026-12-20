@@ -675,9 +675,9 @@ func rodarCenario(t *testing.T, c cenario) string {
 	if c.wallpaper == "" {
 		// Sem papel de parede no cenário: o --wallpaper none, que mantém o
 		// módulo marcado sem alterar o fundo.
-		pr.WallpaperDado = true
+		pr.PapelDeParedeDado = true
 	} else {
-		pr.Wallpapers = []string{c.wallpaper}
+		pr.PapeisDeParede = []string{c.wallpaper}
 	}
 	s := sessao.Nova(sessao.Config{
 		Sys:                &sys,
@@ -698,7 +698,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 	s.MarcarTodos()
 	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
 		sessao.PerguntaUsuario:       {Usuario: "ana"},
-		sessao.PerguntaPapelDeParede: {Wallpaper: c.wallpaper},
+		sessao.PerguntaPapelDeParede: {PapelDeParede: c.wallpaper},
 		sessao.PerguntaExtensoes:     {Extensoes: c.forcar},
 		sessao.PerguntaConfirmacao:   {Sim: true},
 	})

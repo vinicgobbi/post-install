@@ -339,11 +339,11 @@ func run() int {
 		Interativo: term.IsTerminal(int(os.Stdin.Fd())),
 		// O --yes é do modo texto: a TUI sempre oferece a atualização e
 		// pede a confirmação.
-		Sim:          o.yes && !interactive,
-		VersaoAceita: o.allowUntested,
-		Versao:       version,
-		Usuario:      o.user,
-		Wallpapers:   papelparede.Listar(o.wallDir),
+		SemConfirmacao: o.yes && !interactive,
+		VersaoAceita:   o.allowUntested,
+		Versao:         version,
+		Usuario:        o.user,
+		PapeisDeParede: papelparede.Listar(o.wallDir),
 	}
 	var upd *update.Release // versão nova disponível (nil = nenhuma)
 	if !o.noUpdate {
@@ -352,7 +352,7 @@ func run() int {
 	if upd != nil {
 		pr.NovaVersao = upd.Tag
 	}
-	pr.Wallpaper, pr.WallpaperDado, err = resolveWallpaper(pr.Wallpapers, o.wall)
+	pr.PapelDeParede, pr.PapelDeParedeDado, err = resolveWallpaper(pr.PapeisDeParede, o.wall)
 	if err != nil {
 		return fail("%v", err)
 	}
@@ -637,7 +637,7 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 		}
 		return 0, false
 	case sessao.PerguntaPapelDeParede:
-		r.Wallpaper = promptWallpaper(out, p.PapelDeParede.Imagens)
+		r.PapelDeParede = promptWallpaper(out, p.PapelDeParede.Imagens)
 	case sessao.PerguntaExtensoes:
 		for _, e := range p.Extensoes.Incompativeis {
 			if confirm(fmt.Sprintf("Instalar %s mesmo assim (suporta até o GNOME %s; pode não funcionar corretamente)?", e.UUID, e.MaiorShell)) {

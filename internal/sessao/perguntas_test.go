@@ -175,9 +175,9 @@ func perguntando(t *testing.T, c cenario) *sessao.Sessao {
 var fundos = []string{"/fundos/praia.jpg", "/fundos/serra.jpg"}
 
 func TestPapelDeParedePerguntaComOModuloMarcado(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: fundos}})
+	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, PapeisDeParede: fundos}})
 	r := respondedor{respostas: map[sessao.TipoPergunta]sessao.Resposta{
-		sessao.PerguntaPapelDeParede: {Wallpaper: fundos[1]},
+		sessao.PerguntaPapelDeParede: {PapelDeParede: fundos[1]},
 	}}
 
 	r.responderTodas(t, s)
@@ -193,7 +193,7 @@ func TestPapelDeParedePerguntaComOModuloMarcado(t *testing.T) {
 
 func TestPapelDeParedeDadoPorFlagNaoPergunta(t *testing.T) {
 	s := perguntando(t, cenario{preparo: sessao.Preparo{
-		Usuario: "ana", Interativo: true, Wallpapers: fundos, Wallpaper: fundos[0], WallpaperDado: true,
+		Usuario: "ana", Interativo: true, PapeisDeParede: fundos, PapelDeParede: fundos[0], PapelDeParedeDado: true,
 	}})
 	var r respondedor
 
@@ -208,7 +208,7 @@ func TestPapelDeParedeDadoPorFlagNaoPergunta(t *testing.T) {
 }
 
 func TestPapelDeParedeNaoAlterarDesmarcaOModulo(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: fundos}})
+	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, PapeisDeParede: fundos}})
 	r := respondedor{respostas: map[sessao.TipoPergunta]sessao.Resposta{sessao.PerguntaPapelDeParede: {}}}
 
 	r.responderTodas(t, s)
@@ -222,7 +222,7 @@ func TestPapelDeParedeNaoAlterarDesmarcaOModulo(t *testing.T) {
 }
 
 func TestPapelDeParedeDesmarcadoNaoPergunta(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: fundos}})
+	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Interativo: true, PapeisDeParede: fundos}})
 	s.Desmarcar("papel_parede")
 	var r respondedor
 
@@ -236,7 +236,7 @@ func TestPapelDeParedeDesmarcadoNaoPergunta(t *testing.T) {
 // Sem terminal e sem --wallpaper, avisa e segue sem alterar o papel de
 // parede, com o módulo ainda marcado, como antes.
 func TestPapelDeParedeSemTerminalAvisa(t *testing.T) {
-	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", Wallpapers: fundos}})
+	s := perguntando(t, cenario{preparo: sessao.Preparo{Usuario: "ana", PapeisDeParede: fundos}})
 	var r respondedor
 
 	r.responderTodas(t, s)
@@ -433,7 +433,7 @@ func TestConfirmacaoFinal(t *testing.T) {
 	}
 	for _, cc := range casos {
 		s := perguntando(t, cenario{mods: cadeia(), inicial: &sessao.SelecaoInicial{Modulos: "lib,solto"},
-			preparo: sessao.Preparo{Usuario: "ana", Interativo: cc.interativo, Sim: cc.sim}})
+			preparo: sessao.Preparo{Usuario: "ana", Interativo: cc.interativo, SemConfirmacao: cc.sim}})
 		var r respondedor
 
 		r.responderTodas(t, s)
@@ -590,10 +590,10 @@ func TestVersaoNaoTestada(t *testing.T) {
 		aviso     string
 	}{
 		{"terminal", false, sessao.Preparo{Interativo: true}, true, false, ""},
-		{"terminal com --yes", false, sessao.Preparo{Interativo: true, Sim: true}, true, false, ""},
+		{"terminal com --yes", false, sessao.Preparo{Interativo: true, SemConfirmacao: true}, true, false, ""},
 		{"dry-run", true, sessao.Preparo{}, false, false, ""},
 		{"--allow-untested-version", false, sessao.Preparo{VersaoAceita: true}, false, false, ""},
-		{"sem terminal com --yes", false, sessao.Preparo{Sim: true}, false, false,
+		{"sem terminal com --yes", false, sessao.Preparo{SemConfirmacao: true}, false, false,
 			"--yes sem terminal interativo: seguindo na versão não testada, por sua conta e risco."},
 		{"sem terminal", false, sessao.Preparo{}, false, true,
 			"Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes)."},
@@ -624,7 +624,7 @@ func TestOfertaDeAtualizacao(t *testing.T) {
 	}{
 		{"terminal", false, sessao.Preparo{Interativo: true}, true, runlog.Entry{}},
 		{"dry-run", true, sessao.Preparo{Interativo: true}, false, runlog.Entry{Level: runlog.Info, Text: novidade + " Execute sem --dry-run para atualizar."}},
-		{"--yes", false, sessao.Preparo{Interativo: true, Sim: true}, false, runlog.Entry{Level: runlog.Warn, Text: novidade + " Execute de forma interativa para atualizar."}},
+		{"--yes", false, sessao.Preparo{Interativo: true, SemConfirmacao: true}, false, runlog.Entry{Level: runlog.Warn, Text: novidade + " Execute de forma interativa para atualizar."}},
 		{"sem terminal", false, sessao.Preparo{}, false, runlog.Entry{Level: runlog.Warn, Text: novidade + " Execute de forma interativa para atualizar."}},
 	}
 	for _, cc := range casos {
@@ -660,11 +660,11 @@ func TestOrdemDasPerguntas(t *testing.T) {
 		sys:         naoTestada(),
 		maquina:     maquina{comandos: map[string]string{"id -u -- ana": "1000\n", "gnome-shell --version": "GNOME Shell 48\n"}},
 		verificacao: &verificacaoFalsa{incompativeis: incompativeis},
-		preparo:     sessao.Preparo{Interativo: true, Versao: "v5.0.0", NovaVersao: "v5.1.0", Wallpapers: fundos},
+		preparo:     sessao.Preparo{Interativo: true, Versao: "v5.0.0", NovaVersao: "v5.1.0", PapeisDeParede: fundos},
 	})
 	r := respondedor{respostas: map[sessao.TipoPergunta]sessao.Resposta{
 		sessao.PerguntaUsuario:       {Usuario: "ana"},
-		sessao.PerguntaPapelDeParede: {Wallpaper: fundos[0]},
+		sessao.PerguntaPapelDeParede: {PapelDeParede: fundos[0]},
 	}}
 
 	r.responderTodas(t, s)
@@ -686,7 +686,7 @@ func TestPerguntasDaSelecaoEsperamAConfirmacao(t *testing.T) {
 		Modulos: desktop(),
 		Host:    comShell("48"),
 		Getenv:  func(string) string { return "" },
-		Preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: fundos},
+		Preparo: sessao.Preparo{Usuario: "ana", Interativo: true, PapeisDeParede: fundos},
 	})
 	s.MarcarTodos()
 
@@ -705,7 +705,7 @@ func TestPerguntasDaSelecaoEsperamAConfirmacao(t *testing.T) {
 // são verificadas outra vez.
 func TestSelecaoConfirmadaRecalculaAsPerguntas(t *testing.T) {
 	v := &verificacaoFalsa{incompativeis: incompativeis}
-	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true, Wallpapers: fundos}})
+	s := perguntando(t, cenario{maquina: comShell("48"), verificacao: v, preparo: sessao.Preparo{Usuario: "ana", Interativo: true, PapeisDeParede: fundos}})
 	responder := func(tipo sessao.TipoPergunta, r sessao.Resposta) {
 		t.Helper()
 		if p, ok := s.Proxima(); !ok || p.Tipo != tipo {
@@ -724,7 +724,7 @@ func TestSelecaoConfirmadaRecalculaAsPerguntas(t *testing.T) {
 	s.Marcar("papel_parede")
 	s.SelecaoConfirmada()
 
-	responder(sessao.PerguntaPapelDeParede, sessao.Resposta{Wallpaper: fundos[1]})
+	responder(sessao.PerguntaPapelDeParede, sessao.Resposta{PapelDeParede: fundos[1]})
 	responder(sessao.PerguntaExtensoes, sessao.Resposta{Extensoes: []string{"b@y"}})
 	p, ok := s.Proxima()
 	if !ok || p.Tipo != sessao.PerguntaConfirmacao || !slices.Contains(ids(p.Confirmacao.Modulos), "papel_parede") {

@@ -106,7 +106,7 @@ func Nova(cfg Config) *Sessao {
 		s.sel[i] = slices.Contains(cfg.Inicial.marcados, m.ID)
 	}
 	p := cfg.Preparo
-	s.esc = core.Escolhas{User: p.Usuario, Wallpaper: p.Wallpaper, ForcarExtensoes: p.ForcarExtensoes}
+	s.esc = core.Escolhas{User: p.Usuario, Wallpaper: p.PapelDeParede, ForcarExtensoes: p.ForcarExtensoes}
 	return s
 }
 

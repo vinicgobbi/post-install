@@ -77,7 +77,7 @@ var fundosTeste = []string{"/fundos/praia.jpg", "/fundos/serra.jpg"}
 // Sem terminal, as perguntas sem flag viram os mesmos avisos de antes.
 func TestModoTextoSemTerminal(t *testing.T) {
 	code, saida, esc, mods := modoTexto(t, sessao.Preparo{
-		Usuario: "ana", Wallpapers: fundosTeste,
+		Usuario: "ana", PapeisDeParede: fundosTeste,
 	}, []sessao.Extensao{{UUID: "a@x", MaiorShell: "45"}}, "")
 
 	want := `[!] Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado.
@@ -109,7 +109,7 @@ func TestModoTextoSemTerminalESemUsuario(t *testing.T) {
 // No terminal, "não alterar" o papel de parede o tira da execução.
 func TestModoTextoNoTerminal(t *testing.T) {
 	code, saida, esc, mods := modoTexto(t, sessao.Preparo{
-		Usuario: "ana", Interativo: true, Wallpapers: fundosTeste,
+		Usuario: "ana", Interativo: true, PapeisDeParede: fundosTeste,
 	}, []sessao.Extensao{{UUID: "a@x", MaiorShell: "45"}}, "0\ns\ns\n")
 
 	want := `[?] Qual papel de parede deseja aplicar?

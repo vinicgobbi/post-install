@@ -38,7 +38,7 @@ func (m Model) updateWallpaper(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.wallCursor < len(walls) {
 			escolhido = walls[m.wallCursor]
 		}
-		return m.responder(sessao.Resposta{Wallpaper: escolhido})
+		return m.responder(sessao.Resposta{PapelDeParede: escolhido})
 	}
 	return m, nil
 }

@@ -35,8 +35,7 @@ const (
 	PerguntaConfirmacao
 )
 
-// Extensao é uma extensão do GNOME sem versão compatível com o GNOME Shell
-// da máquina, como a pergunta de extensões a mostra.
+// Extensao é o nome curto de core.ExtensaoIncompativel na sessão.
 type Extensao = core.ExtensaoIncompativel
 
 // Preparo é o que decide as perguntas: as respostas vindas por flag e o
@@ -44,8 +43,8 @@ type Extensao = core.ExtensaoIncompativel
 type Preparo struct {
 	// Interativo diz se há terminal para perguntar.
 	Interativo bool
-	// Sim é o --yes: não pede a confirmação final.
-	Sim bool
+	// SemConfirmacao é o --yes: não pede a confirmação final.
+	SemConfirmacao bool
 	// VersaoAceita é o --allow-untested-version.
 	VersaoAceita bool
 	// Versao é a versão do post-install em execução.
@@ -54,12 +53,12 @@ type Preparo struct {
 	NovaVersao string
 	// Usuario é o --user, já validado ("" = perguntar).
 	Usuario string
-	// Wallpapers são as imagens disponíveis para o papel de parede.
-	Wallpapers []string
-	// Wallpaper é o papel de parede do --wallpaper ("" = não alterar).
-	Wallpaper string
-	// WallpaperDado diz se o --wallpaper veio.
-	WallpaperDado bool
+	// PapeisDeParede são as imagens disponíveis para o papel de parede.
+	PapeisDeParede []string
+	// PapelDeParede é o papel de parede do --wallpaper ("" = não alterar).
+	PapelDeParede string
+	// PapelDeParedeDado diz se o --wallpaper veio.
+	PapelDeParedeDado bool
 	// ForcarExtensoes são as extensões do --force-extensions.
 	ForcarExtensoes []string
 	// ExtensoesDadas diz se o --force-extensions veio.
@@ -125,9 +124,9 @@ type Resposta struct {
 	Sim bool
 	// Usuario é o usuário escolhido.
 	Usuario string
-	// Wallpaper é a imagem escolhida ("" = não alterar, o que desmarca o
+	// PapelDeParede é a imagem escolhida ("" = não alterar, o que desmarca o
 	// módulo de papel de parede).
-	Wallpaper string
+	PapelDeParede string
 	// Extensoes são os UUIDs das extensões a instalar mesmo assim.
 	Extensoes []string
 }
@@ -162,8 +161,8 @@ func (s *Sessao) Responder(r Resposta) error {
 		}
 		s.esc.User = r.Usuario
 	case PerguntaPapelDeParede:
-		s.esc.Wallpaper = r.Wallpaper
-		if r.Wallpaper == "" {
+		s.esc.Wallpaper = r.PapelDeParede
+		if r.PapelDeParede == "" {
 			s.Desmarcar(core.IDPapelDeParede)
 		}
 	case PerguntaExtensoes:
@@ -185,7 +184,7 @@ func (s *Sessao) SelecaoConfirmada() {
 		delete(s.feitas, tipo)
 	}
 	s.pendente = nil
-	s.esc.Wallpaper = s.cfg.Preparo.Wallpaper
+	s.esc.Wallpaper = s.cfg.Preparo.PapelDeParede
 	s.esc.ForcarExtensoes = slices.Clone(s.cfg.Preparo.ForcarExtensoes)
 }
 
@@ -256,7 +255,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			switch {
 			case s.cfg.DryRun:
 				decidida(tipo, avisos(runlog.Info, novidade+" Execute sem --dry-run para atualizar."))
-			case !pr.Interativo || pr.Sim:
+			case !pr.Interativo || pr.SemConfirmacao:
 				decidida(tipo, avisos(runlog.Warn, novidade+" Execute de forma interativa para atualizar."))
 			default:
 				return &Pergunta{Tipo: tipo, Atualizacao: DadosAtualizacao{Versao: pr.NovaVersao, Novidade: novidade}}, false
@@ -270,7 +269,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			switch {
 			case pr.Interativo:
 				return &Pergunta{Tipo: tipo}, false
-			case pr.Sim:
+			case pr.SemConfirmacao:
 				decidida(tipo, avisos(runlog.Warn, "--yes sem terminal interativo: seguindo na versão não testada, por sua conta e risco."))
 			default:
 				s.impedir(avisos(runlog.Error, "Sem terminal interativo: para seguir numa versão não testada, use --allow-untested-version (ou --yes)."))
@@ -286,14 +285,14 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			}
 			return &Pergunta{Tipo: tipo, Usuario: DadosUsuario{Sugestao: s.usuarioSugerido()}}, false
 		case PerguntaPapelDeParede:
-			if pr.WallpaperDado || len(pr.Wallpapers) == 0 || !s.Marcado(core.IDPapelDeParede) {
+			if pr.PapelDeParedeDado || len(pr.PapeisDeParede) == 0 || !s.Marcado(core.IDPapelDeParede) {
 				continue
 			}
 			if !pr.Interativo {
 				decidida(tipo, avisos(runlog.Warn, "Sem terminal interativo e sem --wallpaper: o papel de parede não será alterado."))
 				continue
 			}
-			return &Pergunta{Tipo: tipo, PapelDeParede: DadosPapelDeParede{Imagens: pr.Wallpapers}}, false
+			return &Pergunta{Tipo: tipo, PapelDeParede: DadosPapelDeParede{Imagens: pr.PapeisDeParede}}, false
 		case PerguntaExtensoes:
 			if !verificar && s.extensoes == nil && s.verificacaoNecessaria() {
 				return nil, true
@@ -320,7 +319,7 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 			}
 			avs = append(avs, avisos(runlog.Warn, s.completarDependencias()...)...)
 			mods := s.Selecionados()
-			if !pr.Interativo || pr.Sim || len(mods) == 0 {
+			if !pr.Interativo || pr.SemConfirmacao || len(mods) == 0 {
 				decidida(tipo, avs)
 				continue
 			}
