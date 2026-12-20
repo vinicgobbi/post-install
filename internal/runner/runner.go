@@ -264,6 +264,21 @@ func (r *Runner) suArgs(script string) []string {
 	return []string{"-s", "/bin/bash", "-", r.User, "-c", userSession + script}
 }
 
+// suScript é o suArgs de um script de módulo, que pode chamar exit: roda
+// num subshell (veja emSubshell).
+func (r *Runner) suScript(script string) []string {
+	return r.suArgs(emSubshell(script))
+}
+
+// emSubshell roda o script num subshell. Num login shell, o builtin exit lê
+// o ~/.bash_logout, e o padrão do Ubuntu e do Mint chama o clear_console,
+// que falha sem terminal: com set -e, essa falha troca o "exit 0" do script
+// por status 1. O exit de um subshell não lê o ~/.bash_logout, e o shell de
+// fora termina sem exit, com o status do subshell.
+func emSubshell(script string) string {
+	return "(\n" + script + "\n)"
+}
+
 // AsUser executa um trecho de shell como o usuário alvo, em login shell (com
 // $HOME e PATH corretos e, se houver, a sessão D-Bus dele).
 func (r *Runner) AsUser(script string) error {
@@ -274,7 +289,7 @@ func (r *Runner) AsUser(script string) error {
 		desc := r.descBox("como " + r.User + ": " + strings.TrimSpace(describe("", []string{script})))
 		return r.executar(nil, desc, "su", r.suArgs(r.scriptBox(script))...)
 	}
-	return r.Run("su", r.suArgs(script)...)
+	return r.Run("su", r.suScript(script)...)
 }
 
 // OutputAsUser executa uma consulta somente-leitura como o usuário alvo (com
@@ -286,7 +301,7 @@ func (r *Runner) OutputAsUser(script string) (string, error) {
 	if r.Box != "" {
 		return r.NoHost().Output("su", r.suArgs(r.scriptBox(script))...)
 	}
-	return r.Output("su", r.suArgs(script)...)
+	return r.Output("su", r.suScript(script)...)
 }
 
 // Exists informa se um binário está no PATH.
@@ -544,7 +559,7 @@ func (r *Runner) abrirOrigem(origem string) (io.ReadCloser, func() error, error)
 	// consegue trocando a origem no meio é a cópia de algo que ele já lê.
 	q := "'" + strings.ReplaceAll(origem, "'", `'\''`) + "'"
 	script := "[ -f " + q + " ] || { echo " + q + "' não é um arquivo comum' >&2; exit 1; }\nexec cat -- " + q
-	cmd := r.command(nil, "su", r.suArgs(script)...)
+	cmd := r.command(nil, "su", r.suScript(script)...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.StdoutPipe()

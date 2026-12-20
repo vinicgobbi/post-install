@@ -93,7 +93,7 @@ func (r *Runner) comandoBox(env []string, root bool, name string, args ...string
 
 // scriptBox roda um script como o usuário num bash de login da box.
 func (r *Runner) scriptBox(script string) string {
-	return r.entrarBox() + "bash -lc " + citar(r.traduzir(script))
+	return r.entrarBox() + "bash -lc " + citar(emSubshell(r.traduzir(script)))
 }
 
 // escreverNaBox grava o conteúdo num temporário do WorkDir (legível pela
