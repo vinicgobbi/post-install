@@ -1,3 +1,9 @@
+## v6.0.1 (2026-12-20)
+
+### Fix
+
+- **apt**: fixa a arquitetura dos repositórios da Mozilla e do Claude Code
+
 ## v6.0.0 (2026-12-20)
 
 ### BREAKING CHANGE
