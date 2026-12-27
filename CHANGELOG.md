@@ -1,3 +1,9 @@
+## v6.0.2 (2026-12-27)
+
+### Fix
+
+- atualiza versões fixadas
+
 ## v6.0.1 (2026-12-20)
 
 ### Fix
