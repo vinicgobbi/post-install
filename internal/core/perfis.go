@@ -33,6 +33,7 @@ var Cuidados = map[string]string{
 	"deploy_dev":          "ferramenta de deploy dos projetos do autor",
 	"menu_apps":           "substitui os favoritos e as pastas do menu (no KDE, os painéis)",
 	"openlogi_config":     "troca a configuração do OpenLogi pela do mouse do autor",
+	"ptyxis":              "troca o terminal padrão do Cinnamon pelo Ptyxis",
 	"gf75":                "só serve ao teclado Epomaker x Aula F75, e a regra UDEV deixa os programas do usuário lerem parte da digitação",
 }
 

@@ -25,6 +25,15 @@ func Sem(lista []Module, ids ...string) []Module {
 	return out
 }
 
+// Antes devolve uma cópia da lista com os módulos novos logo antes do módulo
+// de ID id, que precisa estar nela (veja Trocar).
+func Antes(lista []Module, id string, novos ...Module) []Module {
+	i := indice(lista, id)
+	out := append([]Module(nil), lista[:i]...)
+	out = append(out, novos...)
+	return append(out, lista[i:]...)
+}
+
 func indice(lista []Module, id string) int {
 	for i, m := range lista {
 		if m.ID == id {

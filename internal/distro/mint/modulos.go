@@ -11,7 +11,7 @@ import (
 // GNOME. O Mint tem a identidade visual dele (Mint-Y): o post-install não
 // mexe no tema nem nos ícones.
 func Modulos() []core.Module {
-	return core.Sem(core.Trocar(ubuntu.Modulos(false),
+	lista := core.Sem(core.Trocar(ubuntu.Modulos(false),
 		Flatpaks(),
 		cinnamon.PapelParede(),
 		// As extensões do GNOME Shell não rodam no Cinnamon: os equivalentes
@@ -21,4 +21,6 @@ func Modulos() []core.Module {
 		cinnamon.Nemo(),
 		cinnamon.Favoritos(),
 	), "temas_yaru")
+	// Antes dos favoritos, que fixam na barra o terminal instalado.
+	return core.Antes(lista, "menu_apps", Ptyxis())
 }

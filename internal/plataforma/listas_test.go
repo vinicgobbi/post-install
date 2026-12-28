@@ -204,6 +204,31 @@ func TestGF75SoOndeFunciona(t *testing.T) {
 	}
 }
 
+// O Ptyxis só aparece no Mint com base 26.04, e antes do menu_apps, que fixa
+// na barra o terminal instalado.
+func TestPtyxisSoNoMint27(t *testing.T) {
+	for _, c := range []struct {
+		nome string
+		sys  sysinfo.Info
+		want bool
+	}{
+		{"Mint 21", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, UbuntuVersion: "22.04", Desktop: sysinfo.Cinnamon}, false},
+		{"Mint 22", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, UbuntuVersion: "24.04", Desktop: sysinfo.Cinnamon}, false},
+		{"Mint 27", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, UbuntuVersion: "26.04", Desktop: sysinfo.Cinnamon}, true},
+		{"Ubuntu 26.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "26.04", Desktop: sysinfo.GNOME}, false},
+	} {
+		ms := modulosDe(t, c.sys)
+		pos := func(id string) int { return slices.IndexFunc(ms, func(m Module) bool { return m.ID == id }) }
+		i := pos("ptyxis")
+		if (i >= 0) != c.want {
+			t.Errorf("%s: ptyxis disponível = %v, esperado %v", c.nome, i >= 0, c.want)
+		}
+		if i >= 0 && i > pos("menu_apps") {
+			t.Errorf("%s: o ptyxis precisa rodar antes do menu_apps", c.nome)
+		}
+	}
+}
+
 // Os módulos com cuidado (core.Cuidados) existem: um ID errado ali deixaria
 // o módulo marcado no perfil essencial, sem o ⚠.
 func TestCuidadosExistem(t *testing.T) {
