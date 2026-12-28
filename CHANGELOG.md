@@ -1,3 +1,14 @@
+## v6.1.0 (2026-12-28)
+
+### Feat
+
+- **gf75**: adiciona o módulo do teclado Aula F75
+
+### Fix
+
+- **temas**: usa cp -R na cópia dos temas Yaru
+- atualiza versões fixadas
+
 ## v6.0.2 (2026-12-27)
 
 ### Fix
