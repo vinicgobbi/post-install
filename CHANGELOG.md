@@ -1,3 +1,9 @@
+## v6.2.0 (2026-12-28)
+
+### Feat
+
+- **mint**: adiciona o Ptyxis como terminal padrão
+
 ## v6.1.0 (2026-12-28)
 
 ### Feat
