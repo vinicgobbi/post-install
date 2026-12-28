@@ -14,7 +14,8 @@ import (
 var infoSilverblue = &sysinfo.Info{Familia: sysinfo.FedoraAtomico, ID: "fedora", VersionID: "45", Desktop: sysinfo.GNOME}
 
 // No Silverblue só ficam de fora os mirrors (o rpm-ostree não lê a
-// configuração do dnf) e a remoção do LibreOffice (que não vem na imagem).
+// configuração do dnf), a remoção do LibreOffice (que não vem na imagem) e o
+// GF75 (que não tem Flatpak).
 // Os de desenvolvimento (menos o Podman, que já vem no host) e as
 // ferramentas rodam na box e dependem do box_dev; os com camadas dependem do
 // camadas.
@@ -22,7 +23,7 @@ func TestModulosNoSilverblue(t *testing.T) {
 	disp := mapaDe(modulosDe(t, *infoSilverblue))
 	for _, m := range ubuntuGNOME(t) {
 		got, ok := disp[m.ID]
-		if want := m.ID != "mirrors" && m.ID != "remover_libreoffice"; ok != want {
+		if want := !slices.Contains([]string{"mirrors", "remover_libreoffice", "gf75"}, m.ID); ok != want {
 			t.Errorf("%s disponível no Silverblue = %v, esperado %v", m.ID, ok, want)
 			continue
 		}

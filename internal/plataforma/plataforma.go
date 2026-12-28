@@ -34,7 +34,7 @@ func Modulos(sys *sysinfo.Info) ([]core.Module, error) {
 	if err != nil {
 		return nil, err
 	}
-	return d.Modulos(sys.Desktop), nil
+	return d.ModulosPara(sys), nil
 }
 
 // Todos são os módulos de todas as distribuições e desktops, cada ID uma vez
