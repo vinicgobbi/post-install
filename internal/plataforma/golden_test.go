@@ -637,6 +637,7 @@ func normalizar(s string) string {
 		pins.PluginsZsh[1].Commit, "<zshSyntaxHighlightingCommit>",
 		pins.VSCodeNautilus.Commit, "<vscodeNautilusCommit>",
 		pins.CopiarCaminho.Commit, "<copypathCommit>",
+		pins.SpicesApplets.Commit, "<spicesAppletsCommit>",
 	).Replace(s)
 }
 
