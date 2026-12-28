@@ -100,6 +100,7 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 | `remover_libreoffice` | `dnf remove`, só se houver algo instalado |
 | `flatpaks` / `flatpaks_jogos` | Flathub ativado e sem filtro |
 | `openlogi` | o `.rpm` da release (SHA-256 conferido), que traz a regra do udev e o agente; remove o `solaar`/`solaar-udev` |
+| `gf75` | o `.rpm` da release (SHA-256 conferido), que traz a regra do udev |
 | `git_gcm` | o `.tar.gz` da release, no mesmo layout do `.deb` (`/usr/local/share/gcm-core`) |
 | `podman` | `podman` + `podman-compose` |
 | `vscode` / `mise` | repositórios RPM oficiais |
@@ -177,6 +178,7 @@ não funciona por cima de um deployment com base nova. No host, o
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
 | `openlogi` | o bundle `.flatpak` da release (SHA-256 conferido), com a regra do udev copiada para `/etc/udev/rules.d`; remove o Flatpak do Solaar |
 | `openlogi_config` | a configuração vai para `~/.var/app/org.openlogi.OpenLogi/config/openlogi/` (o Flatpak não vê a home), e o app aberto é fechado antes (`flatpak kill`) |
+| `gf75` | indisponível: não há Flatpak do GF75 |
 | `podman` | o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
 | `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
@@ -261,6 +263,7 @@ O tema do CachyOS não muda.
 | `ferramentas` | `github-cli`, `gitea-cli` (o `gt`), `nmap`, `python-pipx`, `ffmpeg`, `btop` e `fuse2`, todos dos repositórios oficiais; remove o pacote `tea`, que saiu dos repositórios |
 | `firefox_thunderbird` / `bitwarden` / `podman` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
 | `openlogi` | o `.pkg.tar.zst` da release (SHA-256 conferido) pelo `pacman -U`, sem compilar o PKGBUILD do AUR; remove o `solaar` |
+| `gf75` | indisponível: não há pacote do GF75 para o Arch |
 | `chrome` / `vscode` | AUR (`google-chrome`, `visual-studio-code-bin`) |
 | `remover_libreoffice` | `pacman -Rns`, só se houver algum pacote `libreoffice*` |
 | `flatpaks` | só o Flatpak, o Flathub e a lista de apps (o Discover e o GNOME Software já mostram os Flatpaks) |
@@ -339,6 +342,7 @@ desmarcado sozinho.
 | | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
 | | `openlogi_config` | troca `~/.config/openlogi/config.toml` pelo de `Config/comum/openlogi/config.toml` (botões, roda lateral e anel de ações do mouse do autor, pelo número de série), com backup datado do anterior; o agente para durante a cópia, para não regravar a configuração que tem em memória. Igual, não mexe em nada |
+| | `gf75` | [GF75](https://github.com/vinicgobbi/gf75) (`.deb` da última release, SHA-256 conferido), que controla a iluminação do teclado Epomaker x Aula F75, com a regra UDEV. Depois de instalar, reconecte o cabo do teclado. Só aparece em x86_64, no Ubuntu 24.04 ou mais recente (e no Mint e no Zorin com essa base) e no Fedora |
 | Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME |
 | | `podman` | Podman e podman-compose, rootless (faixas de subuid/subgid para o usuário) |
 | | `vscode` | VSCode (repositório da Microsoft) |
@@ -400,7 +404,9 @@ Os módulos com ⚠ removem algo, trocam uma configuração do usuário ou
 instalam algo pessoal do autor, e só vêm marcados no `completo`:
 `remover_libreoffice`, `flatpaks_jogos`, `shell` (o tema e os aliases do autor no `~/.zshrc`),
 `deploy_dev` e `menu_apps` (substitui os favoritos e as pastas do menu; no
-KDE, os painéis), além do `openlogi_config` (a configuração do mouse do autor). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
+KDE, os painéis), além do `openlogi_config` (a configuração do mouse do autor)
+e do `gf75` (só serve ao teclado Epomaker x Aula F75, e a regra do udev deixa os
+programas do usuário lerem parte da digitação). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
 estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
 pelo `--modules`.
 
@@ -697,6 +703,7 @@ internal/
     terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e Oh My Zsh, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
     release/                #   assets das releases do GitHub, com o SHA-256 conferido
     openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente, a remoção do Solaar e a configuração do autor
+    gf75/                   #   GF75 (teclado Aula F75) pelo .deb ou .rpm das releases do GitHub
     appimage/               #   AppImages das releases do GitHub
     gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
     flatpak/                #   Flathub e instalação de apps
@@ -769,7 +776,9 @@ distribuição se está na lista dela.
    ```
 
    `Deps`, opcional, lista os IDs dos módulos que precisam rodar antes (ex.:
-   `[]string{"mise"}` no `node`): a seleção os inclui junto.
+   `[]string{"mise"}` no `node`): a seleção os inclui junto. `Disponivel`,
+   também opcional, esconde o módulo nas versões ou arquiteturas em que ele não
+   funciona (ex.: o `gf75`, que exige o Ubuntu 24.04).
 
    Prefira duplicar algumas linhas em duas distribuições a criar uma
    abstração que as junte de novo.
@@ -1290,7 +1299,7 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   dele, os pessoais vscode_nautilus e nautilus-copypath, o dos applets da
   Cinnamon Spices e os PKGBUILDs do AUR)
   ficam fixados num commit (constantes em `internal/pins/pins.go`). Assets de release do GitHub
-  (GCM, deploy-dev, OpenLogi, Nerd Fonts) são conferidos pelo SHA-256 que o GitHub
+  (GCM, deploy-dev, OpenLogi, GF75, Nerd Fonts) são conferidos pelo SHA-256 que o GitHub
   publica.
 - **Scripts de instalação remotos.** O Claude Code vem dos repositórios
   apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório

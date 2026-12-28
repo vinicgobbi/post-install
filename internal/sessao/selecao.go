@@ -61,7 +61,7 @@ func SelecionarInicial(mods []core.Module, conhecidos []string, p SelecaoInicial
 			case !slices.Contains(conhecidos, id):
 				return nil, fmt.Errorf("módulo desconhecido: %q (veja --list)", id)
 			case !slices.Contains(ids, id):
-				avisos = append(avisos, fmt.Sprintf("Módulo %q não está disponível nesta distribuição: ignorado.", id))
+				avisos = append(avisos, fmt.Sprintf("Módulo %q não está disponível neste sistema: ignorado.", id))
 				continue
 			}
 			out = append(out, id)

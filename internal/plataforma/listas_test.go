@@ -53,7 +53,7 @@ func mesmoRun(a, b Module) bool {
 
 // ubuntuGNOME são os módulos do Ubuntu com GNOME, a base das outras listas.
 func ubuntuGNOME(t *testing.T) []Module {
-	return modulosDe(t, sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", Desktop: sysinfo.GNOME})
+	return modulosDe(t, sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "24.04", Arch: "amd64", Desktop: sysinfo.GNOME})
 }
 
 // Em cada lista, os IDs são únicos e todo módulo tem Run.
@@ -108,7 +108,7 @@ func TestDependenciasNaLista(t *testing.T) {
 // do desktop são os do Cinnamon, não os do GNOME (as extensões viram os
 // applets do Cinnamon).
 func TestModulosNoMint(t *testing.T) {
-	disp := mapaDe(modulosDe(t, sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, Desktop: sysinfo.Cinnamon}))
+	disp := mapaDe(modulosDe(t, sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, UbuntuVersion: "24.04", Arch: "amd64", Desktop: sysinfo.Cinnamon}))
 	for _, m := range ubuntuGNOME(t) {
 		got, ok := disp[m.ID]
 		if m.ID == "temas_yaru" {
@@ -129,7 +129,7 @@ func TestModulosNoMint(t *testing.T) {
 
 // No Zorin, só os temas ficam de fora (ele mantém a identidade visual dele).
 func TestModulosNoZorin(t *testing.T) {
-	disp := mapaDe(modulosDe(t, sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDZorin, Desktop: sysinfo.GNOME}))
+	disp := mapaDe(modulosDe(t, sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDZorin, UbuntuVersion: "24.04", Arch: "amd64", Desktop: sysinfo.GNOME}))
 	for _, m := range ubuntuGNOME(t) {
 		if _, ok := disp[m.ID]; ok != (m.ID != "temas_yaru") {
 			t.Errorf("%s disponível no Zorin = %v", m.ID, ok)
@@ -138,16 +138,18 @@ func TestModulosNoZorin(t *testing.T) {
 }
 
 // Todos os módulos do Ubuntu existem no CachyOS e no Fedora (com GNOME): um
-// módulo novo que faltasse na lista de um deles sumiria de lá sem aviso.
+// módulo novo que faltasse na lista de um deles sumiria de lá sem aviso. O
+// GF75 é a exceção: não tem pacote para o Arch.
 func TestTodosNoArchENoFedora(t *testing.T) {
 	for _, sys := range []sysinfo.Info{
-		{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.GNOME},
-		{Familia: sysinfo.Fedora, ID: "fedora", Desktop: sysinfo.GNOME},
+		{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Arch: "amd64", Desktop: sysinfo.GNOME},
+		{Familia: sysinfo.Fedora, ID: "fedora", Arch: "amd64", Desktop: sysinfo.GNOME},
 	} {
 		disp := mapaDe(modulosDe(t, sys))
 		for _, m := range ubuntuGNOME(t) {
-			if _, ok := disp[m.ID]; !ok {
-				t.Errorf("%s: falta o %s", sys.Familia, m.ID)
+			_, ok := disp[m.ID]
+			if want := m.ID != "gf75" || sys.Familia != sysinfo.Arch; ok != want {
+				t.Errorf("%s: %s disponível = %v, esperado %v", sys.Familia, m.ID, ok, want)
 			}
 		}
 	}
@@ -159,12 +161,15 @@ func TestTodosNoArchENoFedora(t *testing.T) {
 func TestModulosNoKDE(t *testing.T) {
 	gnome := mapaDe(ubuntuGNOME(t))
 	for _, sys := range []sysinfo.Info{
-		{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.KDE},
-		{Familia: sysinfo.Fedora, ID: "fedora", Desktop: sysinfo.KDE},
-		{Familia: sysinfo.Ubuntu, ID: "ubuntu", Desktop: sysinfo.KDE},
+		{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Arch: "amd64", Desktop: sysinfo.KDE},
+		{Familia: sysinfo.Fedora, ID: "fedora", Arch: "amd64", Desktop: sysinfo.KDE},
+		{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "24.04", Arch: "amd64", Desktop: sysinfo.KDE},
 	} {
 		disp := mapaDe(modulosDe(t, sys))
 		fora := []string{"extensoes", "temas_yaru"}
+		if sys.Familia == sysinfo.Arch {
+			fora = append(fora, "gf75") // sem pacote para o Arch
+		}
 		for _, m := range ubuntuGNOME(t) {
 			got, ok := disp[m.ID]
 			if want := !slices.Contains(fora, m.ID); ok != want {
@@ -173,6 +178,28 @@ func TestModulosNoKDE(t *testing.T) {
 			if ok && m.Grupo == GrupoDesktop && mesmoRun(got, gnome[m.ID]) {
 				t.Errorf("%s: %s (grupo %s) é o do GNOME: rodaria os comandos do GNOME no Plasma", sys.Familia, m.ID, GrupoDesktop)
 			}
+		}
+	}
+}
+
+// O GF75 só aparece onde os pacotes dele funcionam.
+func TestGF75SoOndeFunciona(t *testing.T) {
+	for _, c := range []struct {
+		nome string
+		sys  sysinfo.Info
+		want bool
+	}{
+		{"Ubuntu 24.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "24.04", Arch: "amd64", Desktop: sysinfo.GNOME}, true},
+		{"Ubuntu 22.04", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "22.04", Arch: "amd64", Desktop: sysinfo.GNOME}, false},
+		{"Ubuntu 24.04 arm64", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "ubuntu", UbuntuVersion: "24.04", Arch: "arm64", Desktop: sysinfo.GNOME}, false},
+		{"Mint 21", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDMint, UbuntuVersion: "22.04", Arch: "amd64", Desktop: sysinfo.Cinnamon}, false},
+		{"Zorin 17", sysinfo.Info{Familia: sysinfo.Ubuntu, ID: sysinfo.IDZorin, UbuntuVersion: "22.04", Arch: "amd64", Desktop: sysinfo.GNOME}, false},
+		{"Fedora KDE", sysinfo.Info{Familia: sysinfo.Fedora, ID: "fedora", Arch: "amd64", Desktop: sysinfo.KDE}, true},
+		{"Silverblue", sysinfo.Info{Familia: sysinfo.FedoraAtomico, ID: "fedora", Arch: "amd64", Desktop: sysinfo.GNOME}, false},
+		{"CachyOS", sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Arch: "amd64", Desktop: sysinfo.KDE}, false},
+	} {
+		if _, ok := mapaDe(modulosDe(t, c.sys))["gf75"]; ok != c.want {
+			t.Errorf("%s: gf75 disponível = %v, esperado %v", c.nome, ok, c.want)
 		}
 	}
 }

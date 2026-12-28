@@ -4,6 +4,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/appimage"
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/gf75"
 	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/rede"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
@@ -38,6 +39,7 @@ func sistemaEApps(kde bool) []core.Module {
 		appimage.AppImages(),
 		OpenLogi(),
 		openlogi.ModuloConfig(false),
+		gf75.Modulo(".deb"),
 		GitGCM(),
 		Podman(),
 		VSCode(),
