@@ -27,12 +27,23 @@ func TestTrocarESem(t *testing.T) {
 	}
 }
 
+func TestAntes(t *testing.T) {
+	base := []Module{{ID: "a"}, {ID: "b"}}
+	if got := ids(Antes(base, "b", Module{ID: "x"}, Module{ID: "y"})); !slices.Equal(got, []string{"a", "x", "y", "b"}) {
+		t.Errorf("Antes = %v", got)
+	}
+	if got := ids(base); !slices.Equal(got, []string{"a", "b"}) {
+		t.Errorf("Antes mexeu na base: %v", got)
+	}
+}
+
 // Um ID que não está na lista (renomeado na base, por exemplo) não pode
 // sumir sem aviso.
 func TestTrocarIDAusente(t *testing.T) {
 	for nome, f := range map[string]func(){
 		"Trocar": func() { Trocar([]Module{{ID: "a"}}, Module{ID: "x"}) },
 		"Sem":    func() { Sem([]Module{{ID: "a"}}, "x") },
+		"Antes":  func() { Antes([]Module{{ID: "a"}}, "x", Module{ID: "y"}) },
 	} {
 		func() {
 			defer func() {

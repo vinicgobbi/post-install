@@ -214,7 +214,7 @@ dock e do AppIndicator do Ubuntu, sem baixar o Dash to Dock por cima da
 barra (veja [Extensões do GNOME](#extensões-do-gnome)).
 
 No **Linux Mint** (Cinnamon), os módulos do desktop têm uma variante do
-Cinnamon, com os mesmos IDs:
+Cinnamon, com os mesmos IDs, e há um só do Mint, o `ptyxis`:
 
 | ID | No Mint |
 |----|---------|
@@ -222,6 +222,7 @@ Cinnamon, com os mesmos IDs:
 | `papel_parede` | `org.cinnamon.desktop.background` |
 | `atalhos` | **Atalhos do Cinnamon**: `Config/cinnamon/atalhos.dconf` carregado em `/org/cinnamon/`. Print e Shift+Super+S abrem o [Flameshot](https://flameshot.org/) (seleção de área com anotação, instalado pelo apt) na sessão X11; no Cinnamon, o portal ignora o modo interativo do Gradia e devolve a tela inteira. Na sessão Wayland, onde o Flameshot não é garantido, o Print faz a captura padrão do Cinnamon e o Shift+Super+S captura uma área com ela (`cinnamon-screenshot` no Mint 27, `gnome-screenshot` antes); a sessão é conferida a cada captura. Shift+Print e Alt+Print continuam com o Cinnamon; Super+L bloqueia a tela, além do Ctrl+Alt+L padrão, e o Looking Glass, que usava o Super+L, fica só no Alt+F2 → `lg` |
 | `nautilus` | **Nemo**: ações do Nemo (`~/.local/share/nemo/actions`) "Abrir com o VSCode" (na seleção ou no fundo da pasta) e "Copiar caminho", e a pasta Projetos |
+| `ptyxis` | (só no Mint, com base 26.04 ou mais recente: o Mint 27) instala o [Ptyxis](https://gitlab.gnome.org/chergert/ptyxis) pelo apt e o põe como terminal padrão do Cinnamon (`org.cinnamon.desktop.default-applications.terminal`), no lugar do Velocitty, que continua instalado: o "Abrir no terminal" do Nemo abre a pasta no Ptyxis, e o Ctrl+Alt+T também passa a abri-lo. O `x-terminal-emulator` do sistema não muda. Só vem marcado no perfil `completo`. Para desfazer: `gsettings reset-recursively org.cinnamon.desktop.default-applications.terminal` |
 | `menu_apps` | os **favoritos do menu** (`org.cinnamon favorite-apps`) ficam com os apps de programação, em ordem alfabética do nome: os que no GNOME iriam para a pasta `[Development]` de `pastas.txt` (mesmas categorias). Os **apps fixados na barra de tarefas** do painel (`pinned-apps` do applet `grouped-window-list`, em `~/.config/cinnamon/spices/`; os Flatpaks levam o sufixo `:flatpak`) vêm de `favoritos.txt`, com as alternativas do Mint. A barra é recarregada na hora se a sessão estiver aberta; sem a configuração dela, criada no primeiro login no Cinnamon, ela fica como está. O menu do Cinnamon não tem pastas |
 | `extensoes` | **Applets do Cinnamon**, no lugar das extensões de lock keys e do GSConnect: o `kdeconnect` (apt) e os applets da [Cinnamon Spices](https://cinnamon-spices.linuxmint.com/) `betterlock` (Caps Lock e Num Lock no painel; só funciona na sessão X11) e `kdecapplet@joejoetv` (dispositivos do KDE Connect), baixados do repositório oficial no commit fixado em `pins.go` e colocados no painel à esquerda do applet de teclado (sem duplicar). Também adiciona ao Nemo a ação "Enviar pelo KDE Connect" (com o `zenity` ou o `xenity`) e, se o ufw estiver ativo, libera as portas 1714 a 1764 (TCP e UDP) do KDE Connect |
 
@@ -362,6 +363,7 @@ desmarcado sozinho.
 | | `extensoes` | extensões de `Config/gnome/extensoes.txt` e as preferências delas |
 | | `atalhos` | atalhos de `Config/gnome/atalhos.dconf` |
 | | `nautilus` | "Abrir com o VSCode", "Copiar caminho" e a pasta Projetos |
+| | `ptyxis` | (só no Linux Mint 27) Ptyxis como terminal padrão do Cinnamon e do Nemo |
 | | `menu_apps` | favoritos e pastas do menu de apps |
 | Finalização | `limpeza` | `apt-get autoremove` + `apt-get clean` |
 
@@ -406,7 +408,8 @@ instalam algo pessoal do autor, e só vêm marcados no `completo`:
 `deploy_dev` e `menu_apps` (substitui os favoritos e as pastas do menu; no
 KDE, os painéis), além do `openlogi_config` (a configuração do mouse do autor)
 e do `gf75` (só serve ao teclado Epomaker x Aula F75, e a regra do udev deixa os
-programas do usuário lerem parte da digitação). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
+programas do usuário lerem parte da digitação) e, no Mint, do `ptyxis` (troca o
+terminal padrão). Na TUI, eles aparecem com ⚠, e a confirmação lista os que
 estiverem marcados, com o motivo. Qualquer um pode ser marcado à mão ou
 pelo `--modules`.
 
@@ -791,7 +794,8 @@ distribuição se está na lista dela.
 3. O Linux Mint e o Zorin OS partem da lista do Ubuntu
    (`ubuntu.Modulos(false)`): o que entra nela chega a eles. Para usar outro
    módulo com o mesmo ID, troque-o com `core.Trocar(lista, novo)`; para
-   tirá-lo, `core.Sem(lista, "id")`. As duas entram em pânico se o ID não
+   tirá-lo, `core.Sem(lista, "id")`; para acrescentar um só dela,
+   `core.Antes(lista, "id", novo)`. As três entram em pânico se o ID não
    estiver na lista, para nada sumir sem aviso.
 4. No Silverblue (`internal/distro/silverblue/modulos.go`), escolha onde o
    módulo roda:
