@@ -23,7 +23,7 @@ for tema in "$origem"/Yaru*; do
     [ -d "$tema" ] || continue
     # -L: os temas do Ubuntu têm links para arquivos de outros temas (e de
     # fora de /usr/share/themes), que não existiriam dentro do sandbox.
-    cp -rL "$tema" "$novo/"
+    cp -RL "$tema" "$novo/"
 done
 chmod 755 "$novo"
 
