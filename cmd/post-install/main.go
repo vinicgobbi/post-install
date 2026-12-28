@@ -282,7 +282,7 @@ func run() int {
 	for _, m := range plataforma.Todos() {
 		conhecidos = append(conhecidos, m.ID)
 	}
-	modulos := distro.Modulos(sys.Desktop)
+	modulos := distro.ModulosPara(sys)
 	inicial, avisos, err := sessao.SelecionarInicial(modulos, conhecidos, sessao.SelecaoInicial{
 		Perfil:     perfil,
 		PerfilDado: flagDada("perfil"),

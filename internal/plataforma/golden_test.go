@@ -218,6 +218,10 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 				{"name":"openlogi-v0.9.0-linux-amd64.pkg.tar.zst","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.pkg.tar.zst","digest":"sha256:` + sha + `"},
 				{"name":"openlogi-v0.9.0-linux-amd64.rpm","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.rpm","digest":"sha256:` + sha + `"},
 				{"name":"openlogi-v0.9.0-linux-arm64.deb","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-arm64.deb","digest":"sha256:` + sha + `"}]}`,
+			"https://api.github.com/repos/vinicgobbi/gf75/releases/latest": `{"assets":[
+				{"name":"gf75-0.8.1-1.x86_64.rpm","browser_download_url":"https://github.com/vinicgobbi/gf75/releases/download/v0.8.1/gf75-0.8.1-1.x86_64.rpm","digest":"sha256:` + sha + `"},
+				{"name":"gf75_0.8.1_amd64.deb","browser_download_url":"https://github.com/vinicgobbi/gf75/releases/download/v0.8.1/gf75_0.8.1_amd64.deb","digest":"sha256:` + sha + `"},
+				{"name":"SHA256SUMS","browser_download_url":"https://github.com/vinicgobbi/gf75/releases/download/v0.8.1/SHA256SUMS","digest":"sha256:` + sha + `"}]}`,
 			"https://api.github.com/repos/vinicgobbi/deploy-tools/releases/latest": `{"assets":[
 				{"name":"deploy-dev-linux-amd64","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64","digest":"sha256:` + sha + `"},
 				{"name":"deploy-dev-linux-amd64.sha256","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64.sha256","digest":""}]}`,
@@ -373,6 +377,10 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 				{"name":"openlogi-v0.9.0-linux-amd64.pkg.tar.zst","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.pkg.tar.zst","digest":"sha256:` + sha + `"},
 				{"name":"openlogi-v0.9.0-linux-amd64.rpm","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-amd64.rpm","digest":"sha256:` + sha + `"},
 				{"name":"openlogi-v0.9.0-linux-arm64.deb","browser_download_url":"https://github.com/AprilNEA/OpenLogi/releases/download/v0.9.0/openlogi-v0.9.0-linux-arm64.deb","digest":"sha256:` + sha + `"}]}`,
+			"https://api.github.com/repos/vinicgobbi/gf75/releases/latest": `{"assets":[
+				{"name":"gf75-0.8.1-1.x86_64.rpm","browser_download_url":"https://github.com/vinicgobbi/gf75/releases/download/v0.8.1/gf75-0.8.1-1.x86_64.rpm","digest":"sha256:` + sha + `"},
+				{"name":"gf75_0.8.1_amd64.deb","browser_download_url":"https://github.com/vinicgobbi/gf75/releases/download/v0.8.1/gf75_0.8.1_amd64.deb","digest":"sha256:` + sha + `"},
+				{"name":"SHA256SUMS","browser_download_url":"https://github.com/vinicgobbi/gf75/releases/download/v0.8.1/SHA256SUMS","digest":"sha256:` + sha + `"}]}`,
 			"https://api.github.com/repos/vinicgobbi/deploy-tools/releases/latest": `{"assets":[
 				{"name":"deploy-dev-linux-amd64","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64","digest":"sha256:` + sha + `"},
 				{"name":"deploy-dev-linux-amd64.sha256","browser_download_url":"https://github.com/vinicgobbi/deploy-tools/releases/download/v1.0.0/deploy-dev-linux-amd64.sha256","digest":""}]}`,
@@ -721,7 +729,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 		ConfigDir:          configDir,
 		Host:               c.host,
 		Travas:             travasLivres{},
-		Modulos:            distro.Modulos(sys.Desktop),
+		Modulos:            distro.ModulosPara(&sys),
 		Getenv:             func(string) string { return "" },
 		VerificarExtensoes: VerificarExtensoes(&sys, core.CaminhoConfig(configDir, false, core.ArqExtensoes)),
 		Preparo:            pr,

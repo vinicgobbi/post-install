@@ -278,7 +278,7 @@ func TestSelecaoInicialPelasFlags(t *testing.T) {
 		{"--perfil dado com --modules", sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "limpeza"}, []string{"limpeza"},
 			[]string{"Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados."}},
 		{"ID de outra distribuição", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,podman"}, []string{"go"},
-			[]string{`Módulo "podman" não está disponível nesta distribuição: ignorado.`}},
+			[]string{`Módulo "podman" não está disponível neste sistema: ignorado.`}},
 	}
 	for _, cc := range casos {
 		s, avisos, err := selecionando(t, catalogo(), cc.pedido, "podman")

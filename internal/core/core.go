@@ -33,6 +33,9 @@ type Module struct {
 	// Deps são IDs de módulos que precisam rodar antes deste.
 	Deps []string
 	Run  func(c *Ctx) error
+	// Disponivel, se houver, diz se o módulo funciona no sistema (versão,
+	// arquitetura); se não, ele nem aparece (veja Distro.ModulosPara).
+	Disponivel func(sys *sysinfo.Info) bool
 	// Camadas são os pacotes RPM que o módulo precisa no host do Silverblue,
 	// e PrepararCamadas grava o que eles precisam antes (ex.: o .repo do
 	// Tailscale); o módulo camadas junta os de todos os módulos marcados
