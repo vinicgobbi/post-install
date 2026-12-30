@@ -1,3 +1,14 @@
+## v6.3.0 (2026-12-30)
+
+### Feat
+
+- **teclado**: adiciona módulo da cedilha no layout US Internacional
+
+### Fix
+
+- atualiza versões fixadas
+- atualiza versões fixadas
+
 ## v6.2.0 (2026-12-28)
 
 ### Feat
