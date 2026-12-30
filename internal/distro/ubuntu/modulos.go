@@ -7,6 +7,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/gf75"
 	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/rede"
+	"github.com/vinicgobbi/post-install/internal/comum/teclado"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -26,6 +27,7 @@ func sistemaEApps(kde bool) []core.Module {
 	return []core.Module{
 		Mirrors(),
 		Atualizacao(),
+		teclado.Cedilha(),
 		// O shell vem antes dos módulos que escrevem no ~/.zshrc (mise e
 		// node): ele troca pelo template do Oh My Zsh um .zshrc que não o carrega.
 		Ferramentas(),
