@@ -1,0 +1,7 @@
+include "%L"
+
+# Cedilha no layout US Internacional: ' + c = ç
+<dead_acute> <c> : "ç" ccedilla
+<dead_acute> <C> : "Ç" Ccedilla
+<acute> <c> : "ç" ccedilla
+<acute> <C> : "Ç" Ccedilla

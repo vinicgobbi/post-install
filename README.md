@@ -332,6 +332,7 @@ desmarcado sozinho.
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
+| | `cedilha` | faz `'` + `c` virar `ç` no layout US Internacional: com o sistema em inglês, sai `ć`. Copia `Config/comum/XCompose` para o `~/.XCompose`, com backup datado do anterior, e vale a partir do próximo login. Não muda o layout do teclado; quem digita `ć` pode usar `--skip cedilha` |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
 | | `shell` | Zsh como shell padrão, com o Oh My Zsh e os plugins zsh-autosuggestions e zsh-syntax-highlighting (commits fixados), o zoxide (pacote da distro), o tema e os aliases de `Config/comum/zsh/` no custom do Oh My Zsh e a FiraCode Nerd Font (última release, SHA-256 conferido) para os ícones do `ls`. Um `~/.zshrc` que não carrega o Oh My Zsh vai para `~/.zshrc.pre-oh-my-zsh` e é recriado a partir do template dele; depois, o módulo garante os plugins, o tema e o `~/.local/bin` no PATH, com backup datado do anterior |
 | Aplicativos | `firefox_thunderbird` | `.deb` da Mozilla no lugar dos snaps |
@@ -484,7 +485,7 @@ post-install-linux-amd64.tar.gz
     ├── Claude/README.md  # coloque aqui o CLAUDE.md (e o resto do ~/.claude)
     ├── Wallpapers/       # papéis de parede oferecidos na TUI
     ├── Config/           # configuração dos desktops (veja abaixo)
-    │   ├── comum/        #   favoritos.txt e pastas.txt (menu de apps do GNOME e do Cinnamon) e zsh/ (aliases e tema do Oh My Zsh)
+    │   ├── comum/        #   favoritos.txt e pastas.txt (menu de apps do GNOME e do Cinnamon), zsh/ (aliases e tema do Oh My Zsh) e XCompose (cedilha)
     │   ├── gnome/        #   atalhos.dconf, extensoes.txt e extensoes.dconf
     │   ├── cinnamon/     #   atalhos.dconf
     │   └── kde/          #   painel.appletsrc e painel.plasmashellrc (modelo do painel)
@@ -707,6 +708,7 @@ internal/
     release/                #   assets das releases do GitHub, com o SHA-256 conferido
     openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente, a remoção do Solaar e a configuração do autor
     gf75/                   #   GF75 (teclado Aula F75) pelo .deb ou .rpm das releases do GitHub
+    teclado/                #   cedilha no layout US Internacional (~/.XCompose)
     appimage/               #   AppImages das releases do GitHub
     gvariant/               #   valores do gsettings/dconf (GNOME e Cinnamon)
     flatpak/                #   Flathub e instalação de apps

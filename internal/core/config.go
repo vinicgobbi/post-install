@@ -9,6 +9,7 @@ const (
 	ArqFavoritos       = "comum/favoritos.txt"
 	ArqPastas          = "comum/pastas.txt"
 	ArqOpenLogi        = "comum/openlogi/config.toml"
+	ArqXCompose        = "comum/XCompose"
 	ArqAtalhosGNOME    = "gnome/atalhos.dconf"
 	ArqExtensoes       = "gnome/extensoes.txt"
 	ArqExtensoesDconf  = "gnome/extensoes.dconf"

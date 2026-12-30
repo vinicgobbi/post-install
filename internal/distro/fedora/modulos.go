@@ -6,6 +6,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/gf75"
 	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
+	"github.com/vinicgobbi/post-install/internal/comum/teclado"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -26,6 +27,7 @@ func sistemaEApps(kde bool) []core.Module {
 	return []core.Module{
 		Mirrors(),
 		Atualizacao(),
+		teclado.Cedilha(),
 		Ferramentas(),
 		// O chsh fica no util-linux, que já vem no Workstation.
 		terminal.Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh}, "zsh", "git", "zoxide", "util-linux"),

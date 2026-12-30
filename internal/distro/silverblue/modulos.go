@@ -7,6 +7,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/appimage"
 	"github.com/vinicgobbi/post-install/internal/comum/dev"
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
+	"github.com/vinicgobbi/post-install/internal/comum/teclado"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -23,6 +24,7 @@ func Modulos() []core.Module {
 		Camadas(),
 		comCamadas(Atualizacao()),
 		comCamadas(BoxDev()),
+		teclado.Cedilha(),
 		naBox(fedora.Ferramentas(), "git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI), nmap, pipx, ffmpeg (ffmpeg-free), btop e FUSE 2 para AppImages, na box "+NomeBox),
 		comCamadas(Shell(terminal.Zsh{OhMyZsh: pins.OhMyZsh, Plugins: pins.PluginsZsh})),
 		FirefoxThunderbird(),

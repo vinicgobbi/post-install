@@ -6,6 +6,7 @@ import (
 	"github.com/vinicgobbi/post-install/internal/comum/flatpak"
 	"github.com/vinicgobbi/post-install/internal/comum/openlogi"
 	"github.com/vinicgobbi/post-install/internal/comum/rede"
+	"github.com/vinicgobbi/post-install/internal/comum/teclado"
 	"github.com/vinicgobbi/post-install/internal/comum/terminal"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/desktop/gnome"
@@ -23,6 +24,7 @@ func sistemaEApps() []core.Module {
 	return []core.Module{
 		Mirrors(),
 		Atualizacao(),
+		teclado.Cedilha(),
 		Ferramentas(),
 		// O padrão do CachyOS é o fish; o módulo troca para o zsh como nas
 		// outras.
