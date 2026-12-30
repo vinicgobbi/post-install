@@ -15,7 +15,7 @@ const (
 	zshAutosuggestionsRepo      = "https://github.com/zsh-users/zsh-autosuggestions.git"
 	zshAutosuggestionsCommit    = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5"
 	zshSyntaxHighlightingRepo   = "https://github.com/zsh-users/zsh-syntax-highlighting.git"
-	zshSyntaxHighlightingCommit = "018091c7374aaa1ff5dd352e9c180fbe3dcdab28"
+	zshSyntaxHighlightingCommit = "85d8df2429db0a1eba933f2d4d1f06ed4782f2ae"
 
 	vscodeNautilusRepo   = "https://github.com/vinicgobbi/vscode_nautilus.git"
 	vscodeNautilusCommit = "77ed67c7b420a3a148c83ce8721f18b9e737cd44"
@@ -25,7 +25,7 @@ const (
 
 	// Applets da Cinnamon Spices (lock keys e KDE Connect), só as pastas deles.
 	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
-	spicesAppletsCommit = "ce3049ec768ba14c1206a7169e1b8d5d93083483"
+	spicesAppletsCommit = "b95dbc1588be3fcaae965ea216d5e8087443b615"
 
 	// PKGBUILDs do AUR (CachyOS), compilados pelo makepkg (veja repo.InstalarAUR).
 	aurGoogleChromeRepo          = "https://aur.archlinux.org/google-chrome.git"
