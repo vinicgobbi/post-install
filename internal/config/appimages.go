@@ -3,9 +3,10 @@ package config
 // AppImage é um app distribuído como AppImage na última release de um
 // repositório do GitHub (módulo "appimages").
 type AppImage struct {
-	// ID nomeia o arquivo (~/Applications/<ID>.AppImage), o ícone e o
-	// atalho do menu; também é o começo do nome do asset na release.
-	ID   string
+	// ID é o começo do nome do asset na release.
+	ID string
+	// Nome é o do app no .desktop dele: dele sai o nome do arquivo, como no
+	// Gear Lever (ex.: artcraft_launcher.appimage).
 	Nome string
 	// Repo é o repositório do GitHub (dono/nome) com as releases.
 	Repo string

@@ -7,7 +7,7 @@ var Flatpaks = []string{
 	"com.mattjakeman.ExtensionManager",
 	"com.obsproject.Studio", "dev.vencord.Vesktop",
 	"io.dbeaver.DBeaverCommunity", "io.ente.auth", "io.github.flattool.Ignition", "io.github.flattool.Warehouse",
-	"io.missioncenter.MissionCenter", "md.obsidian.Obsidian",
+	"io.missioncenter.MissionCenter", "it.mijorus.gearlever", "md.obsidian.Obsidian",
 	"org.filezillaproject.Filezilla", "org.gaphor.Gaphor", "org.gnome.Boxes",
 	"org.libreoffice.LibreOffice", "org.onlyoffice.desktopeditors", "org.qbittorrent.qBittorrent",
 	"org.remmina.Remmina", "org.telegram.desktop", "org.videolan.VLC", "me.iepure.devtoolbox",
