@@ -138,7 +138,7 @@
 [PASSO] [15/35] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux-x64-2.6.1.deb -> /tmp/post-install-teste/gcm.deb
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git /tmp/post-install-teste/gcm.deb
+[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git ^libicu[0-9]+$ /tmp/post-install-teste/gcm.deb
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git config --global user.name 'Ana D'\''Ávila' && git config --global user.email 'ana@exemplo.test'; )'
 [OK] Identidade do Git de ana: Ana D'Ávila <ana@exemplo.test>.
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git-credential-manager configure && git config --global credential.credentialStore secretservice; )'

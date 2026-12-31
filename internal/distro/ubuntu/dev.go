@@ -109,6 +109,11 @@ func Rust() core.Module {
 	}
 }
 
+// pacoteICU é a biblioteca ICU, sem a qual o GCM aborta e que o .deb dele não
+// declara. O nome muda a cada versão do Ubuntu (libicu74, libicu78...): o
+// apt-get aceita a expressão regular no lugar dele.
+const pacoteICU = `^libicu[0-9]+$`
+
 // GitGCM instala o Git Credential Manager.
 func GitGCM() core.Module {
 	return core.Module{
@@ -125,7 +130,7 @@ func GitGCM() core.Module {
 			gcm := c.Temp("gcm.deb")
 			return step(
 				func() error { return release.Baixar(c, asset, gcm) },
-				func() error { return c.Pacotes.Instalar(c, nil, "git", gcm) },
+				func() error { return c.Pacotes.Instalar(c, nil, "git", pacoteICU, gcm) },
 				func() error { return dev.ConfigurarGit(c) },
 			)
 		},

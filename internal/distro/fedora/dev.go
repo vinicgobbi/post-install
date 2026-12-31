@@ -94,7 +94,7 @@ func GitGCM() core.Module {
 		Grupo: core.GrupoDesenvolvimento,
 		Title: "Git Credential Manager",
 		Desc:  "Instala o Git Credential Manager (última release, com SHA-256 conferido) como credential helper do Git, guardando as credenciais no chaveiro do GNOME, e define o nome e o e-mail dos seus commits, perguntados antes da execução",
-		Run:   dev.InstalarGCMTarball,
+		Run:   func(c *core.Ctx) error { return dev.InstalarGCMTarball(c, "libicu") },
 	}
 }
 

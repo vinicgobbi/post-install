@@ -151,7 +151,7 @@
 [PASSO] [15/35] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz -> /tmp/post-install-teste/gcm.tar.gz
-[INFO] [dry-run] [box dev] dnf install -y git
+[INFO] [dry-run] [box dev] dnf install -y git libicu
 [INFO] [dry-run] [box dev] rm -rf /usr/local/share/gcm-core
 [INFO] [dry-run] [box dev] mkdir -p -m 755 /usr/local/share/gcm-core
 [INFO] [dry-run] [box dev] tar --no-same-owner -xzf /run/host/tmp/post-install-teste/gcm.tar.gz -C /usr/local/share/gcm-core
