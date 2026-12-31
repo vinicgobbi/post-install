@@ -40,31 +40,37 @@ rodar_dentro() {
 rodar_com_systemd() {
 	local nome=reexecucao-$$ opcoes=(--privileged --cgroupns=private --tmpfs /run)
 	[ "$motor" = docker ] || opcoes=(--privileged --systemd=always)
+	# Roda dentro do contêiner: instala o systemd, se faltar, e passa a ele.
+	local preparo
+	preparo=$(
+		cat <<'PREPARO'
+set -e
+mkdir -p /etc/systemd/system
+for s in systemd-udevd.service systemd-udev-trigger.service systemd-udevd-kernel.socket \
+	systemd-udevd-control.socket systemd-modules-load.service systemd-sysctl.service \
+	systemd-resolved.service systemd-networkd.service systemd-timesyncd.service \
+	systemd-oomd.service apparmor.service getty.target console-getty.service; do
+	ln -sf /dev/null "/etc/systemd/system/$s"
+done
+if command -v apt-get >/dev/null; then
+	for tentativa in 1 2 3 4 5; do
+		apt-get -qq update && break
+		[ "$tentativa" -lt 5 ] || exit 1
+		sleep 30
+	done
+	DEBIAN_FRONTEND=noninteractive apt-get -qq install -y systemd systemd-sysv dbus >/dev/null
+elif command -v dnf >/dev/null; then
+	dnf -q install -y systemd >/dev/null
+fi
+exec /sbin/init --unit=multi-user.target
+PREPARO
+	)
 	# shellcheck disable=SC2064 # o nome é o de agora
 	trap "'$motor' rm -f -v '$nome' >/dev/null 2>&1 || true" EXIT
 	"$motor" run -d --name "$nome" "${opcoes[@]}" \
 		-v "$binario:/post-install:ro" -v /lib/modules:/usr/lib/modules:ro \
 		-v /var/lib/docker -v /var/lib/containerd \
-		"$imagem" bash -c '
-			set -e
-			mkdir -p /etc/systemd/system
-			for s in systemd-udevd.service systemd-udev-trigger.service systemd-udevd-kernel.socket \
-				systemd-udevd-control.socket systemd-modules-load.service systemd-sysctl.service \
-				systemd-resolved.service systemd-networkd.service systemd-timesyncd.service \
-				systemd-oomd.service apparmor.service getty.target console-getty.service; do
-				ln -sf /dev/null "/etc/systemd/system/$s"
-			done
-			if command -v apt-get >/dev/null; then
-				for tentativa in 1 2 3 4 5; do
-					apt-get -qq update && break
-					[ "$tentativa" -lt 5 ] || exit 1
-					sleep 30
-				done
-				DEBIAN_FRONTEND=noninteractive apt-get -qq install -y systemd systemd-sysv dbus >/dev/null
-			elif command -v dnf >/dev/null; then
-				dnf -q install -y systemd >/dev/null
-			fi
-			exec /sbin/init --unit=multi-user.target' >/dev/null
+		"$imagem" bash -c "$preparo" >/dev/null
 	local estado=
 	until [ "$estado" = running ] || [ "$estado" = degraded ]; do
 		if [ "$("$motor" inspect -f '{{.State.Running}}' "$nome")" != true ] || [ "$SECONDS" -gt 420 ]; then
