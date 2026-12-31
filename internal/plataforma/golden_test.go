@@ -459,7 +459,7 @@ func mintBase(t *testing.T, versao string, sys sysinfo.Info) cenario {
 	h.arquivos["usr/share/applications/cinnamon-settings.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=X-Cinnamon;\nCategories=Settings;\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
 	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
-	h.arquivos["var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Audio;Music;\n")
+	h.arquivos["home/ana/.local/share/flatpak/exports/share/applications/io.github.nolight132.sonora.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=AudioVideo;Audio;Player;\n")
 	// Apps de programação, que vão para os favoritos do menu em ordem alfabética.
 	h.arquivos["usr/share/applications/code.desktop"] = arq("[Desktop Entry]\nName=Visual Studio Code\nType=Application\nCategories=TextEditor;Development;IDE;\n")
 	h.arquivos["var/lib/flatpak/exports/share/applications/io.dbeaver.DBeaverCommunity.desktop"] = arq("[Desktop Entry]\nType=Application\nName=DBeaver CE\nCategories=Development;Database;\n")

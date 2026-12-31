@@ -73,7 +73,7 @@ func Flatpaks(kde bool) core.Module {
 		ID:    "flatpaks",
 		Grupo: core.GrupoAplicativos,
 		Title: "Flatpaks",
-		Desc:  "Flathub, a loja de apps com suporte a Flatpak (GNOME Software; no Kubuntu, o Discover) e a lista de aplicativos (Postman, Spotify, Obsidian, etc.)",
+		Desc:  "Flathub, a loja de apps com suporte a Flatpak (GNOME Software; no Kubuntu, o Discover) e a lista de aplicativos (Postman, Sonora, Obsidian, etc.)",
 		Run: func(c *core.Ctx) error {
 			c.Log.Infof("Configurando Flatpak e instalando apps...")
 			loja := []string{"gnome-software", "gnome-software-plugin-flatpak", "gnome-software-plugin-snap"}
@@ -82,7 +82,8 @@ func Flatpaks(kde bool) core.Module {
 			}
 			if err := step(
 				func() error { return c.Pacotes.Instalar(c, nil, append([]string{"flatpak"}, loja...)...) },
-				func() error { return flatpak.Flathub(c) }, func() error { return flatpak.Instalar(c, config.Flatpaks...) }); err != nil {
+				func() error { return flatpak.Flathub(c) }, func() error { return flatpak.Instalar(c, config.Flatpaks...) },
+				func() error { return flatpak.InstalarRefs(c, config.FlatpaksRef...) }); err != nil {
 				return err
 			}
 			c.Log.Successf("Aplicativos Flatpak instalados.")

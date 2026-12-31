@@ -290,7 +290,7 @@ os mesmos IDs, menos o que muda abaixo. A origem de cada programa, em ordem de
 prioridade:
 
 1. os aplicativos gráficos da lista de `internal/config/flatpaks.go`, pelo
-   **Flatpak**;
+   **Flatpak** (Flathub e, no caso do Sonora, o repositório do projeto);
 2. as ferramentas de sistema e o que precisa de integração nativa
    (Bitwarden, Firefox, Podman...), pelos **repositórios oficiais**;
 3. o que só existe no AUR, pelo binário do
@@ -386,7 +386,7 @@ desmarcado sozinho.
 | | `chrome` | Google Chrome |
 | | `bitwarden` | Bitwarden desktop nativo |
 | | `remover_libreoffice` | remove o LibreOffice nativo (vem como Flatpak) |
-| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps |
+| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps (Postman, Obsidian, OBS Studio, Telegram, LibreOffice...; veja [`flatpaks.go`](internal/config/flatpaks.go)). O [Sonora](https://github.com/sonorahq/sonora), player de música que não está no Flathub, é instalado só para o usuário (`flatpak install --user`), pelo `.flatpakref` do projeto. O Spotify de versões anteriores não é removido |
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
 | | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
@@ -783,7 +783,7 @@ internal/
     todas.go                #   as distribuições suportadas
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
   arquitetura_test.go       # confere pelos imports que distribuições e desktops não se importam
-  config/flatpaks.go        # listas de Flatpaks (apps e jogos)
+  config/flatpaks.go        # listas de Flatpaks (apps, jogos e os de fora do Flathub)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
   tui/                      # interface Bubble Tea
   plain/                    # saída em texto simples
@@ -888,7 +888,9 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   `c.Pacotes.Instalado(c, pacote)` consulta o `dpkg`, o `rpm` ou o `pacman`
 - `pacotes.Garantir(c, comando, pacote)` — instala o pacote se o comando
   não existir; `flatpak.Instalar(c, apps...)` e `flatpak.Garantir(...)`
-  para os Flatpaks
+  para os Flatpaks do Flathub, e `flatpak.InstalarRefs(c, refs...)` para os
+  publicados num `.flatpakref` (`config.FlatpaksRef`), instalados como o
+  usuário alvo
 - `repo.InstalarAUR(c, pins.AUR, pacotes...)` — pacotes do AUR, na ordem
   dada (as dependências do AUR antes): o PKGBUILD no commit de `pins.AUR`
   (`internal/pins/pins.go`), compilado pelo `makepkg` como o usuário alvo e
@@ -1370,6 +1372,10 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   sem conferência de assinatura pelo post-install (o Chrome passa a se
   atualizar pelo repositório assinado do Google depois de instalado; no
   Fedora ele já é instalado pelo repositório, com a assinatura conferida).
+- **Sonora.** O Flatpak confere a assinatura do repositório do projeto, mas
+  com a chave que vem no próprio `.flatpakref`, baixado por HTTPS: ela não é
+  comparada com um fingerprint fixado aqui. O app é instalado como o usuário,
+  sem root.
 - **A pasta do pacote.** O `sudo` roda como root o binário da pasta onde
   ele está, então quem pode escrever nessa pasta (o dono dela) pode trocar
   o binário. Instale o pacote numa pasta só sua, ou do root. A atualização

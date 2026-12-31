@@ -20,4 +20,4 @@ google-chrome.desktop
 dev.vencord.Vesktop.desktop
 org.telegram.desktop.desktop
 com.rtosta.zapzap.desktop
-com.spotify.Client.desktop
+io.github.nolight132.sonora.desktop

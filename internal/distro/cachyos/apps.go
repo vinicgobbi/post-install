@@ -75,7 +75,7 @@ func Flatpaks() core.Module {
 		ID:    "flatpaks",
 		Grupo: core.GrupoAplicativos,
 		Title: "Flatpaks",
-		Desc:  "Flathub e a lista de aplicativos (Postman, Spotify, Obsidian, etc.)",
+		Desc:  "Flathub e a lista de aplicativos (Postman, Sonora, Obsidian, etc.)",
 		Run:   func(c *core.Ctx) error { return flatpak.InstalarLista(c, config.Flatpaks) },
 	}
 }

@@ -76,7 +76,7 @@ plugin=org.kde.plasma.icontasks
 
 [Containments][2][Applets][5][Configuration][General]
 fill=false
-launchers=applications:systemsettings.desktop,preferred://filemanager,applications:org.kde.discover.desktop,applications:org.kde.konsole.desktop,applications:google-chrome.desktop,applications:dev.vencord.Vesktop.desktop,applications:org.telegram.desktop.desktop,applications:com.rtosta.zapzap.desktop,applications:com.spotify.Client.desktop
+launchers=applications:systemsettings.desktop,preferred://filemanager,applications:org.kde.discover.desktop,applications:org.kde.konsole.desktop,applications:google-chrome.desktop,applications:dev.vencord.Vesktop.desktop,applications:org.telegram.desktop.desktop,applications:com.rtosta.zapzap.desktop,applications:io.github.nolight132.sonora.desktop
 
 [Containments][2][Applets][7]
 activityId=
@@ -224,7 +224,7 @@ plugin=org.kde.plasma.icontasks
 
 [Containments][39][Applets][43][Configuration][General]
 fill=false
-launchers=applications:systemsettings.desktop,preferred://filemanager,applications:org.kde.discover.desktop,applications:org.kde.konsole.desktop,applications:google-chrome.desktop,applications:dev.vencord.Vesktop.desktop,applications:org.telegram.desktop.desktop,applications:com.rtosta.zapzap.desktop,applications:com.spotify.Client.desktop
+launchers=applications:systemsettings.desktop,preferred://filemanager,applications:org.kde.discover.desktop,applications:org.kde.konsole.desktop,applications:google-chrome.desktop,applications:dev.vencord.Vesktop.desktop,applications:org.telegram.desktop.desktop,applications:com.rtosta.zapzap.desktop,applications:io.github.nolight132.sonora.desktop
 
 [Containments][39][Applets][44]
 immutability=1
