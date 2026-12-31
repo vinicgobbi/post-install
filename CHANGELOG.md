@@ -1,3 +1,9 @@
+## v7.1.0 (2026-12-31)
+
+### Feat
+
+- **flatpak**: troca o Vesktop pelo Discord com Rich Presence
+
 ## v7.0.0 (2026-12-31)
 
 ### BREAKING CHANGE
