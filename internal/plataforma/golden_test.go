@@ -459,7 +459,7 @@ func mintBase(t *testing.T, versao string, sys sysinfo.Info) cenario {
 	h.arquivos["usr/share/applications/cinnamon-settings.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=X-Cinnamon;\nCategories=Settings;\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
 	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
-	h.arquivos["var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Audio;Music;\n")
+	h.arquivos["home/ana/.local/share/flatpak/exports/share/applications/io.github.nolight132.sonora.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=AudioVideo;Audio;Player;\n")
 	// Apps de programação, que vão para os favoritos do menu em ordem alfabética.
 	h.arquivos["usr/share/applications/code.desktop"] = arq("[Desktop Entry]\nName=Visual Studio Code\nType=Application\nCategories=TextEditor;Development;IDE;\n")
 	h.arquivos["var/lib/flatpak/exports/share/applications/io.dbeaver.DBeaverCommunity.desktop"] = arq("[Desktop Entry]\nType=Application\nName=DBeaver CE\nCategories=Development;Database;\n")
@@ -522,6 +522,25 @@ func cachyosLimpo(t *testing.T, desktop sysinfo.Desktop) cenario {
 	h.comandos["[ana] gsettings get org.gnome.desktop.wm.preferences button-layout"] = "'appmenu:close'\n"
 	return c
 }
+
+// archLimpo é um Arch Linux com GNOME recém-instalado: sem o reflector, o
+// paru, o Flatpak nem o Chaotic-AUR no pacman.conf.
+func archLimpo(t *testing.T) cenario {
+	c := cachyosLimpo(t, sysinfo.GNOME)
+	c.nome = "arch-gnome-limpo"
+	c.sys = sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDArch, PrettyName: "Arch Linux", Arch: "amd64", Desktop: sysinfo.GNOME}
+	h := c.host
+	delete(h.binarios, "paru")
+	delete(h.binarios, "cachyos-rate-mirrors")
+	delete(h.comandos, "pacman -Q tea")
+	h.comandos["pacman -Qq"] = "base\nlinux\n"
+	h.arquivos["etc/pacman.conf"] = arq(pacmanConfArch)
+	return c
+}
+
+// pacmanConfArch é um /etc/pacman.conf reduzido, com uma opção do usuário.
+const pacmanConfArch = "[options]\nHoldPkg = pacman glibc\nParallelDownloads = 5\nSigLevel = Required DatabaseOptional\n\n" +
+	"[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n"
 
 // fedoraKDELimpo é um Fedora KDE Plasma recém-instalado: o Plasma no lugar
 // do GNOME, o Dolphin e o plugin OpenVPN ainda não instalado.
@@ -615,6 +634,7 @@ func cenarios(t *testing.T) []cenario {
 		zorinLimpo(t),
 		cachyosLimpo(t, sysinfo.KDE),
 		cachyosLimpo(t, sysinfo.GNOME),
+		archLimpo(t),
 	}
 }
 

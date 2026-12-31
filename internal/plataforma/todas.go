@@ -2,6 +2,7 @@ package plataforma
 
 import (
 	"github.com/vinicgobbi/post-install/internal/core"
+	"github.com/vinicgobbi/post-install/internal/distro/arch"
 	"github.com/vinicgobbi/post-install/internal/distro/cachyos"
 	"github.com/vinicgobbi/post-install/internal/distro/fedora"
 	"github.com/vinicgobbi/post-install/internal/distro/mint"
@@ -21,5 +22,6 @@ func Todas() []core.Distro {
 		fedora.Distro(),
 		silverblue.Distro(),
 		cachyos.Distro(),
+		arch.Distro(),
 	}
 }

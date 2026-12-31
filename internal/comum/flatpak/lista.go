@@ -6,14 +6,15 @@ import (
 	"github.com/vinicgobbi/post-install/internal/core"
 )
 
-// InstalarLista garante o Flatpak e o Flathub e instala os apps, sem mexer
-// na loja de apps da distribuição.
+// InstalarLista garante o Flatpak e o Flathub e instala os apps e os de fora
+// do Flathub (config.FlatpaksRef), sem mexer na loja de apps da distribuição.
 func InstalarLista(c *core.Ctx, apps []string) error {
 	c.Log.Infof("Configurando Flatpak e instalando apps...")
 	if err := step(
 		func() error { return pacotes.Garantir(c, "flatpak", "flatpak") },
 		func() error { return Flathub(c) },
 		func() error { return Instalar(c, apps...) },
+		func() error { return InstalarRefs(c, config.FlatpaksRef...) },
 	); err != nil {
 		return err
 	}

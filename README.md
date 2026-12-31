@@ -1,7 +1,7 @@
 # POST — Pós-instalação com TUI
 
 Binário em Go, com interface interativa no terminal (TUI), para configurar uma
-workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core) ou CachyOS (KDE Plasma ou GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
+workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core), CachyOS (KDE Plasma ou GNOME) ou Arch Linux (GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
 VSCode, Go, PHP + SQL Server, ferramentas de terminal (gh, gt (Gitea CLI), nmap, pipx, ffmpeg,
 bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
 ProtonPlus, PrismLauncher), AppImages (ArtCraft Launcher), Tailscale + Trayscale, Chrome, Bitwarden,
@@ -36,7 +36,10 @@ VSCode"/"Copiar caminho" no Nautilus.
   [No Linux Mint e no Zorin OS](#no-linux-mint-e-no-zorin-os);
 - **CachyOS com KDE Plasma ou GNOME** (`ID=cachyos` e o `plasmashell` ou o
   `gnome-shell` instalado; com os dois, vale o KDE). É rolling, então não há
-  lista de versões. Veja [No CachyOS](#no-cachyos).
+  lista de versões. Veja [No CachyOS](#no-cachyos);
+- **Arch Linux com GNOME** (`ID=arch` e o `gnome-shell` instalado; com o KDE
+  também instalado, vale o GNOME). Só com o KDE ou outro desktop, o programa
+  para. Também é rolling. Veja [No Arch Linux](#no-arch-linux).
 
 A lista de versões fica em
 [`internal/sysinfo/versoes.go`](internal/sysinfo/versoes.go) e é mantida
@@ -48,9 +51,9 @@ continuar em um estado incerto — inclusive outros derivados do Ubuntu
 Lite e o LMDE, com base Debian), um Mint ou Zorin com base fora da lista,
 os outros sabores (Xubuntu, Lubuntu...), versões
 fora do suporte padrão ou interinas entre as LTS suportadas, as outras
-variantes atômicas do Fedora (Kinoite...), o Arch puro e outros derivados
-dele (Manjaro, EndeavourOS...) e o CachyOS com outros desktops (Hyprland,
-Cosmic...).
+variantes atômicas do Fedora (Kinoite...), os outros derivados do Arch
+(Manjaro, EndeavourOS...), o Arch sem o GNOME e o CachyOS com outros desktops
+(Hyprland, Cosmic...).
 
 **Versões mais novas que as da lista** (ex.: o Ubuntu 26.10, ou uma LTS que
 saiu depois da release do post-install) podem funcionar, mas não foram
@@ -280,6 +283,48 @@ No **GNOME**, os outros módulos do desktop (papel de parede, extensões,
 atalhos, Nautilus, favoritos e pastas) funcionam como no Fedora. No **KDE
 Plasma**, eles têm a variante do KDE (veja [No KDE Plasma](#no-kde-plasma)).
 
+## No Arch Linux
+
+Só com GNOME, por enquanto. Os módulos são os [do CachyOS](#no-cachyos), com
+os mesmos IDs, menos o que muda abaixo. A origem de cada programa, em ordem de
+prioridade:
+
+1. os aplicativos gráficos da lista de `internal/config/flatpaks.go`, pelo
+   **Flatpak** (Flathub e, no caso do Sonora, o repositório do projeto);
+2. as ferramentas de sistema e o que precisa de integração nativa
+   (Bitwarden, Firefox, Podman...), pelos **repositórios oficiais**;
+3. o que só existe no AUR, pelo binário do
+   **[Chaotic-AUR](https://aur.chaotic.cx)**, se houver;
+4. o resto, compilado do **AUR** no commit fixado, como no CachyOS.
+
+| ID | No Arch |
+|----|---------|
+| `mirrors` | `reflector`: entre os 20 mirrors HTTPS sincronizados por último (nas últimas 12 horas), ordena pela velocidade. Como ela é medida na hora, a ordem pode mudar de uma execução para outra |
+| `chaotic_aur` | configura o Chaotic-AUR (só existe no Arch; veja abaixo) |
+| `paru` | instala o `paru` pelo Chaotic-AUR, para uso do usuário (só existe no Arch). O post-install não o executa nem cria regra no sudoers |
+| `chrome` / `vscode` | Chaotic-AUR (`google-chrome`, `visual-studio-code-bin`) |
+| `php_sqlserver` | como no CachyOS: o `msodbcsql`, o `mssql-tools` e o `php-sqlsrv` não estão no Chaotic-AUR e são compilados do AUR |
+| `node` | instala antes a `libatomic`, que o binário do Node usa e que no Arch é um pacote à parte |
+| `nautilus` | `nautilus-python`, o nome atual do `python-nautilus` |
+| `temas_yaru` | só os botões de minimizar e maximizar |
+
+O `chaotic_aur` roda logo depois da atualização, e o `paru`, o `chrome` e o
+`vscode` dependem dele (marcar um deles o marca junto). Ele segue as
+[instruções oficiais](https://aur.chaotic.cx/docs):
+
+1. baixa a chave primária, confere o fingerprint inteiro (fixado em
+   `internal/comum/repo/fingerprints.go`) e só então a assina no chaveiro do
+   pacman;
+2. instala o `chaotic-keyring` e o `chaotic-mirrorlist` pela URL, com a
+   assinatura exigida pelo pacman;
+3. acrescenta a seção `[chaotic-aur]` no fim do `/etc/pacman.conf` (com
+   [backup](#backups)), sem mexer no resto: os repositórios oficiais têm
+   prioridade;
+4. sincroniza com o `pacman -Syu`, nunca só com o `-Sy`.
+
+Já configurado, ele não altera nada. Os pacotes do Chaotic-AUR são compilados
+por terceiros: para não usá-lo, `--skip chaotic_aur,paru,chrome,vscode`.
+
 ## No KDE Plasma
 
 No Kubuntu, no CachyOS com KDE e no Fedora KDE, os módulos do desktop têm
@@ -332,14 +377,16 @@ desmarcado sozinho.
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
+| | `chaotic_aur` | (só no Arch Linux) repositório Chaotic-AUR, com a chave conferida pelo fingerprint |
 | | `cedilha` | faz `'` + `c` virar `ç` no layout US Internacional: com o sistema em inglês, sai `ć`. Copia `Config/comum/XCompose` para o `~/.XCompose`, com backup datado do anterior, e vale a partir do próximo login. Não muda o layout do teclado; quem digita `ć` pode usar `--skip cedilha` |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
+| | `paru` | (só no Arch Linux) o AUR helper `paru`, para uso do usuário |
 | | `shell` | Zsh como shell padrão, com o Oh My Zsh e os plugins zsh-autosuggestions e zsh-syntax-highlighting (commits fixados), o zoxide (pacote da distro), o tema e os aliases de `Config/comum/zsh/` no custom do Oh My Zsh e a FiraCode Nerd Font (última release, SHA-256 conferido) para os ícones do `ls`. Um `~/.zshrc` que não carrega o Oh My Zsh vai para `~/.zshrc.pre-oh-my-zsh` e é recriado a partir do template dele; depois, o módulo garante os plugins, o tema e o `~/.local/bin` no PATH, com backup datado do anterior |
 | Aplicativos | `firefox_thunderbird` | `.deb` da Mozilla no lugar dos snaps |
 | | `chrome` | Google Chrome |
 | | `bitwarden` | Bitwarden desktop nativo |
 | | `remover_libreoffice` | remove o LibreOffice nativo (vem como Flatpak) |
-| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps |
+| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps (Postman, Obsidian, OBS Studio, Telegram, LibreOffice...; veja [`flatpaks.go`](internal/config/flatpaks.go)). O [Sonora](https://github.com/sonorahq/sonora), player de música que não está no Flathub, é instalado só para o usuário (`flatpak install --user`), pelo `.flatpakref` do projeto. O Spotify de versões anteriores não é removido |
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
 | | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
@@ -353,7 +400,7 @@ desmarcado sozinho.
 | | `node` | Node LTS + pnpm pelo mise |
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
-| | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS, que não tem repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
+| | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS e no Arch, que não têm repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |
@@ -724,6 +771,7 @@ internal/
     ubuntu/                 #   os módulos no Ubuntu: pacotes e repositórios (Mozilla, Microsoft, mise...), mirrors, temas Yaru (yaru-flatpak-sync.sh)
     fedora/                 #   os módulos no Fedora: pacotes e .repo, dnf, firewalld, ícones Yaru e adw-gtk3
     cachyos/                #   os módulos no CachyOS: pacman, AUR e rate-mirrors
+    arch/                   #   o Arch Linux: a lista do CachyOS com GNOME, com o reflector, o Chaotic-AUR e o paru
     mint/ zorin/            #   o Linux Mint e o Zorin OS: a lista do Ubuntu com o que muda neles
   pins/                     # commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
@@ -735,7 +783,7 @@ internal/
     todas.go                #   as distribuições suportadas
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
   arquitetura_test.go       # confere pelos imports que distribuições e desktops não se importam
-  config/flatpaks.go        # listas de Flatpaks (apps e jogos)
+  config/flatpaks.go        # listas de Flatpaks (apps, jogos e os de fora do Flathub)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
   tui/                      # interface Bubble Tea
   plain/                    # saída em texto simples
@@ -814,7 +862,7 @@ distribuição se está na lista dela.
    combinações de distribuição e desktop:
    - IDs únicos, grupos juntos e na ordem, e dependências presentes na lista
      (`listas_test.go`);
-   - que todo módulo do Ubuntu existe no Fedora, no CachyOS, no Mint e no
+   - que todo módulo do Ubuntu existe no Fedora, no CachyOS, no Arch, no Mint e no
      Zorin (salvo as exceções documentadas nos testes);
    - que o grupo "Desktop e aparência" do Mint e do KDE não roda o código do
      GNOME;
@@ -835,16 +883,18 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   pela metade, como voltar o plasmashell
 - `c.Pacotes.Instalar(c, env, pacotes...)` — o gerenciador de pacotes da
   distribuição (`internal/comum/pacotes`): o `apt` no Ubuntu, o `dnf` no
-  Fedora (e na box do Silverblue) e o `pacman` no CachyOS; no host do
+  Fedora (e na box do Silverblue) e o `pacman` no CachyOS e no Arch; no host do
   Silverblue, só confere se os pacotes vieram das camadas.
   `c.Pacotes.Instalado(c, pacote)` consulta o `dpkg`, o `rpm` ou o `pacman`
 - `pacotes.Garantir(c, comando, pacote)` — instala o pacote se o comando
   não existir; `flatpak.Instalar(c, apps...)` e `flatpak.Garantir(...)`
-  para os Flatpaks
+  para os Flatpaks do Flathub, e `flatpak.InstalarRefs(c, refs...)` para os
+  publicados num `.flatpakref` (`config.FlatpaksRef`), instalados como o
+  usuário alvo
 - `repo.InstalarAUR(c, pins.AUR, pacotes...)` — pacotes do AUR, na ordem
   dada (as dependências do AUR antes): o PKGBUILD no commit de `pins.AUR`
   (`internal/pins/pins.go`), compilado pelo `makepkg` como o usuário alvo e
-  instalado com o `pacman -U` (CachyOS)
+  instalado com o `pacman -U` (CachyOS e Arch)
 - `repo.InstalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
 - `repo.InstalarChaveRPM(c, url, nome, fingerprints...)` e `repo.RepoRPM(c, nome, título, baseurl, chave)` —
   chave conferida em `/etc/pki/rpm-gpg` (o dnf a importa pelo `gpgkey` do
@@ -932,7 +982,7 @@ Uma distribuição nova é um pacote novo; as existentes não mudam.
 Toda consulta à máquina ou à rede passa pelo `Ctx` porque os **testes
 golden** trocam a máquina por uma falsa. `internal/plataforma/golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
-Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
+Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18, o CachyOS com KDE e com GNOME e o Arch Linux com GNOME),
 escolhe a distribuição de cada um pela `plataforma`, roda todos os módulos dela em dry-run e compara o resultado com
 `internal/plataforma/testdata/golden/<cenário>.txt`. Cada arquivo gravado
 aparece com o conteúdo, linha a linha (`  | `), logo abaixo da linha
@@ -958,12 +1008,12 @@ golden. Os arquivos de `Config/` usados nos testes são fixtures próprias, em
 
 - `Familia` — `ubuntu`, `fedora` (com `VARIANT_ID=workstation` ou `kde`),
   `fedora-atomico` (`VARIANT_ID=silverblue`, conferido pelo
-  `/run/ostree-booted`) ou `arch` (o CachyOS); o Linux Mint e o Zorin OS são
+  `/run/ostree-booted`) ou `arch` (o Arch Linux e o CachyOS); o Linux Mint e o Zorin OS são
   da família `ubuntu`
 - `Desktop` — `Cinnamon` no Mint (confere o binário `cinnamon`), `KDE` no
   Fedora KDE (`plasmashell`), `KDE` ou `GNOME` no CachyOS (`plasmashell` ou
   `gnome-shell`) e no Ubuntu (`KDE` é o Kubuntu: `plasmashell` sem o
-  `gnome-shell`), `GNOME` nos outros, inclusive no Silverblue (confere o
+  `gnome-shell`), `GNOME` nos outros, inclusive no Arch e no Silverblue (confere o
   `gnome-shell`)
 - `Codename` — `jammy`, `noble`, `resolute`... (de `UBUNTU_CODENAME`; no
   Mint e no Zorin, o da base), usado na URL do repositório do Tailscale e no
@@ -1254,8 +1304,8 @@ CGO_ENABLED=0 go build -o post-install ./cmd/post-install
 scripts/reexecucao.sh docker.io/library/ubuntu:26.04 go,mise,node ./post-install
 ```
 
-O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04 e
-no Fedora 44. Ele não cobre sessão gráfica, systemd, rpm-ostree nem o
+O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04,
+no Fedora 44 e no Arch Linux. Ele não cobre sessão gráfica, systemd, rpm-ostree nem o
 CachyOS.
 
 ## Versionamento e releases
@@ -1299,7 +1349,7 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   workstation de desenvolvimento, mas vale saber. O Podman roda rootless e
   não precisa de grupo: os contêineres têm só os privilégios do usuário.
 - **Chaves de repositório conferidas.** As chaves de Microsoft,
-  GitHub CLI, Mozilla, Google e Tailscale são baixadas e comparadas com o
+  GitHub CLI, Mozilla, Google, Tailscale e Chaotic-AUR são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
 - **Versões fixadas.** Os repositórios executados (o Oh My Zsh e os plugins
   dele, os pessoais vscode_nautilus e nautilus-copypath, o dos applets da
@@ -1308,17 +1358,24 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   (GCM, deploy-dev, OpenLogi, GF75, Nerd Fonts) são conferidos pelo SHA-256 que o GitHub
   publica.
 - **Scripts de instalação remotos.** O Claude Code vem dos repositórios
-  apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório
+  apt e dnf assinados da Anthropic; só no CachyOS e no Arch, que não têm repositório
   oficial, ele ainda é instalado pelo `install.sh`, como o usuário alvo (não
   como root). O mise vem do
   repositório assinado (extrepo ou PPA), e Node, pnpm e Rust vêm dele,
   que confere os downloads de cada ferramenta. O Tailscale vem do repositório
   oficial assinado.
+- **Chaotic-AUR (só no Arch).** Os pacotes são assinados, mas compilados por
+  terceiros a partir da versão atual do AUR, sem o commit fixado que os
+  compilados aqui têm.
 - **O que não é verificado.** O `.deb` do Chrome e o do Bitwarden (e, no
   Fedora, o `.rpm` do Bitwarden) são baixados por HTTPS dos sites oficiais,
   sem conferência de assinatura pelo post-install (o Chrome passa a se
   atualizar pelo repositório assinado do Google depois de instalado; no
   Fedora ele já é instalado pelo repositório, com a assinatura conferida).
+- **Sonora.** O Flatpak confere a assinatura do repositório do projeto, mas
+  com a chave que vem no próprio `.flatpakref`, baixado por HTTPS: ela não é
+  comparada com um fingerprint fixado aqui. O app é instalado como o usuário,
+  sem root.
 - **A pasta do pacote.** O `sudo` roda como root o binário da pasta onde
   ele está, então quem pode escrever nessa pasta (o dono dela) pode trocar
   o binário. Instale o pacote numa pasta só sua, ou do root. A atualização
@@ -1329,7 +1386,7 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 
 - Ubuntu 22.04, 24.04 ou 26.04 com GNOME ou Kubuntu, Fedora Workstation ou KDE Plasma
   44 ou 45 (ou mais novos, com confirmação), Linux Mint (Cinnamon) e Zorin OS
-  (Core) com uma dessas bases Ubuntu, ou CachyOS com KDE Plasma ou GNOME — veja
+  (Core) com uma dessas bases Ubuntu, CachyOS com KDE Plasma ou GNOME, ou Arch Linux com GNOME — veja
   [Sistemas suportados](#sistemas-suportados).
 - Acesso root (`sudo`) — exceto em `--dry-run`.
 - Terminal interativo para a TUI (sem ele, o modo texto é usado).

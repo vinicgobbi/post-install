@@ -21,7 +21,7 @@ func Flatpaks() core.Module {
 		ID:    "flatpaks",
 		Grupo: core.GrupoAplicativos,
 		Title: "Flatpaks",
-		Desc:  "Flathub e a lista de aplicativos (Postman, Spotify, Obsidian, etc.), sem o Gradia",
+		Desc:  "Flathub e a lista de aplicativos (Postman, Sonora, Obsidian, etc.), sem o Gradia",
 		Run: func(c *core.Ctx) error {
 			return flatpak.InstalarLista(c, slices.DeleteFunc(slices.Clone(config.Flatpaks), func(a string) bool { return a == gnome.Gradia }))
 		},

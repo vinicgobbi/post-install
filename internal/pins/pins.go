@@ -27,7 +27,7 @@ const (
 	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
 	spicesAppletsCommit = "b95dbc1588be3fcaae965ea216d5e8087443b615"
 
-	// PKGBUILDs do AUR (CachyOS), compilados pelo makepkg (veja repo.InstalarAUR).
+	// PKGBUILDs do AUR (CachyOS e Arch), compilados pelo makepkg (veja repo.InstalarAUR).
 	aurGoogleChromeRepo          = "https://aur.archlinux.org/google-chrome.git"
 	aurGoogleChromeCommit        = "d1468938c8e16b17e8cdd048a08e584a6c93c299"
 	aurVisualStudioCodeBinRepo   = "https://aur.archlinux.org/visual-studio-code-bin.git"

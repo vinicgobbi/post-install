@@ -82,13 +82,14 @@ func Flatpaks() core.Module {
 		ID:    "flatpaks",
 		Grupo: core.GrupoAplicativos,
 		Title: "Flatpaks",
-		Desc:  "Flathub (ativado e sem filtro) e a lista de aplicativos (Postman, Spotify, Obsidian, etc.)",
+		Desc:  "Flathub (ativado e sem filtro) e a lista de aplicativos (Postman, Sonora, Obsidian, etc.)",
 		Run: func(c *core.Ctx) error {
 			c.Log.Infof("Configurando Flatpak e instalando apps...")
 			if err := step(
 				func() error { return pacotes.Garantir(c, "flatpak", "flatpak") },
 				func() error { return flatpak.FlathubCompleto(c) },
 				func() error { return flatpak.Instalar(c, config.Flatpaks...) },
+				func() error { return flatpak.InstalarRefs(c, config.FlatpaksRef...) },
 			); err != nil {
 				return err
 			}

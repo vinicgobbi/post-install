@@ -1,7 +1,10 @@
 // Package flatpak cadastra o Flathub e instala apps dele.
 package flatpak
 
-import "github.com/vinicgobbi/post-install/internal/core"
+import (
+	"github.com/vinicgobbi/post-install/internal/config"
+	"github.com/vinicgobbi/post-install/internal/core"
+)
 
 // Flathub cadastra o Flathub, se ainda não estiver.
 func Flathub(c *core.Ctx) error {
@@ -22,6 +25,23 @@ func Instalar(c *core.Ctx, apps ...string) error {
 		return nil
 	}
 	return c.Run("flatpak", append([]string{"install", "-y", "flathub"}, apps...)...)
+}
+
+// InstalarRefs instala, para o usuário alvo e como ele (nunca como root), os
+// apps publicados num .flatpakref. O que já estiver instalado, no sistema ou
+// só para o usuário, fica como está.
+func InstalarRefs(c *core.Ctx, refs ...config.FlatpakRef) error {
+	for _, r := range refs {
+		if _, err := c.OutputAsUser("flatpak info " + r.ID); err == nil {
+			c.Log.Infof("%s já está instalado.", r.Nome)
+			continue
+		}
+		c.Log.Infof("Instalando o %s para %s...", r.Nome, c.User)
+		if err := c.AsUser("flatpak install --user -y --noninteractive " + r.URL); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Garantir instala um app chamado por atalho (ex.: o Gradia, que substitui a
