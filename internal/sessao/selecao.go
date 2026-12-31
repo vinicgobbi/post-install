@@ -79,7 +79,9 @@ func SelecionarInicial(mods []core.Module, conhecidos []string, p SelecaoInicial
 	ini.modulosDados = p.Modulos != ""
 	for i, id := range ids {
 		marcado := slices.Contains(so, id)
-		if len(so) == 0 {
+		// Pela flag, e não por len(so): se nenhum ID dado existe neste
+		// sistema, nada fica marcado, em vez de o perfil inteiro rodar.
+		if !ini.modulosDados {
 			marcado = core.NoPerfil(mods[i], p.Perfil)
 		}
 		if marcado && !slices.Contains(pular, id) {

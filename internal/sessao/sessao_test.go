@@ -277,11 +277,13 @@ func TestSelecaoInicialPelasFlags(t *testing.T) {
 		{"--modules e --skip", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,tailscale", Pular: "tailscale"}, []string{"go"}, nil},
 		{"--perfil dado com --modules", sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "limpeza"}, []string{"limpeza"},
 			[]string{"Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados."}},
-		{"ID de outra distribuição", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,podman"}, []string{"go"},
-			[]string{`Módulo "podman" não está disponível neste sistema: ignorado.`}},
+		{"ID de outra distribuição", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,camadas"}, []string{"go"},
+			[]string{`Módulo "camadas" não está disponível neste sistema: ignorado.`}},
+		{"só IDs de outra distribuição não caem no perfil", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "camadas"}, nil,
+			[]string{`Módulo "camadas" não está disponível neste sistema: ignorado.`}},
 	}
 	for _, cc := range casos {
-		s, avisos, err := selecionando(t, catalogo(), cc.pedido, "podman")
+		s, avisos, err := selecionando(t, catalogo(), cc.pedido, "camadas")
 		if err != nil {
 			t.Errorf("%s: erro %v", cc.nome, err)
 			continue
