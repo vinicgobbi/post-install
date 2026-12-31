@@ -83,7 +83,8 @@ func Flatpaks(kde bool) core.Module {
 			if err := step(
 				func() error { return c.Pacotes.Instalar(c, nil, append([]string{"flatpak"}, loja...)...) },
 				func() error { return flatpak.Flathub(c) }, func() error { return flatpak.Instalar(c, config.Flatpaks...) },
-				func() error { return flatpak.InstalarRefs(c, config.FlatpaksRef...) }); err != nil {
+				func() error { return flatpak.InstalarRefs(c, config.FlatpaksRef...) },
+				func() error { flatpak.RichPresence(c); return nil }); err != nil {
 				return err
 			}
 			c.Log.Successf("Aplicativos Flatpak instalados.")

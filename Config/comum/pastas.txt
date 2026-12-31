@@ -36,7 +36,7 @@ apps =
 [Communication]
 # Sem .directory padrão para comunicação: nome fixo.
 categorias = Chat InstantMessaging IRCClient VideoConference Telephony
-apps = dev.vencord.Vesktop.desktop
+apps =
 
 [Internet]
 diretorio = Network.directory

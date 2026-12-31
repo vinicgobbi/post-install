@@ -15,6 +15,7 @@ func InstalarLista(c *core.Ctx, apps []string) error {
 		func() error { return Flathub(c) },
 		func() error { return Instalar(c, apps...) },
 		func() error { return InstalarRefs(c, config.FlatpaksRef...) },
+		func() error { RichPresence(c); return nil },
 	); err != nil {
 		return err
 	}

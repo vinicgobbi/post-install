@@ -1,11 +1,14 @@
 // Package config guarda as listas compartilhadas entre módulos.
 package config
 
+// Discord é o app do Discord no Flathub (veja flatpak.RichPresence).
+const Discord = "com.discordapp.Discord"
+
 // Flatpaks é a lista padrão de aplicativos.
 var Flatpaks = []string{
 	"com.getpostman.Postman", "com.github.tchx84.Flatseal",
 	"com.mattjakeman.ExtensionManager",
-	"com.obsproject.Studio", "dev.vencord.Vesktop",
+	"com.obsproject.Studio", Discord,
 	"io.dbeaver.DBeaverCommunity", "io.ente.auth", "io.github.flattool.Ignition", "io.github.flattool.Warehouse",
 	"io.missioncenter.MissionCenter", "it.mijorus.gearlever", "md.obsidian.Obsidian",
 	"org.filezillaproject.Filezilla", "org.gaphor.Gaphor", "org.gnome.Boxes",

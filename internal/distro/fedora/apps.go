@@ -90,6 +90,7 @@ func Flatpaks() core.Module {
 				func() error { return flatpak.FlathubCompleto(c) },
 				func() error { return flatpak.Instalar(c, config.Flatpaks...) },
 				func() error { return flatpak.InstalarRefs(c, config.FlatpaksRef...) },
+				func() error { flatpak.RichPresence(c); return nil },
 			); err != nil {
 				return err
 			}

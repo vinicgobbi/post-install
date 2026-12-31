@@ -100,7 +100,7 @@ func TestOrganizarPastas(t *testing.T) {
 		"com.valvesoftware.Steam.desktop":          {"Network", "FileTransfer", "Game"},
 		"org.gnome.Boxes.desktop":                  {"GNOME", "GTK", "System", "Development", "Emulator"},
 		"com.microsoft.VSCode.desktop":             {"TextEditor", "Development", "IDE"},
-		"dev.vencord.Vesktop.desktop":              {"Network"},
+		"com.discordapp.Discord.desktop":           {"Network", "InstantMessaging"},
 		"org.remmina.Remmina.desktop":              {"GTK", "GNOME", "X-GNOME-NetworkSettings", "Network"},
 		"org.telegram.desktop.desktop":             {"Chat", "Network", "InstantMessaging", "Qt"},
 		"firefox.desktop":                          {"GNOME", "GTK", "Network", "WebBrowser"},
@@ -125,7 +125,7 @@ func TestOrganizarPastas(t *testing.T) {
 		"com.valvesoftware.Steam.desktop":          "Games",
 		"org.gnome.Boxes.desktop":                  "System", // forçado em "apps", apesar de Development
 		"com.microsoft.VSCode.desktop":             "Development",
-		"dev.vencord.Vesktop.desktop":              "Communication",
+		"com.discordapp.Discord.desktop":           "Communication",
 		"org.remmina.Remmina.desktop":              "Internet",
 		"org.telegram.desktop.desktop":             "Communication",
 		"firefox.desktop":                          "Internet",
@@ -152,9 +152,9 @@ func TestOrganizarPastas(t *testing.T) {
 		t.Errorf("excluded-apps incompletos: Internet %v / Desenvolvimento %v", org[idx("Internet")].Excluidos, org[idx("Development")].Excluidos)
 	}
 	// Forçados sem categoria que bata precisam ir em "apps"; os que batem, não.
-	if !slices.Contains(org[idx("Communication")].Apps, "dev.vencord.Vesktop.desktop") ||
+	if !slices.Contains(org[idx("Internet")].Apps, "org.remmina.Remmina.desktop") ||
 		slices.Contains(org[idx("Communication")].Apps, "org.telegram.desktop.desktop") {
-		t.Errorf("apps de Communication = %v", org[idx("Communication")].Apps)
+		t.Errorf("apps de Internet = %v / Communication = %v", org[idx("Internet")].Apps, org[idx("Communication")].Apps)
 	}
 
 	// Só o .directory do sistema "instalado": as demais caem no nome fixo.

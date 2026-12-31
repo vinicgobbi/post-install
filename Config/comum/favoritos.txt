@@ -17,7 +17,7 @@ org.gnome.Nautilus.desktop | nemo.desktop
 org.gnome.Software.desktop | snap-store_snap-store.desktop | mintinstall.desktop
 org.gnome.Ptyxis.desktop | org.x.velocitty.desktop | org.gnome.Terminal.desktop | org.gnome.Console.desktop
 google-chrome.desktop
-dev.vencord.Vesktop.desktop
+com.discordapp.Discord.desktop
 org.telegram.desktop.desktop
 com.rtosta.zapzap.desktop
 io.github.nolight132.sonora.desktop

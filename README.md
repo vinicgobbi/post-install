@@ -387,7 +387,7 @@ desmarcado sozinho.
 | | `chrome` | Google Chrome |
 | | `bitwarden` | Bitwarden desktop nativo |
 | | `remover_libreoffice` | remove o LibreOffice nativo (vem como Flatpak) |
-| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps (Postman, Obsidian, OBS Studio, Telegram, LibreOffice, Gear Lever...; veja [`flatpaks.go`](internal/config/flatpaks.go)). O [Sonora](https://github.com/sonorahq/sonora), player de música que não está no Flathub, é instalado só para o usuário (`flatpak install --user`), pelo `.flatpakref` do projeto. O Spotify de versões anteriores não é removido |
+| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps (Postman, Obsidian, OBS Studio, Telegram, LibreOffice, Gear Lever...; veja [`flatpaks.go`](internal/config/flatpaks.go)). O [Sonora](https://github.com/sonorahq/sonora), player de música que não está no Flathub, é instalado só para o usuário (`flatpak install --user`), pelo `.flatpakref` do projeto. O Discord já vem com o Rich Presence funcionando para os programas de fora do Flatpak: um link do socket dele no caminho padrão (`$XDG_RUNTIME_DIR/discord-ipc-0`), recriado a cada login por `~/.config/user-tmpfiles.d/discord-rpc.conf` ([wiki do pacote](https://github.com/flathub/com.discordapp.Discord/wiki/Rich-Precense-%28discord-rpc%29)). O Spotify e o Vesktop de versões anteriores não são removidos |
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
 | | `appimages` | ArtCraft Launcher (AppImage da última release), no padrão do [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever), que o gerencia, e no menu de apps (veja [AppImages](#appimages)) |
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
@@ -1223,7 +1223,7 @@ desmarcados ou apps instalados à mão:
   [categorias do freedesktop.org](https://specifications.freedesktop.org/menu-spec/latest/category-registry.html)
   que o `.desktop` declara (`Game`, `Development`, `Office`...), então
   apps instalados depois também caem na pasta certa. `apps =` força apps que
-  declaram categorias ruins (ex.: o Vesktop só declara `Network`).
+  declaram categorias ruins (ex.: o Remmina só declara `Network`).
 
 A ordem das pastas no arquivo é a prioridade: um app que se encaixe em mais
 de uma (a Steam declara `Network` e `Game`) fica só na primeira e é excluído
