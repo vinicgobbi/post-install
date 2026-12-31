@@ -4,8 +4,10 @@
 # dry-run; este job roda os comandos de verdade.
 #
 # Fica de fora o que o contêiner não tem: sessão gráfica (módulos do
-# desktop), systemd (serviços), rpm-ostree (Silverblue) e o CachyOS, que não
-# tem imagem oficial.
+# desktop), rpm-ostree (Silverblue) e o CachyOS, que não tem imagem oficial.
+#
+# O módulo docker inicia um serviço: por causa dele, o script sobe o systemd
+# num contêiner --privileged (a máquina do runner é descartável).
 #
 # Actions fixadas pelo SHA do commit (a tag fica no comentário) e imagens
 # pelo digest, como no test.yml: uma tag pode ser movida para outro conteúdo.
@@ -46,4 +48,4 @@ jobs:
         with:
           go-version-file: go.mod
       - run: CGO_ENABLED=0 go build -o post-install ./cmd/post-install
-      - run: scripts/reexecucao.sh "${{ matrix.imagem }}" ferramentas,go,mise,node,podman,vscode,claude_code,php_sqlserver${{ matrix.extras }} ./post-install
+      - run: scripts/reexecucao.sh "${{ matrix.imagem }}" ferramentas,go,mise,node,docker,vscode,claude_code,php_sqlserver${{ matrix.extras }} ./post-install

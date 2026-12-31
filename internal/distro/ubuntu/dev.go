@@ -317,15 +317,76 @@ func ClaudeCode() core.Module {
 	}
 }
 
-// Podman instala o Podman e o podman-compose, rootless.
-func Podman() core.Module {
+// conflitosDocker são os pacotes que a documentação do Docker manda remover
+// antes (docs.docker.com/engine/install/ubuntu). Se o Podman usar o runc, o
+// apt o troca pelo crun, e o Podman continua instalado.
+var conflitosDocker = []string{"docker.io", "docker-compose", "docker-compose-v2", "docker-doc", "docker-buildx", "podman-docker", "containerd", "runc"}
+
+// Repositório do Docker, no mesmo arquivo e com a mesma chave da documentação.
+const (
+	dockerSources = "/etc/apt/sources.list.d/docker.sources"
+	dockerList    = "/etc/apt/sources.list.d/docker.list"
+	dockerChave   = "/etc/apt/keyrings/docker.asc"
+)
+
+// repoDocker configura o repositório oficial do Docker, com o codinome do
+// Ubuntu (no Mint e no Zorin, o da base). A documentação antiga usava o
+// docker.list: se ele já tiver o repositório, fica como está, porque o mesmo
+// repositório com chaves diferentes em dois arquivos quebra o apt-get update.
+func repoDocker(c *core.Ctx) error {
+	if b, err := c.ReadFile(dockerList); err == nil && temRepoDocker(string(b)) {
+		c.Log.Infof("Repositório do Docker já configurado em %s: mantendo.", dockerList)
+		return pacotes.AtualizarListas(c)
+	}
+	return step(
+		func() error {
+			return repo.InstalarChaveAPT(c, "https://download.docker.com/linux/ubuntu/gpg", dockerChave, repo.FprDockerAPT)
+		},
+		func() error {
+			return c.WriteFile(dockerSources, "Types: deb\n"+
+				"URIs: https://download.docker.com/linux/ubuntu\n"+
+				"Suites: "+c.Sys.Codename+"\n"+
+				"Components: stable\n"+
+				"Architectures: "+c.Sys.Arch+"\n"+
+				"Signed-By: "+dockerChave+"\n", 0o644)
+		},
+		func() error { return pacotes.AtualizarListas(c) },
+	)
+}
+
+// temRepoDocker diz se um .list tem o repositório do Docker ativo (numa linha
+// "deb" não comentada).
+func temRepoDocker(conteudo string) bool {
+	for _, l := range strings.Split(conteudo, "\n") {
+		l = strings.TrimSpace(l)
+		if strings.HasPrefix(l, "deb ") && strings.Contains(l, "download.docker.com/linux/ubuntu") {
+			return true
+		}
+	}
+	return false
+}
+
+// Docker instala o Docker pelo repositório oficial.
+func Docker() core.Module {
 	return core.Module{
-		ID:    "podman",
+		ID:    "docker",
 		Grupo: core.GrupoDesenvolvimento,
-		Title: "Podman",
-		Desc:  "Podman e podman-compose pelos repositórios do Ubuntu (sem daemon e sem root); o usuário recebe faixas de subuid/subgid se ainda não tiver, e imagens sem registry (ex.: \"nginx\") vêm do Docker Hub",
+		Title: "Docker",
+		Desc:  "Docker Engine, Buildx e Compose v2 (docker compose) pelo repositório oficial; o usuário entra no grupo docker (equivale a acesso root)",
 		Run: func(c *core.Ctx) error {
-			return dev.InstalarPodman(c, "podman", "podman-compose", "uidmap")
+			return dev.InstalarDocker(c, dev.Docker{
+				Repositorio: repoDocker,
+				Pacotes:     dev.PacotesDockerCE,
+				Conflitos:   conflitosDocker,
+				// O "dpkg -s" também acha os removidos que deixaram a
+				// configuração (o "apt-get remove" não a apaga).
+				Instalado: func(c *core.Ctx, pkg string) bool {
+					s, err := c.Output("dpkg-query", "-W", "-f", "${db:Status-Status}", pkg)
+					return err == nil && strings.TrimSpace(s) == "installed"
+				},
+				Remover: pacotes.ComandoAptGet("remove", "-y"),
+				Manter:  []string{"apt-mark", "manual"},
+			})
 		},
 	}
 }

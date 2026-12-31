@@ -18,6 +18,13 @@ var IDsAntigos = map[string]string{
 	"extensoes_gnome": IDExtensoes,
 }
 
+// Substitutos liga um módulo que saiu de algumas distribuições ao que ficou no
+// lugar dele. Diferente dos IDsAntigos, não é o mesmo programa: o --modules
+// só avisa, para ninguém receber sem pedir o acesso root do grupo docker, e o
+// --skip pula também o substituto. No Silverblue, que mantém o podman, não
+// vale.
+var Substitutos = map[string]string{"podman": "docker"}
+
 // IDAtual é o ID com que o módulo id se chama hoje.
 func IDAtual(id string) string {
 	if novo, ok := IDsAntigos[id]; ok {

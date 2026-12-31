@@ -153,15 +153,23 @@ func ClaudeCode() core.Module {
 	}
 }
 
-// Podman instala o Podman e o podman-compose, rootless.
-func Podman() core.Module {
+// Docker instala o Docker pelos repositórios oficiais.
+//
+// O podman-docker, que é só o comando docker apontando para o Podman, conflita
+// com o pacote docker (o Podman fica).
+func Docker() core.Module {
 	return core.Module{
-		ID:    "podman",
+		ID:    "docker",
 		Grupo: core.GrupoDesenvolvimento,
-		Title: "Podman",
-		Desc:  "Podman e podman-compose pelos repositórios oficiais (sem daemon e sem root); o usuário recebe faixas de subuid/subgid se ainda não tiver, e imagens sem registry (ex.: \"nginx\") vêm do Docker Hub",
+		Title: "Docker",
+		Desc:  "Docker Engine, Buildx e Compose v2 (docker compose) pelos repositórios oficiais; o usuário entra no grupo docker (equivale a acesso root)",
 		Run: func(c *core.Ctx) error {
-			return dev.InstalarPodman(c, "podman", "podman-compose")
+			return dev.InstalarDocker(c, dev.Docker{
+				Pacotes:   []string{"docker", "docker-buildx", "docker-compose"},
+				Conflitos: []string{"podman-docker"},
+				Remover:   []string{"pacman", "-R", "--noconfirm"},
+				Manter:    []string{"pacman", "-D", "--asexplicit"},
+			})
 		},
 	}
 }

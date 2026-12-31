@@ -1,7 +1,7 @@
 // post-install configura uma workstation Ubuntu, Kubuntu, Fedora (Workstation ou KDE), Linux
 // Mint (Cinnamon), Zorin OS (Core), CachyOS (KDE Plasma ou GNOME) ou Arch Linux (GNOME)
 // recém-instalada: mirrors,
-// atualização, repositórios, Podman/VSCode/PHP/SQL Server, Flatpaks,
+// atualização, repositórios, Docker/VSCode/PHP/SQL Server, Flatpaks,
 // Tailscale, Chrome, Bitwarden, temas, ambiente do usuário, mise (Node, pnpm,
 // Rust), Claude Code,
 // OpenVPN e virt-manager — com uma TUI para escolher o que rodar.

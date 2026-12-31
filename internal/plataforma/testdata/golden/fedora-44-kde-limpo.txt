@@ -146,16 +146,22 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git-credential-manager configure && git config --global credential.credentialStore secretservice; )'
 [OK] Git Credential Manager instalado e configurado para ana.
 
-== podman (Podman)
-[PASSO] [17/34] Podman
-[INFO] Instalando o Podman e o podman-compose...
-[INFO] [dry-run] dnf install -y podman podman-compose
-[INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
-[INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
-  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
-  | unqualified-search-registries = ["docker.io"]
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; podman system migrate; )'
-[OK] Podman e podman-compose instalados para ana (rootless).
+== docker (Docker)
+[PASSO] [17/34] Docker
+[INFO] Instalando o Docker Engine, o Buildx e o Compose...
+[INFO] [dry-run] baixar https://download.docker.com/linux/fedora/gpg -> /tmp/post-install-teste/docker-ce.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/docker-ce.asc /etc/pki/rpm-gpg/docker-ce.asc
+[INFO] [dry-run] escrever /etc/yum.repos.d/docker-ce.repo (178 bytes)
+  | [docker-ce]
+  | name=Docker CE Stable
+  | baseurl=https://download.docker.com/linux/fedora/$releasever/$basearch/stable
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/docker-ce.asc
+[INFO] [dry-run] dnf install -y iptables-nft docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+[INFO] [dry-run] systemctl enable --now docker
+[INFO] [dry-run] usermod -aG docker ana
+[OK] Docker instalado. 'ana' foi adicionado ao grupo docker, que equivale a acesso root: saia da sessão e entre de novo para usar o docker sem sudo.
 
 == vscode (Visual Studio Code)
 [PASSO] [18/34] Visual Studio Code
@@ -348,7 +354,22 @@
 comando: [ana] flatpak info io.github.nolight132.sonora
 comando: flatpak info io.github.pwr_solaar.solaar
 comando: getent group libvirt
+comando: rpm -q docker
+comando: rpm -q docker-buildx
+comando: rpm -q docker-cli
+comando: rpm -q docker-client
+comando: rpm -q docker-client-latest
+comando: rpm -q docker-common
+comando: rpm -q docker-compose
+comando: rpm -q docker-engine
+comando: rpm -q docker-engine-selinux
+comando: rpm -q docker-latest
+comando: rpm -q docker-latest-logrotate
+comando: rpm -q docker-logrotate
+comando: rpm -q docker-selinux
+comando: rpm -q moby-engine
 comando: rpm -q plasma-nm-openvpn
+comando: rpm -q podman-docker
 comando: rpm -q solaar
 comando: rpm -q solaar-udev
 comando: test -e /usr/local/bin/tea

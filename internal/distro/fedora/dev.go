@@ -176,17 +176,40 @@ func ClaudeCode() core.Module {
 	}
 }
 
-// Podman instala o Podman e o podman-compose, rootless.
-//
-// O newuidmap/newgidmap do Fedora já vêm no shadow-utils.
-func Podman() core.Module {
+// conflitosDocker são os pacotes que a documentação do Docker manda remover
+// antes (docs.docker.com/engine/install/fedora) e os do Fedora que ela não
+// cita, mas que impedem a instalação do docker-ce: o Moby e o podman-docker,
+// que é só o comando docker apontando para o Podman (o Podman fica).
+var conflitosDocker = []string{
+	"docker", "docker-client", "docker-client-latest", "docker-common", "docker-latest", "docker-latest-logrotate",
+	"docker-logrotate", "docker-selinux", "docker-engine-selinux", "docker-engine",
+	"moby-engine", "docker-cli", "docker-compose", "docker-buildx", "podman-docker",
+}
+
+// Docker instala o Docker pelo repositório oficial.
+func Docker() core.Module {
 	return core.Module{
-		ID:    "podman",
+		ID:    "docker",
 		Grupo: core.GrupoDesenvolvimento,
-		Title: "Podman",
-		Desc:  "Podman e podman-compose pelos repositórios do Fedora (sem daemon e sem root); o usuário recebe faixas de subuid/subgid se ainda não tiver, e imagens sem registry (ex.: \"nginx\") vêm do Docker Hub",
+		Title: "Docker",
+		Desc:  "Docker Engine, Buildx e Compose v2 (docker compose) pelo repositório oficial; o usuário entra no grupo docker (equivale a acesso root)",
 		Run: func(c *core.Ctx) error {
-			return dev.InstalarPodman(c, "podman", "podman-compose")
+			return dev.InstalarDocker(c, dev.Docker{
+				Repositorio: func(c *core.Ctx) error {
+					chave, err := repo.InstalarChaveRPM(c, "https://download.docker.com/linux/fedora/gpg", "docker-ce.asc", repo.FprDockerRPM)
+					if err != nil {
+						return err
+					}
+					return repo.RepoRPM(c, "docker-ce", "Docker CE Stable", "https://download.docker.com/linux/fedora/$releasever/$basearch/stable", chave)
+				},
+				// Sem o iptables-nft, que já vem no Workstation e no KDE, o dnf
+				// pode escolher o iptables-legacy, com que o Docker não
+				// inicia num kernel sem o ip_tables.
+				Pacotes:   append([]string{"iptables-nft"}, dev.PacotesDockerCE...),
+				Conflitos: conflitosDocker,
+				Remover:   []string{"dnf", "remove", "-y"},
+				Manter:    []string{"dnf", "mark", "user", "-y"},
+			})
 		},
 	}
 }

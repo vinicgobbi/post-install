@@ -322,6 +322,31 @@ func TestSelecaoInicialComIDAntigo(t *testing.T) {
 	}
 }
 
+// O podman deu lugar ao docker fora do Silverblue: o --modules só avisa, e o
+// --skip pula o docker. Onde o podman existe, nada muda.
+func TestSelecaoInicialComPodman(t *testing.T) {
+	docker := core.Module{ID: "docker", Title: "Docker", Grupo: core.GrupoDesenvolvimento}
+	podman := core.Module{ID: "podman", Title: "Podman", Grupo: core.GrupoDesenvolvimento}
+	comDocker := append(catalogo(), docker)
+
+	s, avisos, err := selecionando(t, comDocker, sessao.SelecaoInicial{Perfil: core.PerfilDev, Modulos: "podman"}, "podman")
+	aviso := `O módulo "podman" deu lugar ao "docker" neste sistema e foi ignorado; para instalar o "docker", use --modules docker.`
+	if err != nil || !slices.Equal(avisos, []string{aviso}) || len(s.Selecionados()) != 0 {
+		t.Errorf("--modules: marcados %q, avisos %q, erro %v", ids(s.Selecionados()), avisos, err)
+	}
+
+	s, avisos, err = selecionando(t, comDocker, sessao.SelecaoInicial{Perfil: core.PerfilDev, Pular: "podman"}, "podman")
+	aviso = `O módulo "podman" deu lugar ao "docker" neste sistema: pulando o "docker".`
+	if got := ids(s.Selecionados()); err != nil || !slices.Equal(avisos, []string{aviso}) || slices.Contains(got, "docker") || !slices.Contains(got, "go") {
+		t.Errorf("--skip: marcados %q, avisos %q, erro %v", got, avisos, err)
+	}
+
+	s, avisos, err = selecionando(t, append(catalogo(), podman), sessao.SelecaoInicial{Modulos: "podman"}, "docker")
+	if got := ids(s.Selecionados()); err != nil || len(avisos) != 0 || !slices.Equal(got, []string{"podman"}) {
+		t.Errorf("no Silverblue: marcados %q, avisos %q, erro %v", got, avisos, err)
+	}
+}
+
 // cadeia são três módulos em que "app" depende de "lib" e "lib" de "base".
 func cadeia() []core.Module {
 	return []core.Module{

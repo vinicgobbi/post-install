@@ -14,8 +14,8 @@ import (
 var infoSilverblue = &sysinfo.Info{Familia: sysinfo.FedoraAtomico, ID: "fedora", VersionID: "45", Desktop: sysinfo.GNOME}
 
 // No Silverblue só ficam de fora os mirrors (o rpm-ostree não lê a
-// configuração do dnf), a remoção do LibreOffice (que não vem na imagem) e o
-// GF75 (que não tem Flatpak).
+// configuração do dnf), a remoção do LibreOffice (que não vem na imagem), o
+// GF75 (que não tem Flatpak) e o Docker (no lugar dele, há o podman).
 // Os de desenvolvimento (menos o Podman, que já vem no host) e as
 // ferramentas rodam na box e dependem do box_dev; os com camadas dependem do
 // camadas.
@@ -23,14 +23,14 @@ func TestModulosNoSilverblue(t *testing.T) {
 	disp := mapaDe(modulosDe(t, *infoSilverblue))
 	for _, m := range ubuntuGNOME(t) {
 		got, ok := disp[m.ID]
-		if want := !slices.Contains([]string{"mirrors", "remover_libreoffice", "gf75"}, m.ID); ok != want {
+		if want := !slices.Contains([]string{"mirrors", "remover_libreoffice", "gf75", "docker"}, m.ID); ok != want {
 			t.Errorf("%s disponível no Silverblue = %v, esperado %v", m.ID, ok, want)
 			continue
 		}
 		if !ok {
 			continue
 		}
-		box := (m.Grupo == GrupoDesenvolvimento && m.ID != "podman") || m.ID == "ferramentas"
+		box := m.Grupo == GrupoDesenvolvimento || m.ID == "ferramentas"
 		if box != slices.Contains(got.Deps, "box_dev") {
 			t.Errorf("%s: roda na box = %v, mas as dependências são %v", m.ID, box, got.Deps)
 		}
@@ -38,7 +38,7 @@ func TestModulosNoSilverblue(t *testing.T) {
 			t.Errorf("%s precisa de camadas, mas não depende do módulo camadas: %v", m.ID, got.Deps)
 		}
 	}
-	for _, id := range []string{"camadas", "box_dev"} {
+	for _, id := range []string{"camadas", "box_dev", "podman"} {
 		if _, ok := disp[id]; !ok {
 			t.Errorf("falta o %s no Silverblue", id)
 		}

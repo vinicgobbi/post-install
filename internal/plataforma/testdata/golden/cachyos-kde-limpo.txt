@@ -116,16 +116,13 @@
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git-credential-manager configure && git config --global credential.credentialStore secretservice; )'
 [OK] Git Credential Manager instalado e configurado para ana.
 
-== podman (Podman)
-[PASSO] [16/33] Podman
-[INFO] Instalando o Podman e o podman-compose...
-[INFO] [dry-run] pacman -S --needed --noconfirm podman podman-compose
-[INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
-[INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
-  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
-  | unqualified-search-registries = ["docker.io"]
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; podman system migrate; )'
-[OK] Podman e podman-compose instalados para ana (rootless).
+== docker (Docker)
+[PASSO] [16/33] Docker
+[INFO] Instalando o Docker Engine, o Buildx e o Compose...
+[INFO] [dry-run] pacman -S --needed --noconfirm docker docker-buildx docker-compose
+[INFO] [dry-run] systemctl enable --now docker
+[INFO] [dry-run] usermod -aG docker ana
+[OK] Docker instalado. 'ana' foi adicionado ao grupo docker, que equivale a acesso root: saia da sessão e entre de novo para usar o docker sem sudo.
 
 == vscode (Visual Studio Code)
 [PASSO] [17/33] Visual Studio Code
@@ -296,5 +293,6 @@ comando: [ana] flatpak info io.github.nolight132.sonora
 comando: getent group libvirt
 comando: pacman -Q gitea-cli
 comando: pacman -Q networkmanager-openvpn
+comando: pacman -Q podman-docker
 comando: pacman -Q solaar
 comando: php -m
