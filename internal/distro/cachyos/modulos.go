@@ -39,7 +39,7 @@ func sistemaEApps() []core.Module {
 		OpenLogi(),
 		openlogi.ModuloConfig(false),
 		GitGCM(),
-		Podman(),
+		Docker(),
 		VSCode(pins.AUR),
 		Go(),
 		Mise(),

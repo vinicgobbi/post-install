@@ -108,24 +108,23 @@
 [PASSO] [15/35] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz -> /tmp/post-install-teste/gcm.tar.gz
-[INFO] [dry-run] pacman -S --needed --noconfirm git
+[INFO] [dry-run] pacman -S --needed --noconfirm git icu
 [INFO] [dry-run] rm -rf /usr/local/share/gcm-core
 [INFO] [dry-run] mkdir -p /usr/local/share/gcm-core
 [INFO] [dry-run] tar --no-same-owner -xzf /tmp/post-install-teste/gcm.tar.gz -C /usr/local/share/gcm-core
 [INFO] [dry-run] ln -sf ../share/gcm-core/git-credential-manager /usr/local/bin/git-credential-manager
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git config --global user.name 'Ana D'\''Ávila' && git config --global user.email 'ana@exemplo.test'; )'
+[OK] Identidade do Git de ana: Ana D'Ávila <ana@exemplo.test>.
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git-credential-manager configure && git config --global credential.credentialStore secretservice; )'
 [OK] Git Credential Manager instalado e configurado para ana.
 
-== podman (Podman)
-[PASSO] [16/35] Podman
-[INFO] Instalando o Podman e o podman-compose...
-[INFO] [dry-run] pacman -S --needed --noconfirm podman podman-compose
-[INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
-[INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
-  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
-  | unqualified-search-registries = ["docker.io"]
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; podman system migrate; )'
-[OK] Podman e podman-compose instalados para ana (rootless).
+== docker (Docker)
+[PASSO] [16/35] Docker
+[INFO] Instalando o Docker Engine, o Buildx e o Compose...
+[INFO] [dry-run] pacman -S --needed --noconfirm docker docker-buildx docker-compose
+[INFO] [dry-run] systemctl enable --now docker
+[INFO] [dry-run] usermod -aG docker ana
+[OK] Docker instalado. 'ana' foi adicionado ao grupo docker, que equivale a acesso root: saia da sessão e entre de novo para usar o docker sem sudo.
 
 == vscode (Visual Studio Code)
 [PASSO] [17/35] Visual Studio Code
@@ -315,5 +314,6 @@ comando: [ana] flatpak info io.github.nolight132.sonora
 comando: getent group libvirt
 comando: pacman -Q gitea-cli
 comando: pacman -Q networkmanager-openvpn
+comando: pacman -Q podman-docker
 comando: pacman -Q solaar
 comando: php -m

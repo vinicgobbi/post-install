@@ -12,7 +12,8 @@ import (
 )
 
 // ConfigurarPodman dá ao usuário as faixas de subuid/subgid e faz os nomes
-// curtos de imagem virem do Docker Hub.
+// curtos de imagem virem do Docker Hub (só no Silverblue, que já traz o
+// Podman na imagem).
 func ConfigurarPodman(c *core.Ctx) error {
 	err := step(
 		func() error { return garantirSubIDs(c, "/etc/subuid") },
@@ -83,16 +84,4 @@ func faixaSubID(conteudo, user, uid string) (string, bool) {
 		linha = "\n" + linha
 	}
 	return linha, true
-}
-
-func InstalarPodman(c *core.Ctx, pkgs ...string) error {
-	c.Log.Infof("Instalando o Podman e o podman-compose...")
-	if err := c.Pacotes.Instalar(c, nil, pkgs...); err != nil {
-		return err
-	}
-	if err := ConfigurarPodman(c); err != nil {
-		return err
-	}
-	c.Log.Successf("Podman e podman-compose instalados para %s (rootless).", c.User)
-	return nil
 }

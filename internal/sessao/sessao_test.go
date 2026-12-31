@@ -277,11 +277,13 @@ func TestSelecaoInicialPelasFlags(t *testing.T) {
 		{"--modules e --skip", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,tailscale", Pular: "tailscale"}, []string{"go"}, nil},
 		{"--perfil dado com --modules", sessao.SelecaoInicial{Perfil: core.PerfilDev, PerfilDado: true, Modulos: "limpeza"}, []string{"limpeza"},
 			[]string{"Com --modules, o --perfil é ignorado: só os módulos dados ficam marcados."}},
-		{"ID de outra distribuição", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,podman"}, []string{"go"},
-			[]string{`Módulo "podman" não está disponível neste sistema: ignorado.`}},
+		{"ID de outra distribuição", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "go,camadas"}, []string{"go"},
+			[]string{`Módulo "camadas" não está disponível neste sistema: ignorado.`}},
+		{"só IDs de outra distribuição não caem no perfil", sessao.SelecaoInicial{Perfil: core.PerfilEssencial, Modulos: "camadas"}, nil,
+			[]string{`Módulo "camadas" não está disponível neste sistema: ignorado.`}},
 	}
 	for _, cc := range casos {
-		s, avisos, err := selecionando(t, catalogo(), cc.pedido, "podman")
+		s, avisos, err := selecionando(t, catalogo(), cc.pedido, "camadas")
 		if err != nil {
 			t.Errorf("%s: erro %v", cc.nome, err)
 			continue
@@ -317,6 +319,31 @@ func TestSelecaoInicialComIDAntigo(t *testing.T) {
 	s, avisos, err = selecionando(t, mods, sessao.SelecaoInicial{Perfil: core.PerfilCompleto, Pular: "extensoes_gnome"})
 	if err != nil || !slices.Equal(avisos, []string{aviso}) || slices.Contains(ids(s.Selecionados()), "extensoes") {
 		t.Errorf("--skip: marcados %q, avisos %q, erro %v", ids(s.Selecionados()), avisos, err)
+	}
+}
+
+// O podman deu lugar ao docker fora do Silverblue: o --modules só avisa, e o
+// --skip pula o docker. Onde o podman existe, nada muda.
+func TestSelecaoInicialComPodman(t *testing.T) {
+	docker := core.Module{ID: "docker", Title: "Docker", Grupo: core.GrupoDesenvolvimento}
+	podman := core.Module{ID: "podman", Title: "Podman", Grupo: core.GrupoDesenvolvimento}
+	comDocker := append(catalogo(), docker)
+
+	s, avisos, err := selecionando(t, comDocker, sessao.SelecaoInicial{Perfil: core.PerfilDev, Modulos: "podman"}, "podman")
+	aviso := `O módulo "podman" deu lugar ao "docker" neste sistema e foi ignorado; para instalar o "docker", use --modules docker.`
+	if err != nil || !slices.Equal(avisos, []string{aviso}) || len(s.Selecionados()) != 0 {
+		t.Errorf("--modules: marcados %q, avisos %q, erro %v", ids(s.Selecionados()), avisos, err)
+	}
+
+	s, avisos, err = selecionando(t, comDocker, sessao.SelecaoInicial{Perfil: core.PerfilDev, Pular: "podman"}, "podman")
+	aviso = `O módulo "podman" deu lugar ao "docker" neste sistema: pulando o "docker".`
+	if got := ids(s.Selecionados()); err != nil || !slices.Equal(avisos, []string{aviso}) || slices.Contains(got, "docker") || !slices.Contains(got, "go") {
+		t.Errorf("--skip: marcados %q, avisos %q, erro %v", got, avisos, err)
+	}
+
+	s, avisos, err = selecionando(t, append(catalogo(), podman), sessao.SelecaoInicial{Modulos: "podman"}, "docker")
+	if got := ids(s.Selecionados()); err != nil || len(avisos) != 0 || !slices.Equal(got, []string{"podman"}) {
+		t.Errorf("no Silverblue: marcados %q, avisos %q, erro %v", got, avisos, err)
 	}
 }
 

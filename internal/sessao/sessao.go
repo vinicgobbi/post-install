@@ -90,6 +90,9 @@ type Sessao struct {
 	// extensoes é o resultado da verificação das extensões (nil = ainda
 	// não verificadas).
 	extensoes *verificacao
+	// identidade é a que a pergunta da identidade do Git sugere: a atual do
+	// usuário ou, depois de respondida, a resposta (nil = ainda não lida).
+	identidade *core.IdentidadeGit
 }
 
 // Nova devolve a sessão com a configuração dada, com os módulos de
@@ -106,7 +109,7 @@ func Nova(cfg Config) *Sessao {
 		s.sel[i] = slices.Contains(cfg.Inicial.marcados, m.ID)
 	}
 	p := cfg.Preparo
-	s.esc = core.Escolhas{User: p.Usuario, Wallpaper: p.PapelDeParede, ForcarExtensoes: p.ForcarExtensoes}
+	s.esc = core.Escolhas{User: p.Usuario, Wallpaper: p.PapelDeParede, ForcarExtensoes: p.ForcarExtensoes, IdentidadeGit: p.IdentidadeGit}
 	return s
 }
 
@@ -133,6 +136,7 @@ func (s *Sessao) Contexto(ctx context.Context, esc core.Escolhas, mods []core.Mo
 		ConfigDir:       cfg.ConfigDir,
 		ConfigLegada:    cfg.ConfigLegada,
 		ForcarExtensoes: esc.ForcarExtensoes,
+		IdentidadeGit:   esc.IdentidadeGit,
 		Selecionados:    mods,
 	}
 }

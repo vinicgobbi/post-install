@@ -1,7 +1,7 @@
 # POST — Pós-instalação com TUI
 
 Binário em Go, com interface interativa no terminal (TUI), para configurar uma
-workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core), CachyOS (KDE Plasma ou GNOME) ou Arch Linux (GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
+workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core), CachyOS (KDE Plasma ou GNOME) ou Arch Linux (GNOME) recém-instalada: mirrors, atualização do sistema, Docker,
 VSCode, Go, PHP + SQL Server, ferramentas de terminal (gh, gt (Gitea CLI), nmap, pipx, ffmpeg,
 bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
 ProtonPlus, PrismLauncher), AppImages (ArtCraft Launcher), Tailscale + Trayscale, Chrome, Bitwarden,
@@ -105,7 +105,7 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 | `openlogi` | o `.rpm` da release (SHA-256 conferido), que traz a regra do udev e o agente; remove o `solaar`/`solaar-udev` |
 | `gf75` | o `.rpm` da release (SHA-256 conferido), que traz a regra do udev |
 | `git_gcm` | o `.tar.gz` da release, no mesmo layout do `.deb` (`/usr/local/share/gcm-core`) |
-| `podman` | `podman` + `podman-compose` |
+| `docker` | repositório RPM oficial do Docker; remove antes o `moby-engine`, o `docker-cli` e o `podman-docker` do Fedora, se instalados (veja [Docker](#docker)) |
 | `vscode` / `mise` | repositórios RPM oficiais |
 | `php_sqlserver` | repositório da Microsoft para o **RHEL** (a Microsoft não publica para o Fedora; o módulo avisa), extensões em `/etc/php.d` |
 | `rust` | dependências de compilação do Fedora |
@@ -175,14 +175,14 @@ não funciona por cima de um deployment com base nova. No host, o
 | `camadas` | (só no Silverblue) os pacotes do host, numa transação só |
 | `atualizacao` / `limpeza` | `rpm-ostree upgrade` + `flatpak update` / `flatpak uninstall --unused`, `rpm-ostree cleanup -m` e `dnf clean all` na box |
 | `box_dev` | (só no Silverblue) cria a distrobox `dev` (o `distrobox` entra pelas camadas) |
-| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `claude_code`, `deploy_dev` | na box, como no Fedora |
+| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `claude_code`, `deploy_dev` | na box, como no Fedora; o nome e o e-mail do `git_gcm` vão também para o Git do host |
 | `shell` | Zsh e zoxide (camadas) e Oh My Zsh no host, e também na box; a Nerd Font só no host |
 | `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
 | `openlogi` | o bundle `.flatpak` da release (SHA-256 conferido), com a regra do udev copiada para `/etc/udev/rules.d`; remove o Flatpak do Solaar |
 | `openlogi_config` | a configuração vai para `~/.var/app/org.openlogi.OpenLogi/config/openlogi/` (o Flatpak não vê a home), e o app aberto é fechado antes (`flatpak kill`) |
 | `gf75` | indisponível: não há Flatpak do GF75 |
-| `podman` | o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
+| `podman` | (só no Silverblue, no lugar do `docker`) o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
 | `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
 | `virt_manager` | QEMU/KVM e libvirt nas camadas; o virt-manager pelo Flatpak. Os grupos `libvirt` e `kvm` são copiados de `/usr/lib/group` para o `/etc/group` antes do `usermod` |
@@ -265,7 +265,8 @@ O tema do CachyOS não muda.
 | `mirrors` | `cachyos-rate-mirrors`, que mede e reordena os mirrors do Arch e do CachyOS |
 | `atualizacao` / `limpeza` | `pacman -Syu` / remove os órfãos (`pacman -Qdtq`, se houver) e `pacman -Sc` |
 | `ferramentas` | `github-cli`, `gitea-cli` (o `gt`), `nmap`, `python-pipx`, `ffmpeg`, `btop` e `fuse2`, todos dos repositórios oficiais; remove o pacote `tea`, que saiu dos repositórios |
-| `firefox_thunderbird` / `bitwarden` / `podman` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
+| `firefox_thunderbird` / `bitwarden` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
+| `docker` | `docker`, `docker-buildx` e `docker-compose`, dos repositórios oficiais; remove antes o `podman-docker`, se instalado (veja [Docker](#docker)) |
 | `openlogi` | o `.pkg.tar.zst` da release (SHA-256 conferido) pelo `pacman -U`, sem compilar o PKGBUILD do AUR; remove o `solaar` |
 | `gf75` | indisponível: não há pacote do GF75 para o Arch |
 | `chrome` / `vscode` | AUR (`google-chrome`, `visual-studio-code-bin`) |
@@ -292,7 +293,7 @@ prioridade:
 1. os aplicativos gráficos da lista de `internal/config/flatpaks.go`, pelo
    **Flatpak** (Flathub e, no caso do Sonora, o repositório do projeto);
 2. as ferramentas de sistema e o que precisa de integração nativa
-   (Bitwarden, Firefox, Podman...), pelos **repositórios oficiais**;
+   (Bitwarden, Firefox, Docker...), pelos **repositórios oficiais**;
 3. o que só existe no AUR, pelo binário do
    **[Chaotic-AUR](https://aur.chaotic.cx)**, se houver;
 4. o resto, compilado do **AUR** no commit fixado, como no CachyOS.
@@ -392,8 +393,8 @@ desmarcado sozinho.
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
 | | `openlogi_config` | troca `~/.config/openlogi/config.toml` pelo de `Config/comum/openlogi/config.toml` (botões, roda lateral e anel de ações do mouse do autor, pelo número de série), com backup datado do anterior; o agente para durante a cópia, para não regravar a configuração que tem em memória. Igual, não mexe em nada |
 | | `gf75` | [GF75](https://github.com/vinicgobbi/gf75) (`.deb` da última release, SHA-256 conferido), que controla a iluminação do teclado Epomaker x Aula F75, com a regra UDEV. Depois de instalar, reconecte o cabo do teclado. Só aparece em x86_64, no Ubuntu 24.04 ou mais recente (e no Mint e no Zorin com essa base) e no Fedora |
-| Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME |
-| | `podman` | Podman e podman-compose, rootless (faixas de subuid/subgid para o usuário) |
+| Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME, e o nome e o e-mail dos seus commits (`user.name` e `user.email` globais), perguntados antes da execução |
+| | `docker` | Docker Engine, Buildx e Compose v2 (`docker compose`) pelo repositório oficial; usuário no grupo `docker` (veja [Docker](#docker)). No Silverblue, o módulo é o `podman` |
 | | `vscode` | VSCode (repositório da Microsoft) |
 | | `go` | Go (`golang`) |
 | | `mise` | mise (extrepo ou PPA oficial), ativado no `.zshrc`/`.bashrc` |
@@ -494,6 +495,39 @@ Antes de trocar, o arquivo de fontes anterior é copiado para
 `/var/backups/post-install/<data>/` (o caminho sai no log). Para voltar ao
 mirror antigo, copie-o de volta e rode `sudo apt update`.
 
+## Docker
+
+O módulo `docker` instala o Docker Engine, o Buildx e o Compose v2, inicia o
+serviço e põe o usuário no grupo `docker`. **Saia da sessão e entre de novo**
+para usar o `docker` sem `sudo`.
+
+- **Repositório:** o oficial do Docker no apt e no dnf (no Mint e no Zorin,
+  com o codinome da base Ubuntu) e os da distribuição no CachyOS e no Arch.
+- **Pacotes conflitantes:** antes, ele remove só os que estiverem
+  instalados: os da lista da documentação do
+  [Ubuntu](https://docs.docker.com/engine/install/ubuntu/) e do
+  [Fedora](https://docs.docker.com/engine/install/fedora/) e os que ela não
+  cita, mas impedem a instalação (o Moby do Fedora e o `podman-docker`). O
+  `/var/lib/docker` e o `/var/lib/containerd` não são apagados.
+- **No Arch e no CachyOS**, se o kernel tiver sido atualizado sem reiniciar,
+  o Docker pode não iniciar. O módulo avisa, e ele inicia no próximo boot.
+
+O módulo entrou no lugar do `podman`, que só continua no
+[Silverblue](#no-fedora-silverblue). Quem já usa o Podman não perde nada: o
+pacote, os containers, as imagens e a configuração ficam. Nas outras
+distribuições, `--modules podman` só mostra um aviso e não instala o Docker no
+lugar, e `--skip podman` pula o `docker`.
+
+Dois riscos para conhecer:
+
+- **O grupo `docker` equivale a acesso root.** Quem está nele consegue montar
+  `/` num container e alterar qualquer arquivo da máquina, sem senha.
+- **As portas publicadas ignoram o firewall.** O Docker cria as próprias
+  regras, e uma porta aberta com `-p 8080:80` (ou `ports:` no Compose) fica
+  acessível pela rede mesmo que o ufw ou o firewalld a bloqueie. Para usá-la
+  só na própria máquina, publique em `127.0.0.1`: `-p 127.0.0.1:8080:80`.
+  Veja a [documentação](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
+
 ## mise (Node, pnpm, Rust)
 
 O módulo `mise` instala o [mise](https://mise.jdx.dev) pelo repositório
@@ -590,28 +624,32 @@ Releases anteriores a essa mudança não têm atestado.
      abaixo mostra a descrição do módulo e as dependências
    - marcar um módulo marca as dependências dele; desmarcar uma dependência
      desmarca quem depende dela (com aviso na tela)
-   - ao confirmar o checklist (`enter`), as telas 4 e 5 seguem o que ficou
+   - ao confirmar o checklist (`enter`), as telas 4 a 6 seguem o que ficou
      marcado nele; voltar da confirmação (`esc`) e confirmar de novo as
      recalcula
-4. Se o módulo `papel_parede` estiver marcado no checklist, pergunta qual
+4. Se o módulo `git_gcm` estiver marcado no checklist, pergunta o nome e o
+   e-mail dos commits, já preenchidos com os da configuração global do Git
+   do usuário, se houver. Com os dois vazios, a configuração não é alterada.
+   A tela é pulada com `--git-name` e `--git-email`.
+5. Se o módulo `papel_parede` estiver marcado no checklist, pergunta qual
    papel de parede aplicar, entre as imagens de `Wallpapers/` (com resolução
    e tamanho), ou "Não alterar", que desmarca o módulo. A tela é pulada se a
    pasta estiver vazia ou se vier `--wallpaper`.
-5. Se o módulo `extensoes` estiver marcado no checklist e alguma extensão do
+6. Se o módulo `extensoes` estiver marcado no checklist e alguma extensão do
    GNOME de `Config/gnome/extensoes.txt` não tiver versão compatível com o
    GNOME Shell da máquina, lista essas extensões (desmarcadas) para instalar
    mesmo assim, se quiser — veja [Extensões do GNOME](#extensões-do-gnome). A
    verificação só roda nesse momento, e a tela é pulada com `--force-extensions`.
-6. Confirmação com a lista do que vai rodar, já com as respostas aplicadas (e o papel de parede, as extensões forçadas
+7. Confirmação com a lista do que vai rodar, já com as respostas aplicadas (e a identidade do Git, o papel de parede, as extensões forçadas
    e, com o motivo, os módulos marcados com ⚠).
-7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
+8. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
    interrompe o comando em andamento. Um `SIGTERM`, `SIGINT` ou `SIGHUP`
    (terminal fechado) cancela do mesmo jeito, sem confirmação: o programa
    espera o comando atual encerrar e os passos de limpeza (ex.: voltar o
    plasmashell) antes de sair, para não deixar processos órfãos.
-8. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
+9. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
    também fica impresso no terminal depois que a TUI fecha).
 
 Se um módulo falha, os seguintes continuam rodando — exceto os que dependem
@@ -622,7 +660,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | Flag | Descrição |
 |------|-----------|
 | `--user NOME` | usuário alvo (pula a pergunta) |
-| `--modules a,b` | seleciona só esses módulos (IDs de `--list`) |
+| `--modules a,b` | seleciona só esses módulos (IDs de `--list`); os que não existem no sistema são ignorados com um aviso |
 | `--skip a,b` | desmarca esses módulos |
 | `--perfil NOME` | módulos marcados: `essencial` (padrão), `dev` ou `completo` (veja [Perfis](#perfis)); `--modules` o ignora |
 | `--dry-run` | simula: lista comandos/arquivos sem alterar nada (não exige root) |
@@ -632,6 +670,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--list` | lista os módulos e sai |
 | `--force-extensions a,b` | extensões do GNOME sem versão compatível a instalar mesmo assim (ou `none`); sem ela, pergunta |
 | `--wallpaper NOME` | papel de parede a aplicar (nome do arquivo, ou `none` para não alterar); sem ela, a TUI pergunta |
+| `--git-name NOME` / `--git-email EMAIL` | nome e e-mail dos commits que o `git_gcm` grava no Git do usuário (os dois juntos); sem elas, pergunta. Sem terminal, a configuração atual fica como está |
 | `--ovpn-dir` / `--claude-dir` / `--wallpapers-dir` / `--config-dir` / `--log-dir` | pastas de `.ovpn`, configuração do Claude Code, papéis de parede, configuração dos desktops e logs (padrão: `OVPN/`, `Claude/`, `Wallpapers/`, `Config/` e `logs/` ao lado do binário). `--gnome-dir` é o nome antigo de `--config-dir` e continua valendo; uma pasta no formato antigo, com os arquivos soltos, também |
 | `--no-update-check` | não verifica se há versão nova do post-install |
 | `--allow-untested-version` | segue, sem perguntar, numa versão da distribuição mais nova que as testadas (por sua conta e risco) |
@@ -751,7 +790,7 @@ internal/
     pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
     repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
     usuario/                #   home do usuário alvo, grupos e backups da configuração dele
-    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e Oh My Zsh, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
+    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e Oh My Zsh, mise, Docker, Podman (Silverblue), Claude Code, Tailscale, ufw, OpenVPN, libvirt)
     release/                #   assets das releases do GitHub, com o SHA-256 conferido
     openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente, a remoção do Solaar e a configuração do autor
     gf75/                   #   GF75 (teclado Aula F75) pelo .deb ou .rpm das releases do GitHub
@@ -1305,8 +1344,14 @@ scripts/reexecucao.sh docker.io/library/ubuntu:26.04 go,mise,node ./post-install
 ```
 
 O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04,
-no Fedora 44 e no Arch Linux. Ele não cobre sessão gráfica, systemd, rpm-ostree nem o
+no Fedora 44 e no Arch Linux. Ele não cobre sessão gráfica, rpm-ostree nem o
 CachyOS.
+
+Com o módulo `docker` na lista, o contêiner sobe com o systemd e
+`--privileged`, para o serviço iniciar de verdade, e o script confere, como o
+usuário e sem `sudo`, o `docker run hello-world`, o `docker compose version` e
+o `docker buildx version`. Um contêiner `--privileged` tem acesso ao kernel da
+máquina: prefira rodar esse caso numa VM descartável ou no CI.
 
 ## Versionamento e releases
 
@@ -1344,11 +1389,14 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 ## Segurança
 
 - **Grupos com poder de root.** O usuário alvo entra nos grupos
-  `libvirt`/`kvm` (módulo `virt_manager`). Quem está no `libvirt` consegue
-  virar root (ex.: montando `/` numa VM) — é o comportamento normal numa
-  workstation de desenvolvimento, mas vale saber. O Podman roda rootless e
+  `docker` (módulo `docker`) e `libvirt`/`kvm` (módulo `virt_manager`). Quem
+  está no `docker` ou no `libvirt` consegue virar root (ex.: montando `/` num
+  container ou numa VM) — é o comportamento normal numa workstation de
+  desenvolvimento, mas vale saber. No Silverblue, o Podman roda rootless e
   não precisa de grupo: os contêineres têm só os privilégios do usuário.
-- **Chaves de repositório conferidas.** As chaves de Microsoft,
+- **Portas de containers e o firewall.** As portas publicadas pelo Docker
+  ignoram as regras do ufw e do firewalld (veja [Docker](#docker)).
+- **Chaves de repositório conferidas.** As chaves de Docker, Microsoft,
   GitHub CLI, Mozilla, Google, Tailscale e Chaotic-AUR são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
 - **Versões fixadas.** Os repositórios executados (o Oh My Zsh e os plugins

@@ -182,6 +182,7 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 			"getent -s files passwd ana":              "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
 			"getent passwd ana":                       "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
 			"getent group kvm":                        "kvm:x:993:\n",
+			"getent group docker":                     "docker:x:984:\n", // criado pelos pacotes do Docker, que o dry-run não instala
 			"id -u ana":                               "1000\n",
 			"snap list firefox":                       "firefox 140.0 6000 latest/stable mozilla** -\n",
 			"snap list thunderbird":                   "thunderbird 140.0 800 latest/stable canonical** -\n",
@@ -353,6 +354,7 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 			"[ana] gsettings get org.gnome.shell disabled-extensions": "@as []\n",
 			"rpm -q NetworkManager-openvpn-gnome":                     "NetworkManager-openvpn-gnome-1.12.5-1.fc44.x86_64\n",
 			"getent group kvm":                                        "kvm:x:36:qemu\n",
+			"getent group docker":                                     "docker:x:984:\n",
 			"nmcli -g NAME,UUID,TYPE connection show":                 "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\n",
 			"rpm -qa libreoffice*":                                    "libreoffice-core-26.8.1.1-1.fc44.x86_64\nlibreoffice-writer-26.8.1.1-1.fc44.x86_64\n",
 		},
@@ -730,6 +732,9 @@ func rodarCenario(t *testing.T, c cenario) string {
 	// consulta para sugeri-lo e conferir a resposta.
 	c.host.comandos["logname"] = "ana\n"
 	c.host.comandos["id -u -- ana"] = "1000\n"
+	// A identidade atual do Git, que a sessão lê para sugerir na pergunta.
+	c.host.comandos["git config --file /home/ana/.gitconfig --get user.name"] = "Ana\n"
+	c.host.comandos["git config --file /home/ana/.gitconfig --get user.email"] = "ana@antigo.test\n"
 	configDir := dirPacote + "/Config"
 	pr := sessao.Preparo{Interativo: true}
 	if c.wallpaper == "" {
@@ -758,6 +763,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 	s.MarcarTodos()
 	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
 		sessao.PerguntaUsuario:       {Usuario: "ana"},
+		sessao.PerguntaIdentidadeGit: {IdentidadeGit: core.IdentidadeGit{Nome: "Ana D'Ávila", Email: "ana@exemplo.test"}},
 		sessao.PerguntaPapelDeParede: {PapelDeParede: c.wallpaper},
 		sessao.PerguntaExtensoes:     {Extensoes: c.forcar},
 		sessao.PerguntaConfirmacao:   {Sim: true},

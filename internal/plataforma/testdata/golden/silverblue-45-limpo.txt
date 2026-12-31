@@ -151,11 +151,14 @@
 [PASSO] [15/35] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz -> /tmp/post-install-teste/gcm.tar.gz
-[INFO] [dry-run] [box dev] dnf install -y git
+[INFO] [dry-run] [box dev] dnf install -y git libicu
 [INFO] [dry-run] [box dev] rm -rf /usr/local/share/gcm-core
 [INFO] [dry-run] [box dev] mkdir -p -m 755 /usr/local/share/gcm-core
 [INFO] [dry-run] [box dev] tar --no-same-owner -xzf /run/host/tmp/post-install-teste/gcm.tar.gz -C /usr/local/share/gcm-core
 [INFO] [dry-run] [box dev] ln -sfn ../share/gcm-core/git-credential-manager /usr/local/bin/git-credential-manager
+[INFO] [dry-run] [box dev] como ana: git config --global user.name 'Ana D'\''Ávila' && git config --global user.email 'ana@exemplo.test'
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git config --global user.name 'Ana D'\''Ávila' && git config --global user.email 'ana@exemplo.test'; )'
+[OK] Identidade do Git de ana: Ana D'Ávila <ana@exemplo.test>.
 [INFO] [dry-run] [box dev] como ana: git-credential-manager configure && git config --global credential.credentialStore secretservice
 [OK] Git Credential Manager instalado e configurado para ana.
 

@@ -107,6 +107,7 @@ const (
 	stateUser state = iota
 	stateAtualizacao
 	stateVersao
+	stateIdentidade
 	stateWallpaper
 	stateExtensoes
 	stateVerificando
@@ -138,6 +139,12 @@ type Model struct {
 	userErr    string
 	userChoice int  // 0 = usuário detectado, 1 = outro
 	typing     bool // campo de texto visível
+
+	// Os campos da identidade do Git, o que tem o foco e o erro da
+	// resposta.
+	gitCampos [2]textinput.Model
+	gitFoco   int
+	gitErr    string
 
 	wallCursor int
 	extCursor  int
@@ -209,7 +216,7 @@ func New(cfg Config) Model {
 }
 
 // avancar vai para a tela da próxima pergunta da sessão. As que dependem
-// da seleção (papel de parede, extensões e confirmação) a sessão só faz
+// da seleção (identidade do Git, papel de parede, extensões e confirmação) a sessão só faz
 // depois de o checklist ser confirmado. Os avisos do que a sessão decidiu
 // sem perguntar ficam para a confirmação; a atualização, sem como
 // aplicá-la, é recusada. Sem perguntas, inicia a execução.
@@ -274,6 +281,9 @@ func (m *Model) tela(p sessao.Pergunta) (state, bool) {
 			m.input.Focus()
 		}
 		return stateUser, true
+	case sessao.PerguntaIdentidadeGit:
+		m.prepararIdentidade(p.IdentidadeGit.Atual)
+		return stateIdentidade, true
 	case sessao.PerguntaPapelDeParede:
 		return stateWallpaper, true
 	case sessao.PerguntaExtensoes:
@@ -286,8 +296,8 @@ func (m *Model) tela(p sessao.Pergunta) (state, bool) {
 
 // responder entrega r à sessão e vai para a próxima pergunta.
 func (m Model) responder(r sessao.Resposta) (tea.Model, tea.Cmd) {
-	// Só a resposta do usuário pode ser recusada, e ela passa por
-	// chooseUser, que mostra o erro.
+	// Só as respostas do usuário e da identidade do Git podem ser recusadas,
+	// e as telas delas entregam a resposta e mostram o erro.
 	_ = m.cfg.Sessao.Responder(r)
 	cmd := m.avancar()
 	return m, cmd
@@ -386,6 +396,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateAtualizacao(msg)
 		case stateVersao:
 			return m.updateVersao(msg)
+		case stateIdentidade:
+			return m.updateIdentidade(msg)
 		case stateWallpaper:
 			return m.updateWallpaper(msg)
 		case stateExtensoes:
@@ -403,10 +415,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	if m.state == stateUser {
+	switch m.state {
+	case stateUser:
 		var cmd tea.Cmd
 		m.input, cmd = m.input.Update(msg)
 		return m, cmd
+	case stateIdentidade:
+		return m.digitarIdentidade(msg)
 	}
 	return m, nil
 }
@@ -733,6 +748,9 @@ func (m Model) viewConfirm() string {
 	esc := m.cfg.Sessao.Escolhas()
 	roda := func(id string) bool {
 		return slices.ContainsFunc(selecionados, func(mod core.Module) bool { return mod.ID == id })
+	}
+	if roda(core.IDGit) && !esc.IdentidadeGit.Vazia() {
+		b.WriteString(subtleStyle.Render("Identidade do Git: ") + accentStyle.Render(esc.IdentidadeGit.String()) + "\n\n")
 	}
 	if roda(core.IDPapelDeParede) {
 		nome := "não alterar"
@@ -1141,6 +1159,8 @@ func (m Model) View() string {
 		v = m.viewAtualizacao()
 	case stateVersao:
 		v = m.viewVersao()
+	case stateIdentidade:
+		v = m.viewIdentidade()
 	case stateWallpaper:
 		v = m.viewWallpaper()
 	case stateExtensoes:

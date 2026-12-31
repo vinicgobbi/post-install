@@ -24,6 +24,11 @@ const (
 	// (downloads.claude.ai/keys/claude-code.asc; o fingerprint está em
 	// code.claude.com/docs/en/setup).
 	FprClaudeCode = "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE"
+	// Docker Release (CE deb) e (CE rpm) <docker@docker.com>: cada
+	// repositório tem a sua (download.docker.com/linux/ubuntu/gpg e
+	// download.docker.com/linux/fedora/gpg).
+	FprDockerAPT = "9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+	FprDockerRPM = "060A61C51B558A7F742B77AAC52FEB6B621E9F35"
 	// Chave primária do Chaotic-AUR (Pedro Henrique Lara Campos), que assina
 	// o chaotic-keyring e a lista de mirrors (aur.chaotic.cx/docs).
 	FprChaoticAUR = "EF925EA60F33D0CB85C44AD13056513887B78AEB"

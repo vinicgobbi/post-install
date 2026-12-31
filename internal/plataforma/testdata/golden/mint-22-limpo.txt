@@ -143,20 +143,29 @@
 [PASSO] [16/35] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v2.6.1/gcm-linux-x64-2.6.1.deb -> /tmp/post-install-teste/gcm.deb
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git /tmp/post-install-teste/gcm.deb
+[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y git ^libicu[0-9]+$ /tmp/post-install-teste/gcm.deb
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git config --global user.name 'Ana D'\''Ávila' && git config --global user.email 'ana@exemplo.test'; )'
+[OK] Identidade do Git de ana: Ana D'Ávila <ana@exemplo.test>.
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git-credential-manager configure && git config --global credential.credentialStore secretservice; )'
 [OK] Git Credential Manager instalado e configurado para ana.
 
-== podman (Podman)
-[PASSO] [17/35] Podman
-[INFO] Instalando o Podman e o podman-compose...
-[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y podman podman-compose uidmap
-[INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
-[INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
-  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
-  | unqualified-search-registries = ["docker.io"]
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; podman system migrate; )'
-[OK] Podman e podman-compose instalados para ana (rootless).
+== docker (Docker)
+[PASSO] [17/35] Docker
+[INFO] Instalando o Docker Engine, o Buildx e o Compose...
+[INFO] [dry-run] baixar https://download.docker.com/linux/ubuntu/gpg -> /tmp/post-install-teste/docker.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/docker.asc /etc/apt/keyrings/docker.asc
+[INFO] [dry-run] escrever /etc/apt/sources.list.d/docker.sources (152 bytes)
+  | Types: deb
+  | URIs: https://download.docker.com/linux/ubuntu
+  | Suites: noble
+  | Components: stable
+  | Architectures: amd64
+  | Signed-By: /etc/apt/keyrings/docker.asc
+[INFO] [dry-run] LC_ALL=C apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold update
+[INFO] [dry-run] apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+[INFO] [dry-run] systemctl enable --now docker
+[INFO] [dry-run] usermod -aG docker ana
+[OK] Docker instalado. 'ana' foi adicionado ao grupo docker, que equivale a acesso root: saia da sessão e entre de novo para usar o docker sem sudo.
 
 == vscode (Visual Studio Code)
 [PASSO] [18/35] Visual Studio Code
@@ -331,6 +340,14 @@ comando: [ana] flatpak info io.github.nolight132.sonora
 comando: dpkg -s network-manager-openvpn
 comando: dpkg -s packages-microsoft-prod
 comando: dpkg -s solaar
+comando: dpkg-query -W -f ${db:Status-Status} containerd
+comando: dpkg-query -W -f ${db:Status-Status} docker-buildx
+comando: dpkg-query -W -f ${db:Status-Status} docker-compose
+comando: dpkg-query -W -f ${db:Status-Status} docker-compose-v2
+comando: dpkg-query -W -f ${db:Status-Status} docker-doc
+comando: dpkg-query -W -f ${db:Status-Status} docker.io
+comando: dpkg-query -W -f ${db:Status-Status} podman-docker
+comando: dpkg-query -W -f ${db:Status-Status} runc
 comando: flatpak info io.github.pwr_solaar.solaar
 comando: getent group libvirt
 comando: php -r echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;

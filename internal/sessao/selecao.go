@@ -47,7 +47,7 @@ func SelecionarInicial(mods []core.Module, conhecidos []string, p SelecaoInicial
 	for i, m := range mods {
 		ids[i] = m.ID
 	}
-	parse := func(lista string) ([]string, error) {
+	parse := func(lista string, pular bool) ([]string, error) {
 		var out []string
 		for _, id := range strings.Split(lista, ",") {
 			id = strings.TrimSpace(id)
@@ -61,6 +61,15 @@ func SelecionarInicial(mods []core.Module, conhecidos []string, p SelecaoInicial
 			case !slices.Contains(conhecidos, id):
 				return nil, fmt.Errorf("módulo desconhecido: %q (veja --list)", id)
 			case !slices.Contains(ids, id):
+				if novo, ok := core.Substitutos[id]; ok && slices.Contains(ids, novo) {
+					if pular {
+						avisos = append(avisos, fmt.Sprintf("O módulo %q deu lugar ao %q neste sistema: pulando o %q.", id, novo, novo))
+						out = append(out, novo)
+					} else {
+						avisos = append(avisos, fmt.Sprintf("O módulo %q deu lugar ao %q neste sistema e foi ignorado; para instalar o %q, use --modules %s.", id, novo, novo, novo))
+					}
+					continue
+				}
 				avisos = append(avisos, fmt.Sprintf("Módulo %q não está disponível neste sistema: ignorado.", id))
 				continue
 			}
@@ -68,18 +77,20 @@ func SelecionarInicial(mods []core.Module, conhecidos []string, p SelecaoInicial
 		}
 		return out, nil
 	}
-	so, err := parse(p.Modulos)
+	so, err := parse(p.Modulos, false)
 	if err != nil {
 		return Inicial{}, avisos[:doPerfil], err
 	}
-	pular, err := parse(p.Pular)
+	pular, err := parse(p.Pular, true)
 	if err != nil {
 		return Inicial{}, avisos[:doPerfil], err
 	}
 	ini.modulosDados = p.Modulos != ""
 	for i, id := range ids {
 		marcado := slices.Contains(so, id)
-		if len(so) == 0 {
+		// Pela flag, e não por len(so): se nenhum ID dado existe neste
+		// sistema, nada fica marcado, em vez de o perfil inteiro rodar.
+		if !ini.modulosDados {
 			marcado = core.NoPerfil(mods[i], p.Perfil)
 		}
 		if marcado && !slices.Contains(pular, id) {

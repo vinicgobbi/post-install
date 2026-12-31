@@ -8,8 +8,13 @@
 # O BINARIO é o post-install compilado (estático). Usa o docker ou, sem ele,
 # o podman.
 #
-# O contêiner não tem sessão gráfica, systemd nem rpm-ostree: os módulos do
-# desktop, os serviços (libvirtd, tailscaled) e o Silverblue ficam de fora.
+# O contêiner não tem sessão gráfica nem rpm-ostree: os módulos do desktop e o
+# Silverblue ficam de fora.
+#
+# Com o módulo docker na lista, o systemd roda como o PID 1, para o serviço
+# iniciar de verdade, e no fim o Docker é usado como o usuário alvo. Isso
+# exige um contêiner --privileged, que tem acesso ao kernel da máquina: rode
+# numa máquina descartável (como a do CI). Sem ele, não há systemd.
 set -euo pipefail
 
 if [ $# -ne 3 ]; then
@@ -23,8 +28,69 @@ binario=$(realpath "$3")
 motor=docker
 command -v docker >/dev/null || motor=podman
 
+# rodar_dentro roda como root, num contêiner da imagem, o script da entrada.
+rodar_dentro() {
+	"$motor" run --rm -i -v "$binario:/post-install:ro" -e MODULOS="$modulos" "$imagem" bash -s
+}
+
+# rodar_com_systemd é o rodar_dentro com o systemd como o PID 1. Os serviços
+# que mexeriam no hardware ou no kernel da máquina ficam mascarados. Os dados
+# do Docker ficam em volumes, porque o overlayfs não funciona sobre outro, e o
+# /usr/lib/modules é o do kernel em uso, como numa máquina de verdade.
+rodar_com_systemd() {
+	local nome=reexecucao-$$ opcoes=(--privileged --cgroupns=private --tmpfs /run)
+	[ "$motor" = docker ] || opcoes=(--privileged --systemd=always)
+	# Roda dentro do contêiner: instala o systemd, se faltar, e passa a ele.
+	local preparo
+	preparo=$(
+		cat <<'PREPARO'
+set -e
+mkdir -p /etc/systemd/system
+for s in systemd-udevd.service systemd-udev-trigger.service systemd-udevd-kernel.socket \
+	systemd-udevd-control.socket systemd-modules-load.service systemd-sysctl.service \
+	systemd-resolved.service systemd-networkd.service systemd-timesyncd.service \
+	systemd-oomd.service apparmor.service getty.target console-getty.service; do
+	ln -sf /dev/null "/etc/systemd/system/$s"
+done
+if command -v apt-get >/dev/null; then
+	for tentativa in 1 2 3 4 5; do
+		apt-get -qq update && break
+		[ "$tentativa" -lt 5 ] || exit 1
+		sleep 30
+	done
+	DEBIAN_FRONTEND=noninteractive apt-get -qq install -y systemd systemd-sysv dbus >/dev/null
+elif command -v dnf >/dev/null; then
+	dnf -q install -y systemd >/dev/null
+fi
+exec /sbin/init --unit=multi-user.target
+PREPARO
+	)
+	# shellcheck disable=SC2064 # o nome é o de agora
+	trap "'$motor' rm -f -v '$nome' >/dev/null 2>&1 || true" EXIT
+	"$motor" run -d --name "$nome" "${opcoes[@]}" \
+		-v "$binario:/post-install:ro" -v /lib/modules:/usr/lib/modules:ro \
+		-v /var/lib/docker -v /var/lib/containerd \
+		"$imagem" bash -c "$preparo" >/dev/null
+	local estado=
+	until [ "$estado" = running ] || [ "$estado" = degraded ]; do
+		if [ "$("$motor" inspect -f '{{.State.Running}}' "$nome")" != true ] || [ "$SECONDS" -gt 420 ]; then
+			echo "O systemd não subiu no contêiner:" >&2
+			"$motor" logs "$nome" 2>&1 | tail -n 40 >&2
+			return 1
+		fi
+		sleep 2
+		estado=$("$motor" exec "$nome" systemctl is-system-running 2>/dev/null) || true
+	done
+	"$motor" exec -i -e MODULOS="$modulos" "$nome" bash -s
+}
+
+case ",$modulos," in
+*,docker,*) executar=rodar_com_systemd ;;
+*) executar=rodar_dentro ;;
+esac
+
 # O script abaixo roda dentro do contêiner, como root.
-"$motor" run --rm -i -v "$binario:/post-install:ro" -e MODULOS="$modulos" "$imagem" bash -s <<'DENTRO'
+"$executar" <<'DENTRO'
 set -euo pipefail
 
 # O post-install só aceita os sistemas com desktop: o contêiner ganha um
@@ -80,6 +146,13 @@ rodar() {
 	echo "::endgroup::"
 }
 
+case ",$MODULOS," in
+*,docker,*)
+	# Numa falha, o log do serviço diz o motivo.
+	trap '[ $? -eq 0 ] || journalctl -u docker -u containerd --no-pager -n 60 >&2' EXIT
+	;;
+esac
+
 rodar 1
 estado > /tmp/estado1
 rodar 2
@@ -89,4 +162,16 @@ if ! diff -u /tmp/estado1 /tmp/estado2; then
 	exit 1
 fi
 echo "A segunda execução não mudou nada."
+
+case ",$MODULOS," in
+*,docker,*)
+	# O su abre uma sessão nova, já com o grupo docker. A imagem vai fixada
+	# pelo digest (hello-world:latest).
+	systemctl is-enabled docker
+	systemctl is-active docker
+	su - ana -c 'set -e; docker version; docker compose version; docker buildx version
+		docker run --rm hello-world@sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1'
+	echo "O Docker funciona sem sudo para o usuário."
+	;;
+esac
 DENTRO
