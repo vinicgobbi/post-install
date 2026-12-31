@@ -61,6 +61,9 @@ type Ctx struct {
 	// ForcarExtensoes são as extensões sem versão compatível que o usuário
 	// pediu para instalar mesmo assim.
 	ForcarExtensoes []string
+	// IdentidadeGit é o nome e o e-mail dos commits do usuário (vazia = não
+	// alterar).
+	IdentidadeGit IdentidadeGit
 	// Selecionados são os módulos desta execução (o camadas junta os pacotes
 	// deles).
 	Selecionados []Module
@@ -140,6 +143,7 @@ type Escolhas struct {
 	User            string
 	Wallpaper       string
 	ForcarExtensoes []string
+	IdentidadeGit   IdentidadeGit
 }
 
 // ExtensaoIncompativel é uma extensão do GNOME sem versão compatível com o

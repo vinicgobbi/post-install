@@ -128,3 +128,35 @@ func TestModoTextoNoTerminal(t *testing.T) {
 		t.Errorf("escolhas %+v, módulos %q", esc, mods)
 	}
 }
+
+// No modo texto, Enter mantém o valor atual, uma resposta inválida repete a
+// pergunta, e sem nome (ou com o fim da entrada) nada muda.
+func TestPromptIdentidadeGit(t *testing.T) {
+	atual := core.IdentidadeGit{Nome: "Ana", Email: "ana@exemplo.test"}
+	casos := map[string]struct {
+		atual   core.IdentidadeGit
+		entrada string
+		want    core.IdentidadeGit
+	}{
+		"mantém":         {atual, "\n\n", atual},
+		"troca o e-mail": {atual, "\nnova@exemplo.test\n", core.IdentidadeGit{Nome: "Ana", Email: "nova@exemplo.test"}},
+		"não configura":  {core.IdentidadeGit{}, "\n", core.IdentidadeGit{}},
+		"repete":         {core.IdentidadeGit{}, "Ana\nana\nAna\nana@exemplo.test\n", atual},
+		"fim da entrada": {atual, "Bia\n", core.IdentidadeGit{}},
+	}
+	antigo := stdin
+	defer func() { stdin = antigo }()
+	for nome, c := range casos {
+		t.Run(nome, func(t *testing.T) {
+			stdin = bufio.NewReader(strings.NewReader(c.entrada))
+			var got core.IdentidadeGit
+			promptIdentidadeGit(&plain.Printer{W: &bytes.Buffer{}}, c.atual, func(id core.IdentidadeGit) error {
+				got = id
+				return id.Conferir()
+			})
+			if got != c.want {
+				t.Errorf("identidade %q, queria %q", got, c.want)
+			}
+		})
+	}
+}

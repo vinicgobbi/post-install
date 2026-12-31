@@ -175,7 +175,7 @@ não funciona por cima de um deployment com base nova. No host, o
 | `camadas` | (só no Silverblue) os pacotes do host, numa transação só |
 | `atualizacao` / `limpeza` | `rpm-ostree upgrade` + `flatpak update` / `flatpak uninstall --unused`, `rpm-ostree cleanup -m` e `dnf clean all` na box |
 | `box_dev` | (só no Silverblue) cria a distrobox `dev` (o `distrobox` entra pelas camadas) |
-| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `claude_code`, `deploy_dev` | na box, como no Fedora |
+| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `claude_code`, `deploy_dev` | na box, como no Fedora; o nome e o e-mail do `git_gcm` vão também para o Git do host |
 | `shell` | Zsh e zoxide (camadas) e Oh My Zsh no host, e também na box; a Nerd Font só no host |
 | `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
@@ -393,7 +393,7 @@ desmarcado sozinho.
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
 | | `openlogi_config` | troca `~/.config/openlogi/config.toml` pelo de `Config/comum/openlogi/config.toml` (botões, roda lateral e anel de ações do mouse do autor, pelo número de série), com backup datado do anterior; o agente para durante a cópia, para não regravar a configuração que tem em memória. Igual, não mexe em nada |
 | | `gf75` | [GF75](https://github.com/vinicgobbi/gf75) (`.deb` da última release, SHA-256 conferido), que controla a iluminação do teclado Epomaker x Aula F75, com a regra UDEV. Depois de instalar, reconecte o cabo do teclado. Só aparece em x86_64, no Ubuntu 24.04 ou mais recente (e no Mint e no Zorin com essa base) e no Fedora |
-| Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME |
+| Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME, e o nome e o e-mail dos seus commits (`user.name` e `user.email` globais), perguntados antes da execução |
 | | `docker` | Docker Engine, Buildx e Compose v2 (`docker compose`) pelo repositório oficial; usuário no grupo `docker` (veja [Docker](#docker)). No Silverblue, o módulo é o `podman` |
 | | `vscode` | VSCode (repositório da Microsoft) |
 | | `go` | Go (`golang`) |
@@ -624,28 +624,32 @@ Releases anteriores a essa mudança não têm atestado.
      abaixo mostra a descrição do módulo e as dependências
    - marcar um módulo marca as dependências dele; desmarcar uma dependência
      desmarca quem depende dela (com aviso na tela)
-   - ao confirmar o checklist (`enter`), as telas 4 e 5 seguem o que ficou
+   - ao confirmar o checklist (`enter`), as telas 4 a 6 seguem o que ficou
      marcado nele; voltar da confirmação (`esc`) e confirmar de novo as
      recalcula
-4. Se o módulo `papel_parede` estiver marcado no checklist, pergunta qual
+4. Se o módulo `git_gcm` estiver marcado no checklist, pergunta o nome e o
+   e-mail dos commits, já preenchidos com os da configuração global do Git
+   do usuário, se houver. Com os dois vazios, a configuração não é alterada.
+   A tela é pulada com `--git-name` e `--git-email`.
+5. Se o módulo `papel_parede` estiver marcado no checklist, pergunta qual
    papel de parede aplicar, entre as imagens de `Wallpapers/` (com resolução
    e tamanho), ou "Não alterar", que desmarca o módulo. A tela é pulada se a
    pasta estiver vazia ou se vier `--wallpaper`.
-5. Se o módulo `extensoes` estiver marcado no checklist e alguma extensão do
+6. Se o módulo `extensoes` estiver marcado no checklist e alguma extensão do
    GNOME de `Config/gnome/extensoes.txt` não tiver versão compatível com o
    GNOME Shell da máquina, lista essas extensões (desmarcadas) para instalar
    mesmo assim, se quiser — veja [Extensões do GNOME](#extensões-do-gnome). A
    verificação só roda nesse momento, e a tela é pulada com `--force-extensions`.
-6. Confirmação com a lista do que vai rodar, já com as respostas aplicadas (e o papel de parede, as extensões forçadas
+7. Confirmação com a lista do que vai rodar, já com as respostas aplicadas (e a identidade do Git, o papel de parede, as extensões forçadas
    e, com o motivo, os módulos marcados com ⚠).
-7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
+8. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
    interrompe o comando em andamento. Um `SIGTERM`, `SIGINT` ou `SIGHUP`
    (terminal fechado) cancela do mesmo jeito, sem confirmação: o programa
    espera o comando atual encerrar e os passos de limpeza (ex.: voltar o
    plasmashell) antes de sair, para não deixar processos órfãos.
-8. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
+9. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
    também fica impresso no terminal depois que a TUI fecha).
 
 Se um módulo falha, os seguintes continuam rodando — exceto os que dependem
@@ -666,6 +670,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--list` | lista os módulos e sai |
 | `--force-extensions a,b` | extensões do GNOME sem versão compatível a instalar mesmo assim (ou `none`); sem ela, pergunta |
 | `--wallpaper NOME` | papel de parede a aplicar (nome do arquivo, ou `none` para não alterar); sem ela, a TUI pergunta |
+| `--git-name NOME` / `--git-email EMAIL` | nome e e-mail dos commits que o `git_gcm` grava no Git do usuário (os dois juntos); sem elas, pergunta. Sem terminal, a configuração atual fica como está |
 | `--ovpn-dir` / `--claude-dir` / `--wallpapers-dir` / `--config-dir` / `--log-dir` | pastas de `.ovpn`, configuração do Claude Code, papéis de parede, configuração dos desktops e logs (padrão: `OVPN/`, `Claude/`, `Wallpapers/`, `Config/` e `logs/` ao lado do binário). `--gnome-dir` é o nome antigo de `--config-dir` e continua valendo; uma pasta no formato antigo, com os arquivos soltos, também |
 | `--no-update-check` | não verifica se há versão nova do post-install |
 | `--allow-untested-version` | segue, sem perguntar, numa versão da distribuição mais nova que as testadas (por sua conta e risco) |

@@ -732,6 +732,9 @@ func rodarCenario(t *testing.T, c cenario) string {
 	// consulta para sugeri-lo e conferir a resposta.
 	c.host.comandos["logname"] = "ana\n"
 	c.host.comandos["id -u -- ana"] = "1000\n"
+	// A identidade atual do Git, que a sessão lê para sugerir na pergunta.
+	c.host.comandos["git config --file /home/ana/.gitconfig --get user.name"] = "Ana\n"
+	c.host.comandos["git config --file /home/ana/.gitconfig --get user.email"] = "ana@antigo.test\n"
 	configDir := dirPacote + "/Config"
 	pr := sessao.Preparo{Interativo: true}
 	if c.wallpaper == "" {
@@ -760,6 +763,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 	s.MarcarTodos()
 	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
 		sessao.PerguntaUsuario:       {Usuario: "ana"},
+		sessao.PerguntaIdentidadeGit: {IdentidadeGit: core.IdentidadeGit{Nome: "Ana D'Ávila", Email: "ana@exemplo.test"}},
 		sessao.PerguntaPapelDeParede: {PapelDeParede: c.wallpaper},
 		sessao.PerguntaExtensoes:     {Extensoes: c.forcar},
 		sessao.PerguntaConfirmacao:   {Sim: true},

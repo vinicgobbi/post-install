@@ -115,7 +115,7 @@ func GitGCM() core.Module {
 		ID:    "git_gcm",
 		Grupo: core.GrupoDesenvolvimento,
 		Title: "Git Credential Manager",
-		Desc:  "Instala o Git Credential Manager (última release, com SHA-256 conferido) como credential helper do Git, guardando as credenciais no chaveiro do GNOME",
+		Desc:  "Instala o Git Credential Manager (última release, com SHA-256 conferido) como credential helper do Git, guardando as credenciais no chaveiro do GNOME, e define o nome e o e-mail dos seus commits, perguntados antes da execução",
 		Run: func(c *core.Ctx) error {
 			c.Log.Infof("Instalando o Git Credential Manager...")
 			asset, err := release.UltimoAsset(c, "git-ecosystem/git-credential-manager", gcmDeb)
@@ -123,18 +123,11 @@ func GitGCM() core.Module {
 				return err
 			}
 			gcm := c.Temp("gcm.deb")
-			err = step(
+			return step(
 				func() error { return release.Baixar(c, asset, gcm) },
 				func() error { return c.Pacotes.Instalar(c, nil, "git", gcm) },
-				func() error {
-					return c.AsUser(`git-credential-manager configure && git config --global credential.credentialStore secretservice`)
-				},
+				func() error { return dev.ConfigurarGit(c) },
 			)
-			if err != nil {
-				return err
-			}
-			c.Log.Successf("Git Credential Manager instalado e configurado para %s.", c.User)
-			return nil
 		},
 	}
 }

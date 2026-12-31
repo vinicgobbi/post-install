@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/vinicgobbi/post-install/internal/comum/usuario"
 	"github.com/vinicgobbi/post-install/internal/core"
 	"github.com/vinicgobbi/post-install/internal/runlog"
 	"github.com/vinicgobbi/post-install/internal/runner"
@@ -26,6 +28,8 @@ const (
 	PerguntaVersaoNaoTestada
 	// PerguntaUsuario pede o usuário que terá o ambiente configurado.
 	PerguntaUsuario
+	// PerguntaIdentidadeGit pede o nome e o e-mail dos commits do usuário.
+	PerguntaIdentidadeGit
 	// PerguntaPapelDeParede pede o papel de parede a aplicar.
 	PerguntaPapelDeParede
 	// PerguntaExtensoes pede quais extensões incompatíveis instalar mesmo
@@ -53,6 +57,9 @@ type Preparo struct {
 	NovaVersao string
 	// Usuario é o --user, já validado ("" = perguntar).
 	Usuario string
+	// IdentidadeGit é a do --git-name e do --git-email, já conferida (vazia
+	// = perguntar).
+	IdentidadeGit core.IdentidadeGit
 	// PapeisDeParede são as imagens disponíveis para o papel de parede.
 	PapeisDeParede []string
 	// PapelDeParede é o papel de parede do --wallpaper ("" = não alterar).
@@ -77,6 +84,7 @@ type Pergunta struct {
 	// O que só vale para o tipo da pergunta: só o do Tipo é preenchido.
 	Atualizacao   DadosAtualizacao
 	Usuario       DadosUsuario
+	IdentidadeGit DadosIdentidadeGit
 	PapelDeParede DadosPapelDeParede
 	Extensoes     DadosExtensoes
 	Confirmacao   DadosConfirmacao
@@ -94,6 +102,12 @@ type DadosAtualizacao struct {
 type DadosUsuario struct {
 	// Sugestao é o usuário detectado ("" = nenhum).
 	Sugestao string
+}
+
+// DadosIdentidadeGit é o que a PerguntaIdentidadeGit apresenta.
+type DadosIdentidadeGit struct {
+	// Atual é a identidade a sugerir; cada campo pode estar vazio.
+	Atual core.IdentidadeGit
 }
 
 // DadosPapelDeParede é o que a PerguntaPapelDeParede apresenta.
@@ -124,6 +138,8 @@ type Resposta struct {
 	Sim bool
 	// Usuario é o usuário escolhido.
 	Usuario string
+	// IdentidadeGit é o nome e o e-mail dos commits (vazia = não alterar).
+	IdentidadeGit core.IdentidadeGit
 	// PapelDeParede é a imagem escolhida ("" = não alterar, o que desmarca o
 	// módulo de papel de parede).
 	PapelDeParede string
@@ -134,7 +150,7 @@ type Resposta struct {
 // Proxima devolve a próxima pergunta pendente, calculada a partir da
 // seleção atual e do preparo; ok=false: não falta nenhuma, ou a execução
 // não pode seguir (veja Impedida). As perguntas que dependem da seleção
-// (papel de parede, extensões e confirmação) só vêm depois de
+// (identidade do Git, papel de parede, extensões e confirmação) só vêm depois de
 // SelecaoConfirmada. Chamá-la de novo sem responder devolve a mesma
 // pergunta. Os avisos do que ela decidiu sem perguntar ficam em Avisos.
 func (s *Sessao) Proxima() (p Pergunta, ok bool) {
@@ -160,6 +176,12 @@ func (s *Sessao) Responder(r Resposta) error {
 			return err
 		}
 		s.esc.User = r.Usuario
+	case PerguntaIdentidadeGit:
+		if err := r.IdentidadeGit.Conferir(); err != nil {
+			return err
+		}
+		s.esc.IdentidadeGit = r.IdentidadeGit
+		s.identidade = &r.IdentidadeGit
 	case PerguntaPapelDeParede:
 		s.esc.Wallpaper = r.PapelDeParede
 		if r.PapelDeParede == "" {
@@ -175,15 +197,16 @@ func (s *Sessao) Responder(r Resposta) error {
 
 // SelecaoConfirmada avisa que a seleção foi confirmada (de novo) no
 // checklist, ou que não há checklist (o modo texto segue com a seleção
-// inicial): as perguntas que dependem dela (papel de parede, extensões e
-// confirmação) passam a ser calculadas, e as respostas anteriores a elas são
+// inicial): as perguntas que dependem dela (identidade do Git, papel de
+// parede, extensões e confirmação) passam a ser calculadas, e as respostas anteriores a elas são
 // esquecidas. A verificação das extensões não se repete.
 func (s *Sessao) SelecaoConfirmada() {
 	s.confirmada = true
-	for _, tipo := range []TipoPergunta{PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
+	for _, tipo := range []TipoPergunta{PerguntaIdentidadeGit, PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
 		delete(s.feitas, tipo)
 	}
 	s.pendente = nil
+	s.esc.IdentidadeGit = s.cfg.Preparo.IdentidadeGit
 	s.esc.Wallpaper = s.cfg.Preparo.PapelDeParede
 	s.esc.ForcarExtensoes = slices.Clone(s.cfg.Preparo.ForcarExtensoes)
 }
@@ -239,11 +262,11 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 		s.avisos = append(s.avisos, avs...)
 		s.feitas[tipo] = true
 	}
-	for _, tipo := range []TipoPergunta{PerguntaAtualizacao, PerguntaVersaoNaoTestada, PerguntaUsuario, PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
+	for _, tipo := range []TipoPergunta{PerguntaAtualizacao, PerguntaVersaoNaoTestada, PerguntaUsuario, PerguntaIdentidadeGit, PerguntaPapelDeParede, PerguntaExtensoes, PerguntaConfirmacao} {
 		if s.feitas[tipo] {
 			continue
 		}
-		if tipo >= PerguntaPapelDeParede && !s.confirmada {
+		if tipo >= PerguntaIdentidadeGit && !s.confirmada {
 			return nil, false
 		}
 		switch tipo {
@@ -284,6 +307,15 @@ func (s *Sessao) calcular(verificar bool) (p *Pergunta, precisa bool) {
 				return nil, false
 			}
 			return &Pergunta{Tipo: tipo, Usuario: DadosUsuario{Sugestao: s.usuarioSugerido()}}, false
+		case PerguntaIdentidadeGit:
+			if !pr.IdentidadeGit.Vazia() || !s.Marcado(core.IDGit) {
+				continue
+			}
+			if !pr.Interativo {
+				decidida(tipo, avisos(runlog.Warn, "Sem terminal interativo e sem --git-name e --git-email: a identidade do Git não será alterada."))
+				continue
+			}
+			return &Pergunta{Tipo: tipo, IdentidadeGit: DadosIdentidadeGit{Atual: s.identidadeAtual()}}, false
 		case PerguntaPapelDeParede:
 			if pr.PapelDeParedeDado || len(pr.PapeisDeParede) == 0 || !s.Marcado(core.IDPapelDeParede) {
 				continue
@@ -401,6 +433,36 @@ func (s *Sessao) usuarioSugerido() string {
 		}
 	}
 	return ""
+}
+
+// identidadeAtual é a identidade a sugerir: a última resposta ou a da
+// configuração global do Git do usuário (vazia se ele não tiver uma ou se o
+// Git ainda não estiver instalado). Lê os arquivos direto, e não como o
+// usuário, porque o "su" pediria a senha num dry-run sem root.
+func (s *Sessao) identidadeAtual() core.IdentidadeGit {
+	if s.identidade != nil {
+		return *s.identidade
+	}
+	var id core.IdentidadeGit
+	r := s.consultas()
+	home, err := usuario.HomeDe(&core.Ctx{Runner: r}, s.esc.User)
+	if err == nil {
+		// Na ordem do Git: o ~/.gitconfig vale sobre o do XDG.
+		for _, arq := range []string{".gitconfig", ".config/git/config"} {
+			ler := func(campo *string, chave string) {
+				if *campo != "" {
+					return
+				}
+				if out, err := r.Output("git", "config", "--file", filepath.Join(home, arq), "--get", chave); err == nil {
+					*campo = strings.TrimSpace(out)
+				}
+			}
+			ler(&id.Nome, "user.name")
+			ler(&id.Email, "user.email")
+		}
+	}
+	s.identidade = &id
+	return id
 }
 
 // ConferirUsuario diz se o usuário existe na máquina do host (nil = a

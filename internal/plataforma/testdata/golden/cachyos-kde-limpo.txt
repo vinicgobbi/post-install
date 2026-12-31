@@ -113,6 +113,8 @@
 [INFO] [dry-run] mkdir -p /usr/local/share/gcm-core
 [INFO] [dry-run] tar --no-same-owner -xzf /tmp/post-install-teste/gcm.tar.gz -C /usr/local/share/gcm-core
 [INFO] [dry-run] ln -sf ../share/gcm-core/git-credential-manager /usr/local/bin/git-credential-manager
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git config --global user.name 'Ana D'\''Ávila' && git config --global user.email 'ana@exemplo.test'; )'
+[OK] Identidade do Git de ana: Ana D'Ávila <ana@exemplo.test>.
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git-credential-manager configure && git config --global credential.credentialStore secretservice; )'
 [OK] Git Credential Manager instalado e configurado para ana.
 

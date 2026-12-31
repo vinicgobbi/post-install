@@ -21,7 +21,7 @@ func InstalarGCMTarball(c *core.Ctx) error {
 		return err
 	}
 	tgz := c.Temp("gcm.tar.gz")
-	err = step(
+	return step(
 		func() error { return release.Baixar(c, asset, tgz) },
 		func() error { return c.Pacotes.Instalar(c, nil, "git") },
 		func() error { return c.RemoveAll(gcmDir) },
@@ -32,15 +32,8 @@ func InstalarGCMTarball(c *core.Ctx) error {
 		func() error {
 			return c.Symlink("../share/gcm-core/git-credential-manager", "/usr/local/bin/git-credential-manager")
 		},
-		func() error {
-			return c.AsUser(`git-credential-manager configure && git config --global credential.credentialStore secretservice`)
-		},
+		func() error { return ConfigurarGit(c) },
 	)
-	if err != nil {
-		return err
-	}
-	c.Log.Successf("Git Credential Manager instalado e configurado para %s.", c.User)
-	return nil
 }
 
 // gcmTarGz: gcm-linux-x64-<versão>.tar.gz, sem o pacote de símbolos.

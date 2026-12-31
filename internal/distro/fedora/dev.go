@@ -93,7 +93,7 @@ func GitGCM() core.Module {
 		ID:    "git_gcm",
 		Grupo: core.GrupoDesenvolvimento,
 		Title: "Git Credential Manager",
-		Desc:  "Instala o Git Credential Manager (última release, com SHA-256 conferido) como credential helper do Git, guardando as credenciais no chaveiro do GNOME",
+		Desc:  "Instala o Git Credential Manager (última release, com SHA-256 conferido) como credential helper do Git, guardando as credenciais no chaveiro do GNOME, e define o nome e o e-mail dos seus commits, perguntados antes da execução",
 		Run:   dev.InstalarGCMTarball,
 	}
 }

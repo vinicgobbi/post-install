@@ -60,6 +60,7 @@ type options struct {
 	wallDir   string
 	wall      string
 	configDir string
+	git       core.IdentidadeGit
 	// configLegada: a pasta é a GNOME/ das versões até a 4.0.0 (veja
 	// pastaConfig).
 	configLegada bool
@@ -87,6 +88,8 @@ func parseFlags() options {
 	flag.StringVar(&o.claudeDir, "claude-dir", "", "pasta com a configuração do Claude Code a copiar para ~/.claude (padrão: Claude/ ao lado do binário)")
 	flag.StringVar(&o.wallDir, "wallpapers-dir", "", "pasta com as imagens de papel de parede (padrão: Wallpapers/ ao lado do binário)")
 	flag.StringVar(&o.wall, "wallpaper", "", "papel de parede a aplicar: nome do arquivo em --wallpapers-dir, ou \"none\" para não alterar (padrão: perguntar)")
+	flag.StringVar(&o.git.Nome, "git-name", "", "nome dos commits (user.name) a gravar no Git do usuário pelo módulo git_gcm, junto com --git-email (padrão: perguntar)")
+	flag.StringVar(&o.git.Email, "git-email", "", "e-mail dos commits (user.email), junto com --git-name")
 	flag.StringVar(&o.configDir, "config-dir", "", "pasta com os arquivos de configuração dos desktops: atalhos, extensões, favoritos e pastas do menu, painel do KDE (padrão: Config/ ao lado do binário)")
 	flag.StringVar(&o.configDir, "gnome-dir", "", "nome antigo de --config-dir")
 	flag.StringVar(&o.forceExt, "force-extensions", "", "extensões do GNOME sem versão compatível a instalar mesmo assim (UUIDs separados por vírgula, ou \"none\"); sem ela, pergunta")
@@ -320,6 +323,10 @@ func run() int {
 		}
 	}
 
+	if err := o.git.Conferir(); err != nil {
+		return fail("--git-name e --git-email: %v", err)
+	}
+
 	log, err := runlog.New(o.logDir, "setup")
 	if err != nil {
 		return fail("%v", err)
@@ -343,6 +350,7 @@ func run() int {
 		VersaoAceita:   o.allowUntested,
 		Versao:         version,
 		Usuario:        o.user,
+		IdentidadeGit:  o.git,
 		PapeisDeParede: papelparede.Listar(o.wallDir),
 	}
 	var upd *update.Release // versão nova disponível (nil = nenhuma)
@@ -636,6 +644,12 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 			return fail(out, "Entrada encerrada sem um usuário: nada foi alterado."), true
 		}
 		return 0, false
+	case sessao.PerguntaIdentidadeGit:
+		// promptIdentidadeGit já entrega a resposta à sessão, que a valida.
+		promptIdentidadeGit(out, p.IdentidadeGit.Atual, func(id core.IdentidadeGit) error {
+			return s.Responder(sessao.Resposta{IdentidadeGit: id})
+		})
+		return 0, false
 	case sessao.PerguntaPapelDeParede:
 		r.PapelDeParede = promptWallpaper(out, p.PapelDeParede.Imagens)
 	case sessao.PerguntaExtensoes:
@@ -645,8 +659,8 @@ func perguntarTexto(out *plain.Printer, s *sessao.Sessao, p sessao.Pergunta, upd
 			}
 		}
 	}
-	// Só a resposta do usuário pode ser recusada, e ela já foi entregue
-	// acima; uma recusa aqui é um erro do programa, que não deve seguir.
+	// Só as respostas do usuário e da identidade do Git podem ser recusadas,
+	// e elas já foram entregues acima; uma recusa aqui é um erro do programa, que não deve seguir.
 	if err := s.Responder(r); err != nil {
 		return fail(out, "%v", err), true
 	}
@@ -721,6 +735,46 @@ func promptUser(out *plain.Printer, detected string, responder func(string) erro
 			continue
 		}
 		return name, true
+	}
+}
+
+// promptIdentidadeGit pergunta o nome e o e-mail dos commits e os entrega a
+// responder, até ele aceitar. Enter mantém o valor atual; sem um nome (ou
+// com o fim da entrada), a identidade não é alterada.
+func promptIdentidadeGit(out *plain.Printer, atual core.IdentidadeGit, responder func(core.IdentidadeGit) error) {
+	ler := func(rotulo, atual string) (string, bool) {
+		if atual != "" {
+			rotulo += " [" + atual + "]"
+		}
+		fmt.Fprintf(out.W, "[?] %s: ", rotulo)
+		line, err := stdin.ReadString('\n')
+		if err != nil {
+			fmt.Fprintln(out.W)
+			return "", false
+		}
+		if v := strings.TrimSpace(line); v != "" {
+			return v, true
+		}
+		return atual, true
+	}
+	for {
+		var id core.IdentidadeGit
+		var ok bool
+		rotulo := "Nome para os commits do Git"
+		if atual.Nome == "" {
+			rotulo += " (Enter para não configurar)"
+		}
+		if id.Nome, ok = ler(rotulo, atual.Nome); ok && id.Nome != "" {
+			id.Email, ok = ler("E-mail para os commits do Git", atual.Email)
+		}
+		if !ok {
+			id = core.IdentidadeGit{}
+		}
+		err := responder(id)
+		if err == nil {
+			return
+		}
+		out.Warn("%v. Tente novamente.", err)
 	}
 }
 

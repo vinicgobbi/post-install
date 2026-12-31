@@ -8,6 +8,9 @@ const (
 	// IDExtensoes é o módulo das extensões do desktop (no GNOME, as do
 	// GNOME Shell; no Cinnamon, os applets equivalentes).
 	IDExtensoes = "extensoes"
+	// IDGit é o módulo que configura o Git (o Git Credential Manager e a
+	// identidade dos commits).
+	IDGit = "git_gcm"
 )
 
 // IDsAntigos são os IDs renomeados: o nome antigo continua valendo em
