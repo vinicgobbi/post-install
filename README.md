@@ -387,9 +387,9 @@ desmarcado sozinho.
 | | `chrome` | Google Chrome |
 | | `bitwarden` | Bitwarden desktop nativo |
 | | `remover_libreoffice` | remove o LibreOffice nativo (vem como Flatpak) |
-| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps (Postman, Obsidian, OBS Studio, Telegram, LibreOffice...; veja [`flatpaks.go`](internal/config/flatpaks.go)). O [Sonora](https://github.com/sonorahq/sonora), player de música que não está no Flathub, é instalado só para o usuário (`flatpak install --user`), pelo `.flatpakref` do projeto. O Spotify de versões anteriores não é removido |
+| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps (Postman, Obsidian, OBS Studio, Telegram, LibreOffice, Gear Lever...; veja [`flatpaks.go`](internal/config/flatpaks.go)). O [Sonora](https://github.com/sonorahq/sonora), player de música que não está no Flathub, é instalado só para o usuário (`flatpak install --user`), pelo `.flatpakref` do projeto. O Spotify de versões anteriores não é removido |
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
-| | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
+| | `appimages` | ArtCraft Launcher (AppImage da última release), no padrão do [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever), que o gerencia, e no menu de apps (veja [AppImages](#appimages)) |
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
 | | `openlogi_config` | troca `~/.config/openlogi/config.toml` pelo de `Config/comum/openlogi/config.toml` (botões, roda lateral e anel de ações do mouse do autor, pelo número de série), com backup datado do anterior; o agente para durante a cópia, para não regravar a configuração que tem em memória. Igual, não mexe em nada |
 | | `gf75` | [GF75](https://github.com/vinicgobbi/gf75) (`.deb` da última release, SHA-256 conferido), que controla a iluminação do teclado Epomaker x Aula F75, com a regra UDEV. Depois de instalar, reconecte o cabo do teclado. Só aparece em x86_64, no Ubuntu 24.04 ou mais recente (e no Mint e no Zorin com essa base) e no Fedora |
@@ -1276,15 +1276,25 @@ um, ele:
 1. Pega o asset `<ID>-<versão><Sufixo>` da última release no GitHub (ex.:
    `artcraft-launcher-0.20.7-linux-x86_64.AppImage`) e confere o SHA-256 que
    o GitHub publica.
-2. Instala como o usuário em `~/Applications/<ID>.AppImage`, já executável.
+2. Instala como o usuário na pasta de AppImages do Gear Lever, com o nome
+   que ele daria (ex.: `~/AppImages/artcraft_launcher.appimage`), já
+   executável. A pasta é a configurada nele ou, sem configuração, a padrão,
+   `~/AppImages`.
 3. Extrai o `.desktop` e o ícone de dentro do AppImage
-   (`--appimage-extract`, que não precisa do FUSE) e cria o atalho em
-   `~/.local/share/applications`, apontando para o arquivo instalado.
+   (`--appimage-extract`, que não precisa do FUSE), guarda o ícone em
+   `.icons/`, na mesma pasta, e cria o atalho em
+   `~/.local/share/applications`, no formato do Gear Lever.
+4. Remove o que as versões anteriores do módulo instalavam em
+   `~/Applications/<ID>.AppImage`, com o atalho e o ícone.
+
+Assim, o [Gear Lever](https://github.com/mijorus/gearlever), que vem com o
+módulo `flatpaks`, lista esses apps e pode atualizá-los ou removê-los como os
+que ele mesmo integra. O módulo não depende dele para instalar.
 
 Para rodar, os AppImages precisam do FUSE 2, que vem com o módulo
 `ferramentas` (no Silverblue, com as camadas do host). Os AppImages não se
-atualizam sozinhos: para pegar uma versão nova, rode o módulo de novo
-(`--modules appimages`).
+atualizam sozinhos: para pegar uma versão nova, use o Gear Lever ou rode o
+módulo de novo (`--modules appimages`).
 
 ## Importação de perfis OpenVPN
 
