@@ -137,19 +137,20 @@ func TestModulosNoZorin(t *testing.T) {
 	}
 }
 
-// Todos os módulos do Ubuntu existem no CachyOS e no Fedora (com GNOME): um
+// Todos os módulos do Ubuntu existem no CachyOS, no Arch e no Fedora (com GNOME): um
 // módulo novo que faltasse na lista de um deles sumiria de lá sem aviso. O
 // GF75 é a exceção: não tem pacote para o Arch.
 func TestTodosNoArchENoFedora(t *testing.T) {
 	for _, sys := range []sysinfo.Info{
 		{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Arch: "amd64", Desktop: sysinfo.GNOME},
+		{Familia: sysinfo.Arch, ID: sysinfo.IDArch, Arch: "amd64", Desktop: sysinfo.GNOME},
 		{Familia: sysinfo.Fedora, ID: "fedora", Arch: "amd64", Desktop: sysinfo.GNOME},
 	} {
 		disp := mapaDe(modulosDe(t, sys))
 		for _, m := range ubuntuGNOME(t) {
 			_, ok := disp[m.ID]
 			if want := m.ID != "gf75" || sys.Familia != sysinfo.Arch; ok != want {
-				t.Errorf("%s: %s disponível = %v, esperado %v", sys.Familia, m.ID, ok, want)
+				t.Errorf("%s: %s disponível = %v, esperado %v", sys.ID, m.ID, ok, want)
 			}
 		}
 	}

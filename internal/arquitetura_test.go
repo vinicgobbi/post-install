@@ -15,11 +15,12 @@ import (
 const modulo = "github.com/vinicgobbi/post-install/internal/"
 
 // excecoes são os únicos imports permitidos entre distribuições: o Mint e o
-// Zorin são o Ubuntu com outra lista, e o Silverblue roda os módulos do
-// Fedora na box.
+// Zorin são o Ubuntu com outra lista, o Arch é o CachyOS com GNOME sem o que
+// é só dele, e o Silverblue roda os módulos do Fedora na box.
 var excecoes = map[string]bool{
 	"distro/mint -> distro/ubuntu":       true,
 	"distro/zorin -> distro/ubuntu":      true,
+	"distro/arch -> distro/cachyos":      true,
 	"distro/silverblue -> distro/fedora": true,
 }
 

@@ -523,6 +523,25 @@ func cachyosLimpo(t *testing.T, desktop sysinfo.Desktop) cenario {
 	return c
 }
 
+// archLimpo é um Arch Linux com GNOME recém-instalado: sem o reflector, o
+// paru, o Flatpak nem o Chaotic-AUR no pacman.conf.
+func archLimpo(t *testing.T) cenario {
+	c := cachyosLimpo(t, sysinfo.GNOME)
+	c.nome = "arch-gnome-limpo"
+	c.sys = sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDArch, PrettyName: "Arch Linux", Arch: "amd64", Desktop: sysinfo.GNOME}
+	h := c.host
+	delete(h.binarios, "paru")
+	delete(h.binarios, "cachyos-rate-mirrors")
+	delete(h.comandos, "pacman -Q tea")
+	h.comandos["pacman -Qq"] = "base\nlinux\n"
+	h.arquivos["etc/pacman.conf"] = arq(pacmanConfArch)
+	return c
+}
+
+// pacmanConfArch é um /etc/pacman.conf reduzido, com uma opção do usuário.
+const pacmanConfArch = "[options]\nHoldPkg = pacman glibc\nParallelDownloads = 5\nSigLevel = Required DatabaseOptional\n\n" +
+	"[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n"
+
 // fedoraKDELimpo é um Fedora KDE Plasma recém-instalado: o Plasma no lugar
 // do GNOME, o Dolphin e o plugin OpenVPN ainda não instalado.
 func fedoraKDELimpo(t *testing.T) cenario {
@@ -615,6 +634,7 @@ func cenarios(t *testing.T) []cenario {
 		zorinLimpo(t),
 		cachyosLimpo(t, sysinfo.KDE),
 		cachyosLimpo(t, sysinfo.GNOME),
+		archLimpo(t),
 	}
 }
 

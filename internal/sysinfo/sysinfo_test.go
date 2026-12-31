@@ -82,7 +82,12 @@ PRETTY_NAME="CachyOS"
 ID=cachyos
 ID_LIKE=arch
 BUILD_ID=rolling`, familia: Arch},
-		{name: "arch puro nao suportado", osRelease: `ID=arch
+		{name: "arch puro", osRelease: `NAME="Arch Linux"
+PRETTY_NAME="Arch Linux"
+ID=arch
+BUILD_ID=rolling`, familia: Arch},
+		{name: "endeavouros nao suportado", osRelease: `ID=endeavouros
+ID_LIKE=arch
 BUILD_ID=rolling`, wantErr: true},
 		{name: "manjaro nao suportado", osRelease: `ID=manjaro
 ID_LIKE=arch`, wantErr: true},
@@ -173,11 +178,15 @@ func TestConferirDesktop(t *testing.T) {
 		{id: IDCachyOS, bins: []string{"gnome-shell"}, want: GNOME},
 		{id: IDCachyOS, bins: []string{"plasmashell", "gnome-shell"}, want: KDE},
 		{id: IDCachyOS, bins: []string{"Hyprland"}, wantErr: true},
+		{id: IDArch, bins: []string{"gnome-shell"}, want: GNOME},
+		{id: IDArch, bins: []string{"plasmashell", "gnome-shell"}, want: GNOME},
+		{id: IDArch, bins: []string{"plasmashell"}, wantErr: true},
+		{id: IDArch, bins: []string{"Hyprland"}, wantErr: true},
 	}
 	for _, tt := range tests {
 		info := &Info{ID: tt.id, PrettyName: tt.id}
 		switch tt.id {
-		case IDCachyOS:
+		case IDArch, IDCachyOS:
 			info.Familia = Arch
 		case "fedora-kde":
 			info.Familia, info.Desktop = Fedora, KDE
