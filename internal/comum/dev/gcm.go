@@ -13,17 +13,19 @@ import (
 // e o NOTICE no /usr/local/bin.
 const gcmDir = "/usr/local/share/gcm-core"
 
-// InstalarGCMTarball: não há RPM do GCM; a release publica o .tar.gz.
-func InstalarGCMTarball(c *core.Ctx) error {
+// InstalarGCMTarball: não há RPM do GCM; a release publica o .tar.gz. O icu é
+// o pacote da biblioteca ICU na distribuição: o GCM aborta sem ela, e nem o
+// .tar.gz nem o .deb a declaram.
+func InstalarGCMTarball(c *core.Ctx, icu string) error {
 	c.Log.Infof("Instalando o Git Credential Manager...")
 	asset, err := release.UltimoAsset(c, "git-ecosystem/git-credential-manager", gcmTarGz)
 	if err != nil {
 		return err
 	}
 	tgz := c.Temp("gcm.tar.gz")
-	err = step(
+	return step(
 		func() error { return release.Baixar(c, asset, tgz) },
-		func() error { return c.Pacotes.Instalar(c, nil, "git") },
+		func() error { return c.Pacotes.Instalar(c, nil, "git", icu) },
 		func() error { return c.RemoveAll(gcmDir) },
 		func() error { return c.MkdirAll(gcmDir, 0o755) },
 		// Como root, o tar manteria o dono gravado no arquivo (o da máquina
@@ -32,15 +34,8 @@ func InstalarGCMTarball(c *core.Ctx) error {
 		func() error {
 			return c.Symlink("../share/gcm-core/git-credential-manager", "/usr/local/bin/git-credential-manager")
 		},
-		func() error {
-			return c.AsUser(`git-credential-manager configure && git config --global credential.credentialStore secretservice`)
-		},
+		func() error { return ConfigurarGit(c) },
 	)
-	if err != nil {
-		return err
-	}
-	c.Log.Successf("Git Credential Manager instalado e configurado para %s.", c.User)
-	return nil
 }
 
 // gcmTarGz: gcm-linux-x64-<versão>.tar.gz, sem o pacote de símbolos.

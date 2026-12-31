@@ -76,7 +76,7 @@ func TestEscolherFavoritos(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// GNOME Terminal no lugar do Ptyxis, sem loja nem Spotify.
+	// GNOME Terminal no lugar do Ptyxis, sem loja nem Sonora.
 	apps := map[string][]string{
 		"org.gnome.Settings.desktop": nil, "org.gnome.Nautilus.desktop": nil,
 		"org.gnome.Terminal.desktop": nil, "google-chrome.desktop": nil,

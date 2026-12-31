@@ -20,6 +20,7 @@ func TestPara(t *testing.T) {
 		{sysinfo.Info{Familia: sysinfo.Fedora, ID: "fedora", Desktop: sysinfo.KDE}, "Fedora"},
 		{sysinfo.Info{Familia: sysinfo.FedoraAtomico, ID: "fedora", Desktop: sysinfo.GNOME}, "Fedora Silverblue"},
 		{sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDCachyOS, Desktop: sysinfo.GNOME}, "CachyOS"},
+		{sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDArch, Desktop: sysinfo.GNOME}, "Arch Linux"},
 	} {
 		d, err := Para(&c.sys)
 		if err != nil || d.Nome != c.nome {
@@ -32,6 +33,9 @@ func TestPara(t *testing.T) {
 	}
 	if _, err := Para(&sysinfo.Info{Familia: sysinfo.Ubuntu, ID: "pop", PrettyName: "Pop!_OS"}); err == nil {
 		t.Error("um sistema que nenhuma distribuição reconhece deveria ser erro")
+	}
+	if _, err := Para(&sysinfo.Info{Familia: sysinfo.Arch, ID: "manjaro", PrettyName: "Manjaro"}); err == nil {
+		t.Error("um derivado do Arch não suportado deveria ser erro")
 	}
 }
 

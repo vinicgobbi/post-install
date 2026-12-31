@@ -91,7 +91,9 @@
 [INFO] Configurando Flatpak e instalando apps...
 [INFO] [dry-run] flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 [INFO] [dry-run] flatpak remote-modify --enable --no-filter flathub
-[INFO] [dry-run] flatpak install -y flathub com.getpostman.Postman com.github.tchx84.Flatseal com.mattjakeman.ExtensionManager com.obsproject.Studio com.spotify.Client dev.vencord.Vesktop io.dbeaver.DBeaverCommunity io.ente.auth io.github.flattool.Ignition io.github.flattool.Warehouse io.missioncenter.MissionCenter md.obsidian.Obsidian org.filezillaproject.Filezilla org.gaphor.Gaphor org.gnome.Boxes org.libreoffice.LibreOffice org.onlyoffice.desktopeditors org.qbittorrent.qBittorrent org.remmina.Remmina org.telegram.desktop org.videolan.VLC me.iepure.devtoolbox com.rtosta.zapzap be.alexandervanhee.gradia org.gnome.Snapshot org.gnome.Weather net.blip.Blip
+[INFO] [dry-run] flatpak install -y flathub com.getpostman.Postman com.github.tchx84.Flatseal com.mattjakeman.ExtensionManager com.obsproject.Studio dev.vencord.Vesktop io.dbeaver.DBeaverCommunity io.ente.auth io.github.flattool.Ignition io.github.flattool.Warehouse io.missioncenter.MissionCenter it.mijorus.gearlever md.obsidian.Obsidian org.filezillaproject.Filezilla org.gaphor.Gaphor org.gnome.Boxes org.libreoffice.LibreOffice org.onlyoffice.desktopeditors org.qbittorrent.qBittorrent org.remmina.Remmina org.telegram.desktop org.videolan.VLC me.iepure.devtoolbox com.rtosta.zapzap be.alexandervanhee.gradia org.gnome.Snapshot org.gnome.Weather net.blip.Blip
+[INFO] Instalando o Sonora para ana...
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; flatpak install --user -y --noninteractive https://sonorahq.github.io/sonora/sonora.flatpakref; )'
 [OK] Aplicativos Flatpak instalados.
 
 == flatpaks_jogos (Flatpaks de jogos)
@@ -106,8 +108,8 @@
 [PASSO] [12/36] AppImages
 [INFO] Instalando o ArtCraft Launcher (última release de storytold/craft-launcher)...
 [INFO] [dry-run] baixar https://github.com/storytold/craft-launcher/releases/download/v0.20.7/artcraft-launcher-0.20.7-linux-x86_64.AppImage -> /tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; dir="$HOME/Applications"; app="$dir/artcraft-launcher.AppImage"; mkdir -p "$dir" "$HOME/.local/share/applications" "$HOME/.local/share/icons"; install -m 0755 '/tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage' "$app"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; cd "$tmp"; "$app" --appimage-extract >/dev/null; desk=$(ls squashfs-root/*.desktop 2>/dev/null | head -n 1); if [ -z "$desk" ]; then; echo "O AppImage não traz um .desktop: atalho não criado."; exit 0; fi; icone="$HOME/.local/share/icons/artcraft-launcher.png"; if head -c 256 squashfs-root/.DirIcon 2>/dev/null | grep -q '<svg'; then; icone="$HOME/.local/share/icons/artcraft-launcher.svg"; fi; cp -L squashfs-root/.DirIcon "$icone" 2>/dev/null || icone=artcraft-launcher; sed -e "s|^Exec=[^ ]*|Exec=$app|" -e "s|^Icon=.*|Icon=$icone|" -e '/^TryExec=/d' \; "$desk" > "$HOME/.local/share/applications/artcraft-launcher.desktop"; update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true; )'
-[OK] ArtCraft Launcher instalado em ~/Applications/artcraft-launcher.AppImage.
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; set -e; conf="$HOME/.var/app/it.mijorus.gearlever/config/glib-2.0/settings/keyfile"; dir=$(sed -n "s/^appimages-default-folder='\(.*\)'$/\1/p" "$conf" 2>/dev/null | tail -n 1) || true; dir=${dir:-"~/AppImages"}; case $dir in "~"*) dir="$HOME${dir#?}" ;; esac; app="$dir/artcraft_launcher.appimage"; menu="$HOME/.local/share/applications"; atalho="$menu/artcraft_launcher.desktop"; limpar_antigo() {; if grep -qsF "Exec=$HOME/Applications/artcraft-launcher.AppImage" "$menu/artcraft-launcher.desktop"; then; rm -f "$menu/artcraft-launcher.desktop" "$HOME/.local/share/icons/artcraft-launcher.png" "$HOME/.local/share/icons/artcraft-launcher.svg"; rm -f "$HOME/Applications/artcraft-launcher.AppImage"; fi; update-desktop-database "$menu" 2>/dev/null || true; }; if cmp -s '/tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage' "$app" && grep -qsxF "TryExec=$app" "$atalho"; then; echo "$app já está na última versão."; limpar_antigo; exit 0; fi; mkdir -p "$dir/.icons" "$menu"; install -m 0755 '/tmp/post-install-teste/artcraft-launcher-0.20.7-linux-x86_64.AppImage' "$app"; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; cd "$tmp"; "$app" --appimage-extract >/dev/null; desk=$(ls squashfs-root/*.desktop 2>/dev/null | head -n 1); if [ -z "$desk" ]; then; echo "O AppImage não traz um .desktop: atalho não criado."; exit 0; fi; icone="$dir/.icons/artcraft_launcher"; exe=$app; case $app in *" "*) exe="\"$app\"" ;; esac; cp -L squashfs-root/.DirIcon "$icone" 2>/dev/null || icone=applications-other; sed -e '/^TryExec=/d' -e '/^X-AppImage-Name=/d' \; -e "s|^Exec=[^ ]*|Exec=env DESKTOPINTEGRATION=1 $exe|" -e "s|^Icon=.*|Icon=$icone|" \; -e "s|^\[Desktop Entry\]|&\nTryExec=$app\nX-AppImage-Name=ArtCraft Launcher|" "$desk" > "$atalho"; limpar_antigo; )'
+[OK] ArtCraft Launcher instalado (artcraft_launcher.appimage, na pasta do Gear Lever).
 [OK] AppImages instalados.
 
 == openlogi (OpenLogi (Logitech))
@@ -136,24 +138,32 @@
 [PASSO] [16/36] Git Credential Manager
 [INFO] Instalando o Git Credential Manager...
 [INFO] [dry-run] baixar https://github.com/git-ecosystem/git-credential-manager/releases/download/v3.0.2/gcm-linux-x64-3.0.2.tar.gz -> /tmp/post-install-teste/gcm.tar.gz
-[INFO] [dry-run] dnf install -y git
+[INFO] [dry-run] dnf install -y git libicu
 [INFO] [dry-run] rm -rf /usr/local/share/gcm-core
 [INFO] [dry-run] mkdir -p /usr/local/share/gcm-core
 [INFO] [dry-run] tar --no-same-owner -xzf /tmp/post-install-teste/gcm.tar.gz -C /usr/local/share/gcm-core
 [INFO] [dry-run] ln -sf ../share/gcm-core/git-credential-manager /usr/local/bin/git-credential-manager
+[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git config --global user.name 'Ana D'\''Ávila' && git config --global user.email 'ana@exemplo.test'; )'
+[OK] Identidade do Git de ana: Ana D'Ávila <ana@exemplo.test>.
 [INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; git-credential-manager configure && git config --global credential.credentialStore secretservice; )'
 [OK] Git Credential Manager instalado e configurado para ana.
 
-== podman (Podman)
-[PASSO] [17/36] Podman
-[INFO] Instalando o Podman e o podman-compose...
-[INFO] [dry-run] dnf install -y podman podman-compose
-[INFO] [dry-run] mkdir -p /etc/containers/registries.conf.d
-[INFO] [dry-run] escrever /etc/containers/registries.conf.d/50-post-install.conf (146 bytes)
-  | # Nomes curtos de imagem (ex.: "nginx", comuns em compose.yaml) vêm do Docker Hub — post-install
-  | unqualified-search-registries = ["docker.io"]
-[INFO] [dry-run] su -s /bin/bash - ana -c 'if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"; fi; (; podman system migrate; )'
-[OK] Podman e podman-compose instalados para ana (rootless).
+== docker (Docker)
+[PASSO] [17/36] Docker
+[INFO] Instalando o Docker Engine, o Buildx e o Compose...
+[INFO] [dry-run] baixar https://download.docker.com/linux/fedora/gpg -> /tmp/post-install-teste/docker-ce.asc
+[INFO] [dry-run] install -D -m 0644 /tmp/post-install-teste/docker-ce.asc /etc/pki/rpm-gpg/docker-ce.asc
+[INFO] [dry-run] escrever /etc/yum.repos.d/docker-ce.repo (178 bytes)
+  | [docker-ce]
+  | name=Docker CE Stable
+  | baseurl=https://download.docker.com/linux/fedora/$releasever/$basearch/stable
+  | enabled=1
+  | gpgcheck=1
+  | gpgkey=file:///etc/pki/rpm-gpg/docker-ce.asc
+[INFO] [dry-run] dnf install -y iptables-nft docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+[INFO] [dry-run] systemctl enable --now docker
+[INFO] [dry-run] usermod -aG docker ana
+[OK] Docker instalado. 'ana' foi adicionado ao grupo docker, que equivale a acesso root: saia da sessão e entre de novo para usar o docker sem sudo.
 
 == vscode (Visual Studio Code)
 [PASSO] [18/36] Visual Studio Code
@@ -366,9 +376,25 @@
 [INFO] Recomenda-se reiniciar a máquina para aplicar as mudanças de grupo e kernel.
 
 == Consultas que o cenário não responde (falham na máquina falsa)
+comando: [ana] flatpak info io.github.nolight132.sonora
 comando: flatpak info be.alexandervanhee.gradia
 comando: flatpak info io.github.pwr_solaar.solaar
 comando: getent group libvirt
+comando: rpm -q docker
+comando: rpm -q docker-buildx
+comando: rpm -q docker-cli
+comando: rpm -q docker-client
+comando: rpm -q docker-client-latest
+comando: rpm -q docker-common
+comando: rpm -q docker-compose
+comando: rpm -q docker-engine
+comando: rpm -q docker-engine-selinux
+comando: rpm -q docker-latest
+comando: rpm -q docker-latest-logrotate
+comando: rpm -q docker-logrotate
+comando: rpm -q docker-selinux
+comando: rpm -q moby-engine
+comando: rpm -q podman-docker
 comando: rpm -q solaar
 comando: rpm -q solaar-udev
 comando: test -e /usr/local/bin/tea

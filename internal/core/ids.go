@@ -8,6 +8,9 @@ const (
 	// IDExtensoes é o módulo das extensões do desktop (no GNOME, as do
 	// GNOME Shell; no Cinnamon, os applets equivalentes).
 	IDExtensoes = "extensoes"
+	// IDGit é o módulo que configura o Git (o Git Credential Manager e a
+	// identidade dos commits).
+	IDGit = "git_gcm"
 )
 
 // IDsAntigos são os IDs renomeados: o nome antigo continua valendo em
@@ -17,6 +20,13 @@ var IDsAntigos = map[string]string{
 	"apps_gnome":      "menu_apps",
 	"extensoes_gnome": IDExtensoes,
 }
+
+// Substitutos liga um módulo que saiu de algumas distribuições ao que ficou no
+// lugar dele. Diferente dos IDsAntigos, não é o mesmo programa: o --modules
+// só avisa, para ninguém receber sem pedir o acesso root do grupo docker, e o
+// --skip pula também o substituto. No Silverblue, que mantém o podman, não
+// vale.
+var Substitutos = map[string]string{"podman": "docker"}
 
 // IDAtual é o ID com que o módulo id se chama hoje.
 func IDAtual(id string) string {

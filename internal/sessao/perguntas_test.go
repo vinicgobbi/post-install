@@ -653,11 +653,12 @@ func TestSemVersaoNovaNaoOfereceAtualizacao(t *testing.T) {
 	}
 }
 
-// A ordem é atualização, versão não testada, usuário, papel de parede,
-// extensões e confirmação.
+// A ordem é atualização, versão não testada, usuário, identidade do Git,
+// papel de parede, extensões e confirmação.
 func TestOrdemDasPerguntas(t *testing.T) {
 	s := perguntando(t, cenario{
 		sys:         naoTestada(),
+		mods:        append(desktop(), modGit...),
 		maquina:     maquina{comandos: map[string]string{"id -u -- ana": "1000\n", "gnome-shell --version": "GNOME Shell 48\n"}},
 		verificacao: &verificacaoFalsa{incompativeis: incompativeis},
 		preparo:     sessao.Preparo{Interativo: true, Versao: "v5.0.0", NovaVersao: "v5.1.0", PapeisDeParede: fundos},
@@ -671,7 +672,7 @@ func TestOrdemDasPerguntas(t *testing.T) {
 
 	want := []sessao.TipoPergunta{
 		sessao.PerguntaAtualizacao, sessao.PerguntaVersaoNaoTestada, sessao.PerguntaUsuario,
-		sessao.PerguntaPapelDeParede, sessao.PerguntaExtensoes, sessao.PerguntaConfirmacao,
+		sessao.PerguntaIdentidadeGit, sessao.PerguntaPapelDeParede, sessao.PerguntaExtensoes, sessao.PerguntaConfirmacao,
 	}
 	if !slices.Equal(r.tipos(), want) {
 		t.Errorf("perguntas %v, queria %v", r.tipos(), want)

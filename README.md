@@ -1,7 +1,7 @@
 # POST — Pós-instalação com TUI
 
 Binário em Go, com interface interativa no terminal (TUI), para configurar uma
-workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core) ou CachyOS (KDE Plasma ou GNOME) recém-instalada: mirrors, atualização do sistema, Podman,
+workstation Ubuntu, Kubuntu, Fedora (Workstation, KDE Plasma ou Silverblue), Linux Mint (Cinnamon), Zorin OS (Core), CachyOS (KDE Plasma ou GNOME) ou Arch Linux (GNOME) recém-instalada: mirrors, atualização do sistema, Docker,
 VSCode, Go, PHP + SQL Server, ferramentas de terminal (gh, gt (Gitea CLI), nmap, pipx, ffmpeg,
 bashtop, FUSE 2 para AppImages), Flatpaks (incluindo jogos — Steam, Heroic,
 ProtonPlus, PrismLauncher), AppImages (ArtCraft Launcher), Tailscale + Trayscale, Chrome, Bitwarden,
@@ -36,7 +36,10 @@ VSCode"/"Copiar caminho" no Nautilus.
   [No Linux Mint e no Zorin OS](#no-linux-mint-e-no-zorin-os);
 - **CachyOS com KDE Plasma ou GNOME** (`ID=cachyos` e o `plasmashell` ou o
   `gnome-shell` instalado; com os dois, vale o KDE). É rolling, então não há
-  lista de versões. Veja [No CachyOS](#no-cachyos).
+  lista de versões. Veja [No CachyOS](#no-cachyos);
+- **Arch Linux com GNOME** (`ID=arch` e o `gnome-shell` instalado; com o KDE
+  também instalado, vale o GNOME). Só com o KDE ou outro desktop, o programa
+  para. Também é rolling. Veja [No Arch Linux](#no-arch-linux).
 
 A lista de versões fica em
 [`internal/sysinfo/versoes.go`](internal/sysinfo/versoes.go) e é mantida
@@ -48,9 +51,9 @@ continuar em um estado incerto — inclusive outros derivados do Ubuntu
 Lite e o LMDE, com base Debian), um Mint ou Zorin com base fora da lista,
 os outros sabores (Xubuntu, Lubuntu...), versões
 fora do suporte padrão ou interinas entre as LTS suportadas, as outras
-variantes atômicas do Fedora (Kinoite...), o Arch puro e outros derivados
-dele (Manjaro, EndeavourOS...) e o CachyOS com outros desktops (Hyprland,
-Cosmic...).
+variantes atômicas do Fedora (Kinoite...), os outros derivados do Arch
+(Manjaro, EndeavourOS...), o Arch sem o GNOME e o CachyOS com outros desktops
+(Hyprland, Cosmic...).
 
 **Versões mais novas que as da lista** (ex.: o Ubuntu 26.10, ou uma LTS que
 saiu depois da release do post-install) podem funcionar, mas não foram
@@ -102,7 +105,7 @@ nomes das instruções oficiais) e as chaves, conferidas pelo fingerprint, em
 | `openlogi` | o `.rpm` da release (SHA-256 conferido), que traz a regra do udev e o agente; remove o `solaar`/`solaar-udev` |
 | `gf75` | o `.rpm` da release (SHA-256 conferido), que traz a regra do udev |
 | `git_gcm` | o `.tar.gz` da release, no mesmo layout do `.deb` (`/usr/local/share/gcm-core`) |
-| `podman` | `podman` + `podman-compose` |
+| `docker` | repositório RPM oficial do Docker; remove antes o `moby-engine`, o `docker-cli` e o `podman-docker` do Fedora, se instalados (veja [Docker](#docker)) |
 | `vscode` / `mise` | repositórios RPM oficiais |
 | `php_sqlserver` | repositório da Microsoft para o **RHEL** (a Microsoft não publica para o Fedora; o módulo avisa), extensões em `/etc/php.d` |
 | `rust` | dependências de compilação do Fedora |
@@ -172,14 +175,14 @@ não funciona por cima de um deployment com base nova. No host, o
 | `camadas` | (só no Silverblue) os pacotes do host, numa transação só |
 | `atualizacao` / `limpeza` | `rpm-ostree upgrade` + `flatpak update` / `flatpak uninstall --unused`, `rpm-ostree cleanup -m` e `dnf clean all` na box |
 | `box_dev` | (só no Silverblue) cria a distrobox `dev` (o `distrobox` entra pelas camadas) |
-| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `claude_code`, `deploy_dev` | na box, como no Fedora |
+| `ferramentas`, `git_gcm`, `vscode`, `go`, `mise`, `node`, `php_sqlserver`, `rust`, `claude_code`, `deploy_dev` | na box, como no Fedora; o nome e o e-mail do `git_gcm` vão também para o Git do host |
 | `shell` | Zsh e zoxide (camadas) e Oh My Zsh no host, e também na box; a Nerd Font só no host |
 | `firefox_thunderbird` | o Firefox já vem na imagem; o Thunderbird pelo Flatpak |
 | `chrome` / `bitwarden` | Flatpak (`com.google.Chrome` / `com.bitwarden.desktop`) |
 | `openlogi` | o bundle `.flatpak` da release (SHA-256 conferido), com a regra do udev copiada para `/etc/udev/rules.d`; remove o Flatpak do Solaar |
 | `openlogi_config` | a configuração vai para `~/.var/app/org.openlogi.OpenLogi/config/openlogi/` (o Flatpak não vê a home), e o app aberto é fechado antes (`flatpak kill`) |
 | `gf75` | indisponível: não há Flatpak do GF75 |
-| `podman` | o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
+| `podman` | (só no Silverblue, no lugar do `docker`) o da imagem, só com a configuração; na box, o `podman-compose` usando o Podman do host |
 | `tailscale` | camada (o `.repo` oficial é gravado antes da transação) + Trayscale pelo Flatpak |
 | `firewall`, `ovpn`, `temas_yaru`, `nautilus` | como no Fedora, com os pacotes nas camadas |
 | `virt_manager` | QEMU/KVM e libvirt nas camadas; o virt-manager pelo Flatpak. Os grupos `libvirt` e `kvm` são copiados de `/usr/lib/group` para o `/etc/group` antes do `usermod` |
@@ -262,7 +265,8 @@ O tema do CachyOS não muda.
 | `mirrors` | `cachyos-rate-mirrors`, que mede e reordena os mirrors do Arch e do CachyOS |
 | `atualizacao` / `limpeza` | `pacman -Syu` / remove os órfãos (`pacman -Qdtq`, se houver) e `pacman -Sc` |
 | `ferramentas` | `github-cli`, `gitea-cli` (o `gt`), `nmap`, `python-pipx`, `ffmpeg`, `btop` e `fuse2`, todos dos repositórios oficiais; remove o pacote `tea`, que saiu dos repositórios |
-| `firefox_thunderbird` / `bitwarden` / `podman` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
+| `firefox_thunderbird` / `bitwarden` / `go` / `mise` / `tailscale` | pacotes dos repositórios oficiais (o Trayscale continua pelo Flatpak) |
+| `docker` | `docker`, `docker-buildx` e `docker-compose`, dos repositórios oficiais; remove antes o `podman-docker`, se instalado (veja [Docker](#docker)) |
 | `openlogi` | o `.pkg.tar.zst` da release (SHA-256 conferido) pelo `pacman -U`, sem compilar o PKGBUILD do AUR; remove o `solaar` |
 | `gf75` | indisponível: não há pacote do GF75 para o Arch |
 | `chrome` / `vscode` | AUR (`google-chrome`, `visual-studio-code-bin`) |
@@ -279,6 +283,48 @@ O tema do CachyOS não muda.
 No **GNOME**, os outros módulos do desktop (papel de parede, extensões,
 atalhos, Nautilus, favoritos e pastas) funcionam como no Fedora. No **KDE
 Plasma**, eles têm a variante do KDE (veja [No KDE Plasma](#no-kde-plasma)).
+
+## No Arch Linux
+
+Só com GNOME, por enquanto. Os módulos são os [do CachyOS](#no-cachyos), com
+os mesmos IDs, menos o que muda abaixo. A origem de cada programa, em ordem de
+prioridade:
+
+1. os aplicativos gráficos da lista de `internal/config/flatpaks.go`, pelo
+   **Flatpak** (Flathub e, no caso do Sonora, o repositório do projeto);
+2. as ferramentas de sistema e o que precisa de integração nativa
+   (Bitwarden, Firefox, Docker...), pelos **repositórios oficiais**;
+3. o que só existe no AUR, pelo binário do
+   **[Chaotic-AUR](https://aur.chaotic.cx)**, se houver;
+4. o resto, compilado do **AUR** no commit fixado, como no CachyOS.
+
+| ID | No Arch |
+|----|---------|
+| `mirrors` | `reflector`: entre os 20 mirrors HTTPS sincronizados por último (nas últimas 12 horas), ordena pela velocidade. Como ela é medida na hora, a ordem pode mudar de uma execução para outra |
+| `chaotic_aur` | configura o Chaotic-AUR (só existe no Arch; veja abaixo) |
+| `paru` | instala o `paru` pelo Chaotic-AUR, para uso do usuário (só existe no Arch). O post-install não o executa nem cria regra no sudoers |
+| `chrome` / `vscode` | Chaotic-AUR (`google-chrome`, `visual-studio-code-bin`) |
+| `php_sqlserver` | como no CachyOS: o `msodbcsql`, o `mssql-tools` e o `php-sqlsrv` não estão no Chaotic-AUR e são compilados do AUR |
+| `node` | instala antes a `libatomic`, que o binário do Node usa e que no Arch é um pacote à parte |
+| `nautilus` | `nautilus-python`, o nome atual do `python-nautilus` |
+| `temas_yaru` | só os botões de minimizar e maximizar |
+
+O `chaotic_aur` roda logo depois da atualização, e o `paru`, o `chrome` e o
+`vscode` dependem dele (marcar um deles o marca junto). Ele segue as
+[instruções oficiais](https://aur.chaotic.cx/docs):
+
+1. baixa a chave primária, confere o fingerprint inteiro (fixado em
+   `internal/comum/repo/fingerprints.go`) e só então a assina no chaveiro do
+   pacman;
+2. instala o `chaotic-keyring` e o `chaotic-mirrorlist` pela URL, com a
+   assinatura exigida pelo pacman;
+3. acrescenta a seção `[chaotic-aur]` no fim do `/etc/pacman.conf` (com
+   [backup](#backups)), sem mexer no resto: os repositórios oficiais têm
+   prioridade;
+4. sincroniza com o `pacman -Syu`, nunca só com o `-Sy`.
+
+Já configurado, ele não altera nada. Os pacotes do Chaotic-AUR são compilados
+por terceiros: para não usá-lo, `--skip chaotic_aur,paru,chrome,vscode`.
 
 ## No KDE Plasma
 
@@ -332,28 +378,30 @@ desmarcado sozinho.
 | | `camadas` | (só no Silverblue) os pacotes do host, numa transação só do rpm-ostree |
 | | `atualizacao` | `apt-get update` + `apt-get upgrade --with-new-pkgs` |
 | | `box_dev` | (só no Silverblue) cria a distrobox de desenvolvimento |
+| | `chaotic_aur` | (só no Arch Linux) repositório Chaotic-AUR, com a chave conferida pelo fingerprint |
 | | `cedilha` | faz `'` + `c` virar `ç` no layout US Internacional: com o sistema em inglês, sai `ć`. Copia `Config/comum/XCompose` para o `~/.XCompose`, com backup datado do anterior, e vale a partir do próximo login. Não muda o layout do teclado; quem digita `ć` pode usar `--skip cedilha` |
 | Terminal | `ferramentas` | git, curl, jq, bat, gh (repositório oficial), gt (Gitea CLI, pela última release em gitea.com/gitea/cli, conferindo o SHA-256), nmap, pipx, ffmpeg, bashtop, FUSE 2. Remove o `/usr/local/bin/tea` instalado por versões anteriores (o tea foi arquivado e substituído pelo gt, que não lê os logins dele: rode `gt auth login`) |
+| | `paru` | (só no Arch Linux) o AUR helper `paru`, para uso do usuário |
 | | `shell` | Zsh como shell padrão, com o Oh My Zsh e os plugins zsh-autosuggestions e zsh-syntax-highlighting (commits fixados), o zoxide (pacote da distro), o tema e os aliases de `Config/comum/zsh/` no custom do Oh My Zsh e a FiraCode Nerd Font (última release, SHA-256 conferido) para os ícones do `ls`. Um `~/.zshrc` que não carrega o Oh My Zsh vai para `~/.zshrc.pre-oh-my-zsh` e é recriado a partir do template dele; depois, o módulo garante os plugins, o tema e o `~/.local/bin` no PATH, com backup datado do anterior |
 | Aplicativos | `firefox_thunderbird` | `.deb` da Mozilla no lugar dos snaps |
 | | `chrome` | Google Chrome |
 | | `bitwarden` | Bitwarden desktop nativo |
 | | `remover_libreoffice` | remove o LibreOffice nativo (vem como Flatpak) |
-| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps |
+| | `flatpaks` | Flathub, GNOME Software com Flatpak e a lista de apps (Postman, Obsidian, OBS Studio, Telegram, LibreOffice, Gear Lever...; veja [`flatpaks.go`](internal/config/flatpaks.go)). O [Sonora](https://github.com/sonorahq/sonora), player de música que não está no Flathub, é instalado só para o usuário (`flatpak install --user`), pelo `.flatpakref` do projeto. O Spotify de versões anteriores não é removido |
 | | `flatpaks_jogos` | Steam, Heroic, ProtonPlus, PrismLauncher |
-| | `appimages` | ArtCraft Launcher (AppImage da última release), em `~/Applications` e no menu de apps |
+| | `appimages` | ArtCraft Launcher (AppImage da última release), no padrão do [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever), que o gerencia, e no menu de apps (veja [AppImages](#appimages)) |
 | | `openlogi` | OpenLogi (`.deb` da última release, no lugar do Solaar, que é removido junto da PPA), regra UDEV e agente iniciando com a sessão |
 | | `openlogi_config` | troca `~/.config/openlogi/config.toml` pelo de `Config/comum/openlogi/config.toml` (botões, roda lateral e anel de ações do mouse do autor, pelo número de série), com backup datado do anterior; o agente para durante a cópia, para não regravar a configuração que tem em memória. Igual, não mexe em nada |
 | | `gf75` | [GF75](https://github.com/vinicgobbi/gf75) (`.deb` da última release, SHA-256 conferido), que controla a iluminação do teclado Epomaker x Aula F75, com a regra UDEV. Depois de instalar, reconecte o cabo do teclado. Só aparece em x86_64, no Ubuntu 24.04 ou mais recente (e no Mint e no Zorin com essa base) e no Fedora |
-| Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME |
-| | `podman` | Podman e podman-compose, rootless (faixas de subuid/subgid para o usuário) |
+| Desenvolvimento | `git_gcm` | Git Credential Manager, com o chaveiro do GNOME, e o nome e o e-mail dos seus commits (`user.name` e `user.email` globais), perguntados antes da execução |
+| | `docker` | Docker Engine, Buildx e Compose v2 (`docker compose`) pelo repositório oficial; usuário no grupo `docker` (veja [Docker](#docker)). No Silverblue, o módulo é o `podman` |
 | | `vscode` | VSCode (repositório da Microsoft) |
 | | `go` | Go (`golang`) |
 | | `mise` | mise (extrepo ou PPA oficial), ativado no `.zshrc`/`.bashrc` |
 | | `node` | Node LTS + pnpm pelo mise |
 | | `php_sqlserver` | PHP, Composer, msodbcsql18/mssql-tools18 e sqlsrv/pdo_sqlsrv |
 | | `rust` | Rust stable pelo mise; eza, topgrade, cargo-update |
-| | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS, que não tem repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
+| | `claude_code` | Claude Code pelo repositório apt assinado da Anthropic (chave conferida pelo fingerprint; no Fedora e na box do Silverblue, o dnf; no CachyOS e no Arch, que não têm repositório oficial, o instalador `install.sh`, com aviso), com a configuração de `Claude/` copiada para `~/.claude`. Quem já tem o instalador nativo em `~/.local/bin/claude` fica com ele |
 | | `deploy_dev` | deploy-dev |
 | Rede e virtualização | `tailscale` | Tailscale (repositório oficial) + Trayscale |
 | | `firewall` | ufw + gufw (no Kubuntu, plasma-firewall; não ativa o firewall) |
@@ -446,6 +494,39 @@ mirror dos repositórios da base Ubuntu assim:
 Antes de trocar, o arquivo de fontes anterior é copiado para
 `/var/backups/post-install/<data>/` (o caminho sai no log). Para voltar ao
 mirror antigo, copie-o de volta e rode `sudo apt update`.
+
+## Docker
+
+O módulo `docker` instala o Docker Engine, o Buildx e o Compose v2, inicia o
+serviço e põe o usuário no grupo `docker`. **Saia da sessão e entre de novo**
+para usar o `docker` sem `sudo`.
+
+- **Repositório:** o oficial do Docker no apt e no dnf (no Mint e no Zorin,
+  com o codinome da base Ubuntu) e os da distribuição no CachyOS e no Arch.
+- **Pacotes conflitantes:** antes, ele remove só os que estiverem
+  instalados: os da lista da documentação do
+  [Ubuntu](https://docs.docker.com/engine/install/ubuntu/) e do
+  [Fedora](https://docs.docker.com/engine/install/fedora/) e os que ela não
+  cita, mas impedem a instalação (o Moby do Fedora e o `podman-docker`). O
+  `/var/lib/docker` e o `/var/lib/containerd` não são apagados.
+- **No Arch e no CachyOS**, se o kernel tiver sido atualizado sem reiniciar,
+  o Docker pode não iniciar. O módulo avisa, e ele inicia no próximo boot.
+
+O módulo entrou no lugar do `podman`, que só continua no
+[Silverblue](#no-fedora-silverblue). Quem já usa o Podman não perde nada: o
+pacote, os containers, as imagens e a configuração ficam. Nas outras
+distribuições, `--modules podman` só mostra um aviso e não instala o Docker no
+lugar, e `--skip podman` pula o `docker`.
+
+Dois riscos para conhecer:
+
+- **O grupo `docker` equivale a acesso root.** Quem está nele consegue montar
+  `/` num container e alterar qualquer arquivo da máquina, sem senha.
+- **As portas publicadas ignoram o firewall.** O Docker cria as próprias
+  regras, e uma porta aberta com `-p 8080:80` (ou `ports:` no Compose) fica
+  acessível pela rede mesmo que o ufw ou o firewalld a bloqueie. Para usá-la
+  só na própria máquina, publique em `127.0.0.1`: `-p 127.0.0.1:8080:80`.
+  Veja a [documentação](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
 
 ## mise (Node, pnpm, Rust)
 
@@ -543,28 +624,32 @@ Releases anteriores a essa mudança não têm atestado.
      abaixo mostra a descrição do módulo e as dependências
    - marcar um módulo marca as dependências dele; desmarcar uma dependência
      desmarca quem depende dela (com aviso na tela)
-   - ao confirmar o checklist (`enter`), as telas 4 e 5 seguem o que ficou
+   - ao confirmar o checklist (`enter`), as telas 4 a 6 seguem o que ficou
      marcado nele; voltar da confirmação (`esc`) e confirmar de novo as
      recalcula
-4. Se o módulo `papel_parede` estiver marcado no checklist, pergunta qual
+4. Se o módulo `git_gcm` estiver marcado no checklist, pergunta o nome e o
+   e-mail dos commits, já preenchidos com os da configuração global do Git
+   do usuário, se houver. Com os dois vazios, a configuração não é alterada.
+   A tela é pulada com `--git-name` e `--git-email`.
+5. Se o módulo `papel_parede` estiver marcado no checklist, pergunta qual
    papel de parede aplicar, entre as imagens de `Wallpapers/` (com resolução
    e tamanho), ou "Não alterar", que desmarca o módulo. A tela é pulada se a
    pasta estiver vazia ou se vier `--wallpaper`.
-5. Se o módulo `extensoes` estiver marcado no checklist e alguma extensão do
+6. Se o módulo `extensoes` estiver marcado no checklist e alguma extensão do
    GNOME de `Config/gnome/extensoes.txt` não tiver versão compatível com o
    GNOME Shell da máquina, lista essas extensões (desmarcadas) para instalar
    mesmo assim, se quiser — veja [Extensões do GNOME](#extensões-do-gnome). A
    verificação só roda nesse momento, e a tela é pulada com `--force-extensions`.
-6. Confirmação com a lista do que vai rodar, já com as respostas aplicadas (e o papel de parede, as extensões forçadas
+7. Confirmação com a lista do que vai rodar, já com as respostas aplicadas (e a identidade do Git, o papel de parede, as extensões forçadas
    e, com o motivo, os módulos marcados com ⚠).
-7. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
+8. Execução: barra de progresso, status de cada módulo (✓ ok, ! com avisos,
    ✗ falhou, ⤼ pulado) e a saída ao vivo dos comandos (`↑`/`↓`/`pgup`/`pgdn`
    para rolar, `G` para voltar a seguir). `Ctrl+C` pede confirmação e então
    interrompe o comando em andamento. Um `SIGTERM`, `SIGINT` ou `SIGHUP`
    (terminal fechado) cancela do mesmo jeito, sem confirmação: o programa
    espera o comando atual encerrar e os passos de limpeza (ex.: voltar o
    plasmashell) antes de sair, para não deixar processos órfãos.
-8. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
+9. Resumo final com tempo de cada módulo e o caminho dos logs (o resumo
    também fica impresso no terminal depois que a TUI fecha).
 
 Se um módulo falha, os seguintes continuam rodando — exceto os que dependem
@@ -575,7 +660,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | Flag | Descrição |
 |------|-----------|
 | `--user NOME` | usuário alvo (pula a pergunta) |
-| `--modules a,b` | seleciona só esses módulos (IDs de `--list`) |
+| `--modules a,b` | seleciona só esses módulos (IDs de `--list`); os que não existem no sistema são ignorados com um aviso |
 | `--skip a,b` | desmarca esses módulos |
 | `--perfil NOME` | módulos marcados: `essencial` (padrão), `dev` ou `completo` (veja [Perfis](#perfis)); `--modules` o ignora |
 | `--dry-run` | simula: lista comandos/arquivos sem alterar nada (não exige root) |
@@ -585,6 +670,7 @@ dele, que são pulados. Use `--fail-fast` para parar tudo no primeiro erro.
 | `--list` | lista os módulos e sai |
 | `--force-extensions a,b` | extensões do GNOME sem versão compatível a instalar mesmo assim (ou `none`); sem ela, pergunta |
 | `--wallpaper NOME` | papel de parede a aplicar (nome do arquivo, ou `none` para não alterar); sem ela, a TUI pergunta |
+| `--git-name NOME` / `--git-email EMAIL` | nome e e-mail dos commits que o `git_gcm` grava no Git do usuário (os dois juntos); sem elas, pergunta. Sem terminal, a configuração atual fica como está |
 | `--ovpn-dir` / `--claude-dir` / `--wallpapers-dir` / `--config-dir` / `--log-dir` | pastas de `.ovpn`, configuração do Claude Code, papéis de parede, configuração dos desktops e logs (padrão: `OVPN/`, `Claude/`, `Wallpapers/`, `Config/` e `logs/` ao lado do binário). `--gnome-dir` é o nome antigo de `--config-dir` e continua valendo; uma pasta no formato antigo, com os arquivos soltos, também |
 | `--no-update-check` | não verifica se há versão nova do post-install |
 | `--allow-untested-version` | segue, sem perguntar, numa versão da distribuição mais nova que as testadas (por sua conta e risco) |
@@ -704,7 +790,7 @@ internal/
     pacotes/                #   gerenciadores de pacotes (apt, dnf, pacman e as camadas do Silverblue)
     repo/                   #   chaves conferidas pelo fingerprint, .repo do dnf e AUR (makepkg)
     usuario/                #   home do usuário alvo, grupos e backups da configuração dele
-    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e Oh My Zsh, mise, Podman, Claude Code, Tailscale, ufw, OpenVPN, libvirt)
+    terminal/ dev/ rede/    #   peças dos módulos que mais de uma distribuição usa (ferramentas, Zsh e Oh My Zsh, mise, Docker, Podman (Silverblue), Claude Code, Tailscale, ufw, OpenVPN, libvirt)
     release/                #   assets das releases do GitHub, com o SHA-256 conferido
     openlogi/               #   OpenLogi pelas releases do GitHub (pacote nativo ou Flatpak), o agente, a remoção do Solaar e a configuração do autor
     gf75/                   #   GF75 (teclado Aula F75) pelo .deb ou .rpm das releases do GitHub
@@ -724,6 +810,7 @@ internal/
     ubuntu/                 #   os módulos no Ubuntu: pacotes e repositórios (Mozilla, Microsoft, mise...), mirrors, temas Yaru (yaru-flatpak-sync.sh)
     fedora/                 #   os módulos no Fedora: pacotes e .repo, dnf, firewalld, ícones Yaru e adw-gtk3
     cachyos/                #   os módulos no CachyOS: pacman, AUR e rate-mirrors
+    arch/                   #   o Arch Linux: a lista do CachyOS com GNOME, com o reflector, o Chaotic-AUR e o paru
     mint/ zorin/            #   o Linux Mint e o Zorin OS: a lista do Ubuntu com o que muda neles
   pins/                     # commits fixados dos repositórios executados (pessoais, da Cinnamon Spices e do AUR)
   sysinfo/                  # detecção da distribuição e da versão, e checagem de suporte (versoes.go)
@@ -735,7 +822,7 @@ internal/
     todas.go                #   as distribuições suportadas
     golden_test.go          #   testes golden do dry-run (cenários em testdata/golden/)
   arquitetura_test.go       # confere pelos imports que distribuições e desktops não se importam
-  config/flatpaks.go        # listas de Flatpaks (apps e jogos)
+  config/flatpaks.go        # listas de Flatpaks (apps, jogos e os de fora do Flathub)
   update/                   # verificação e aplicação de versão nova (release do GitHub)
   tui/                      # interface Bubble Tea
   plain/                    # saída em texto simples
@@ -814,7 +901,7 @@ distribuição se está na lista dela.
    combinações de distribuição e desktop:
    - IDs únicos, grupos juntos e na ordem, e dependências presentes na lista
      (`listas_test.go`);
-   - que todo módulo do Ubuntu existe no Fedora, no CachyOS, no Mint e no
+   - que todo módulo do Ubuntu existe no Fedora, no CachyOS, no Arch, no Mint e no
      Zorin (salvo as exceções documentadas nos testes);
    - que o grupo "Desktop e aparência" do Mint e do KDE não roda o código do
      GNOME;
@@ -835,16 +922,18 @@ saída ir para a TUI/logs e o `--dry-run` funcionar:
   pela metade, como voltar o plasmashell
 - `c.Pacotes.Instalar(c, env, pacotes...)` — o gerenciador de pacotes da
   distribuição (`internal/comum/pacotes`): o `apt` no Ubuntu, o `dnf` no
-  Fedora (e na box do Silverblue) e o `pacman` no CachyOS; no host do
+  Fedora (e na box do Silverblue) e o `pacman` no CachyOS e no Arch; no host do
   Silverblue, só confere se os pacotes vieram das camadas.
   `c.Pacotes.Instalado(c, pacote)` consulta o `dpkg`, o `rpm` ou o `pacman`
 - `pacotes.Garantir(c, comando, pacote)` — instala o pacote se o comando
   não existir; `flatpak.Instalar(c, apps...)` e `flatpak.Garantir(...)`
-  para os Flatpaks
+  para os Flatpaks do Flathub, e `flatpak.InstalarRefs(c, refs...)` para os
+  publicados num `.flatpakref` (`config.FlatpaksRef`), instalados como o
+  usuário alvo
 - `repo.InstalarAUR(c, pins.AUR, pacotes...)` — pacotes do AUR, na ordem
   dada (as dependências do AUR antes): o PKGBUILD no commit de `pins.AUR`
   (`internal/pins/pins.go`), compilado pelo `makepkg` como o usuário alvo e
-  instalado com o `pacman -U` (CachyOS)
+  instalado com o `pacman -U` (CachyOS e Arch)
 - `repo.InstalarChaveAPT(c, url, destino, fingerprints...)` — chave de repositório conferida
 - `repo.InstalarChaveRPM(c, url, nome, fingerprints...)` e `repo.RepoRPM(c, nome, título, baseurl, chave)` —
   chave conferida em `/etc/pki/rpm-gpg` (o dnf a importa pelo `gpgkey` do
@@ -932,7 +1021,7 @@ Uma distribuição nova é um pacote novo; as existentes não mudam.
 Toda consulta à máquina ou à rede passa pelo `Ctx` porque os **testes
 golden** trocam a máquina por uma falsa. `internal/plataforma/golden_test.go` descreve cenários
 (Ubuntu 22.04, 24.04 e 26.04 recém-instalados, um 26.04 já configurado, o
-Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18 e o CachyOS com KDE e com GNOME),
+Kubuntu 26.04, o Fedora 44 Workstation e KDE, o Fedora Silverblue 45, o Linux Mint 22 e 27, o Zorin OS 18, o CachyOS com KDE e com GNOME e o Arch Linux com GNOME),
 escolhe a distribuição de cada um pela `plataforma`, roda todos os módulos dela em dry-run e compara o resultado com
 `internal/plataforma/testdata/golden/<cenário>.txt`. Cada arquivo gravado
 aparece com o conteúdo, linha a linha (`  | `), logo abaixo da linha
@@ -958,12 +1047,12 @@ golden. Os arquivos de `Config/` usados nos testes são fixtures próprias, em
 
 - `Familia` — `ubuntu`, `fedora` (com `VARIANT_ID=workstation` ou `kde`),
   `fedora-atomico` (`VARIANT_ID=silverblue`, conferido pelo
-  `/run/ostree-booted`) ou `arch` (o CachyOS); o Linux Mint e o Zorin OS são
+  `/run/ostree-booted`) ou `arch` (o Arch Linux e o CachyOS); o Linux Mint e o Zorin OS são
   da família `ubuntu`
 - `Desktop` — `Cinnamon` no Mint (confere o binário `cinnamon`), `KDE` no
   Fedora KDE (`plasmashell`), `KDE` ou `GNOME` no CachyOS (`plasmashell` ou
   `gnome-shell`) e no Ubuntu (`KDE` é o Kubuntu: `plasmashell` sem o
-  `gnome-shell`), `GNOME` nos outros, inclusive no Silverblue (confere o
+  `gnome-shell`), `GNOME` nos outros, inclusive no Arch e no Silverblue (confere o
   `gnome-shell`)
 - `Codename` — `jammy`, `noble`, `resolute`... (de `UBUNTU_CODENAME`; no
   Mint e no Zorin, o da base), usado na URL do repositório do Tailscale e no
@@ -1187,15 +1276,25 @@ um, ele:
 1. Pega o asset `<ID>-<versão><Sufixo>` da última release no GitHub (ex.:
    `artcraft-launcher-0.20.7-linux-x86_64.AppImage`) e confere o SHA-256 que
    o GitHub publica.
-2. Instala como o usuário em `~/Applications/<ID>.AppImage`, já executável.
+2. Instala como o usuário na pasta de AppImages do Gear Lever, com o nome
+   que ele daria (ex.: `~/AppImages/artcraft_launcher.appimage`), já
+   executável. A pasta é a configurada nele ou, sem configuração, a padrão,
+   `~/AppImages`.
 3. Extrai o `.desktop` e o ícone de dentro do AppImage
-   (`--appimage-extract`, que não precisa do FUSE) e cria o atalho em
-   `~/.local/share/applications`, apontando para o arquivo instalado.
+   (`--appimage-extract`, que não precisa do FUSE), guarda o ícone em
+   `.icons/`, na mesma pasta, e cria o atalho em
+   `~/.local/share/applications`, no formato do Gear Lever.
+4. Remove o que as versões anteriores do módulo instalavam em
+   `~/Applications/<ID>.AppImage`, com o atalho e o ícone.
+
+Assim, o [Gear Lever](https://github.com/mijorus/gearlever), que vem com o
+módulo `flatpaks`, lista esses apps e pode atualizá-los ou removê-los como os
+que ele mesmo integra. O módulo não depende dele para instalar.
 
 Para rodar, os AppImages precisam do FUSE 2, que vem com o módulo
 `ferramentas` (no Silverblue, com as camadas do host). Os AppImages não se
-atualizam sozinhos: para pegar uma versão nova, rode o módulo de novo
-(`--modules appimages`).
+atualizam sozinhos: para pegar uma versão nova, use o Gear Lever ou rode o
+módulo de novo (`--modules appimages`).
 
 ## Importação de perfis OpenVPN
 
@@ -1254,9 +1353,15 @@ CGO_ENABLED=0 go build -o post-install ./cmd/post-install
 scripts/reexecucao.sh docker.io/library/ubuntu:26.04 go,mise,node ./post-install
 ```
 
-O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04 e
-no Fedora 44. Ele não cobre sessão gráfica, systemd, rpm-ostree nem o
+O workflow `reexecucao.yml` faz isso em cada PR, no Ubuntu 24.04 e 26.04,
+no Fedora 44 e no Arch Linux. Ele não cobre sessão gráfica, rpm-ostree nem o
 CachyOS.
+
+Com o módulo `docker` na lista, o contêiner sobe com o systemd e
+`--privileged`, para o serviço iniciar de verdade, e o script confere, como o
+usuário e sem `sudo`, o `docker run hello-world`, o `docker compose version` e
+o `docker buildx version`. Um contêiner `--privileged` tem acesso ao kernel da
+máquina: prefira rodar esse caso numa VM descartável ou no CI.
 
 ## Versionamento e releases
 
@@ -1294,12 +1399,15 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 ## Segurança
 
 - **Grupos com poder de root.** O usuário alvo entra nos grupos
-  `libvirt`/`kvm` (módulo `virt_manager`). Quem está no `libvirt` consegue
-  virar root (ex.: montando `/` numa VM) — é o comportamento normal numa
-  workstation de desenvolvimento, mas vale saber. O Podman roda rootless e
+  `docker` (módulo `docker`) e `libvirt`/`kvm` (módulo `virt_manager`). Quem
+  está no `docker` ou no `libvirt` consegue virar root (ex.: montando `/` num
+  container ou numa VM) — é o comportamento normal numa workstation de
+  desenvolvimento, mas vale saber. No Silverblue, o Podman roda rootless e
   não precisa de grupo: os contêineres têm só os privilégios do usuário.
-- **Chaves de repositório conferidas.** As chaves de Microsoft,
-  GitHub CLI, Mozilla, Google e Tailscale são baixadas e comparadas com o
+- **Portas de containers e o firewall.** As portas publicadas pelo Docker
+  ignoram as regras do ufw e do firewalld (veja [Docker](#docker)).
+- **Chaves de repositório conferidas.** As chaves de Docker, Microsoft,
+  GitHub CLI, Mozilla, Google, Tailscale e Chaotic-AUR são baixadas e comparadas com o
   fingerprint esperado antes de entrarem no sistema.
 - **Versões fixadas.** Os repositórios executados (o Oh My Zsh e os plugins
   dele, os pessoais vscode_nautilus e nautilus-copypath, o dos applets da
@@ -1308,17 +1416,24 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
   (GCM, deploy-dev, OpenLogi, GF75, Nerd Fonts) são conferidos pelo SHA-256 que o GitHub
   publica.
 - **Scripts de instalação remotos.** O Claude Code vem dos repositórios
-  apt e dnf assinados da Anthropic; só no CachyOS, que não tem repositório
+  apt e dnf assinados da Anthropic; só no CachyOS e no Arch, que não têm repositório
   oficial, ele ainda é instalado pelo `install.sh`, como o usuário alvo (não
   como root). O mise vem do
   repositório assinado (extrepo ou PPA), e Node, pnpm e Rust vêm dele,
   que confere os downloads de cada ferramenta. O Tailscale vem do repositório
   oficial assinado.
+- **Chaotic-AUR (só no Arch).** Os pacotes são assinados, mas compilados por
+  terceiros a partir da versão atual do AUR, sem o commit fixado que os
+  compilados aqui têm.
 - **O que não é verificado.** O `.deb` do Chrome e o do Bitwarden (e, no
   Fedora, o `.rpm` do Bitwarden) são baixados por HTTPS dos sites oficiais,
   sem conferência de assinatura pelo post-install (o Chrome passa a se
   atualizar pelo repositório assinado do Google depois de instalado; no
   Fedora ele já é instalado pelo repositório, com a assinatura conferida).
+- **Sonora.** O Flatpak confere a assinatura do repositório do projeto, mas
+  com a chave que vem no próprio `.flatpakref`, baixado por HTTPS: ela não é
+  comparada com um fingerprint fixado aqui. O app é instalado como o usuário,
+  sem root.
 - **A pasta do pacote.** O `sudo` roda como root o binário da pasta onde
   ele está, então quem pode escrever nessa pasta (o dono dela) pode trocar
   o binário. Instale o pacote numa pasta só sua, ou do root. A atualização
@@ -1329,7 +1444,7 @@ O script também roda localmente: `bash scripts/atualizar-pins.sh`.
 
 - Ubuntu 22.04, 24.04 ou 26.04 com GNOME ou Kubuntu, Fedora Workstation ou KDE Plasma
   44 ou 45 (ou mais novos, com confirmação), Linux Mint (Cinnamon) e Zorin OS
-  (Core) com uma dessas bases Ubuntu, ou CachyOS com KDE Plasma ou GNOME — veja
+  (Core) com uma dessas bases Ubuntu, CachyOS com KDE Plasma ou GNOME, ou Arch Linux com GNOME — veja
   [Sistemas suportados](#sistemas-suportados).
 - Acesso root (`sudo`) — exceto em `--dry-run`.
 - Terminal interativo para a TUI (sem ele, o modo texto é usado).

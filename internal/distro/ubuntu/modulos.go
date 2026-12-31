@@ -43,7 +43,7 @@ func sistemaEApps(kde bool) []core.Module {
 		openlogi.ModuloConfig(false),
 		gf75.Modulo(".deb"),
 		GitGCM(),
-		Podman(),
+		Docker(),
 		VSCode(),
 		Go(),
 		Mise(),

@@ -4,14 +4,15 @@
 // São suportados de propósito só o Ubuntu (ID=ubuntu) com GNOME e o Kubuntu
 // (o mesmo ID, com KDE Plasma), o Fedora Workstation (GNOME), o Fedora KDE
 // Plasma e o Fedora Silverblue (atômico, com GNOME), o Linux Mint com
-// Cinnamon, o Zorin OS Core (com GNOME) e o CachyOS com KDE Plasma ou GNOME.
+// Cinnamon, o Zorin OS Core (com GNOME), o CachyOS com KDE Plasma ou GNOME e o Arch
+// Linux com GNOME.
 // Outros derivados (Pop!_OS, elementary...), as outras edições do Mint e do
 // Zorin (MATE, Xfce, Lite, LMDE), os outros sabores e spins (Xubuntu, Fedora
 // Xfce...) e as outras variantes atômicas do Fedora (Kinoite...)
 // divergem em repositórios, pacotes e configurações do
 // desktop, e "parecer" suportado não garante que os módulos funcionem sem
 // ajuste. As versões aceitas ficam em versoes.go; o Mint e o Zorin seguem as
-// da base Ubuntu (UBUNTU_CODENAME); o CachyOS é rolling, sem versões.
+// da base Ubuntu (UBUNTU_CODENAME); o CachyOS e o Arch são rolling, sem versões.
 package sysinfo
 
 import (
@@ -34,7 +35,7 @@ const (
 	// apps vêm do Flatpak, as ferramentas de desenvolvimento de uma
 	// distrobox e o resto, em camadas no host.
 	FedoraAtomico Familia = "fedora-atomico"
-	// Arch é a família do CachyOS (pacman, AUR pelo paru), rolling.
+	// Arch é a família do Arch Linux e do CachyOS (pacman e AUR), rolling.
 	Arch Familia = "arch"
 )
 
@@ -53,8 +54,11 @@ const (
 	IDZorin = "zorin"
 )
 
-// IDCachyOS é o ID do CachyOS no /etc/os-release (família Arch).
-const IDCachyOS = "cachyos"
+// IDs (do /etc/os-release) dos sistemas da família Arch suportados.
+const (
+	IDArch    = "arch"
+	IDCachyOS = "cachyos"
+)
 
 // fedoraHabilitado libera o Fedora Workstation em Detect (desligá-lo faz o
 // programa voltar a recusar o Fedora, mantendo a detecção).
@@ -141,7 +145,7 @@ func conferirOstree(info *Info, ostree func() bool) error {
 
 // conferirDesktop exige o ambiente gráfico suportado na distribuição: o
 // Cinnamon no Mint, o GNOME ou o KDE Plasma no Ubuntu (Kubuntu) e no CachyOS
-// e o GNOME no Zorin. O sudo costuma limpar
+// e o GNOME no Zorin e no Arch. O sudo costuma limpar
 // XDG_CURRENT_DESKTOP (env_reset), então confere pelo binário.
 func conferirDesktop(info *Info, tem func(bin string) bool) error {
 	if info.Familia == Fedora && info.Desktop == KDE {
@@ -154,6 +158,17 @@ func conferirDesktop(info *Info, tem func(bin string) bool) error {
 	if info.Familia == FedoraAtomico {
 		if !tem("gnome-shell") {
 			return fmt.Errorf("%s sem o GNOME Shell não é suportado", info.PrettyName)
+		}
+		info.Desktop = GNOME
+		return nil
+	}
+	if info.ID == IDArch {
+		// Com o GNOME e o KDE instalados, vale o GNOME.
+		if !tem("gnome-shell") {
+			if tem("plasmashell") {
+				return fmt.Errorf("%s com KDE Plasma ainda não é suportado (só com GNOME)", info.PrettyName)
+			}
+			return fmt.Errorf("%s sem o GNOME Shell não é suportado (só com GNOME)", info.PrettyName)
 		}
 		info.Desktop = GNOME
 		return nil
@@ -224,12 +239,12 @@ func fromRelease(rel map[string]string) (*Info, error) {
 	case "fedora":
 		info.Familia = Fedora
 		return fromFedora(info, rel)
-	case IDCachyOS:
+	case IDArch, IDCachyOS:
 		// Rolling: não há versões a conferir (nem versão "não testada").
 		info.Familia = Arch
 		return info, nil
 	}
-	return nil, fmt.Errorf("distribuição não suportada: %s (só o Ubuntu, o Kubuntu, o Fedora Workstation, KDE e Silverblue, o Linux Mint Cinnamon, o Zorin OS Core e o CachyOS)", info.PrettyName)
+	return nil, fmt.Errorf("distribuição não suportada: %s (só o Ubuntu, o Kubuntu, o Fedora Workstation, KDE e Silverblue, o Linux Mint Cinnamon, o Zorin OS Core, o CachyOS e o Arch Linux)", info.PrettyName)
 }
 
 func fromUbuntu(info *Info, rel map[string]string) (*Info, error) {

@@ -182,6 +182,7 @@ func ubuntuLimpo(t *testing.T, versao string) cenario {
 			"getent -s files passwd ana":              "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
 			"getent passwd ana":                       "ana:x:1000:1000:Ana:/home/ana:/bin/bash\n",
 			"getent group kvm":                        "kvm:x:993:\n",
+			"getent group docker":                     "docker:x:984:\n", // criado pelos pacotes do Docker, que o dry-run não instala
 			"id -u ana":                               "1000\n",
 			"snap list firefox":                       "firefox 140.0 6000 latest/stable mozilla** -\n",
 			"snap list thunderbird":                   "thunderbird 140.0 800 latest/stable canonical** -\n",
@@ -353,6 +354,7 @@ func fedoraLimpo(t *testing.T, versao string) cenario {
 			"[ana] gsettings get org.gnome.shell disabled-extensions": "@as []\n",
 			"rpm -q NetworkManager-openvpn-gnome":                     "NetworkManager-openvpn-gnome-1.12.5-1.fc44.x86_64\n",
 			"getent group kvm":                                        "kvm:x:36:qemu\n",
+			"getent group docker":                                     "docker:x:984:\n",
 			"nmcli -g NAME,UUID,TYPE connection show":                 "Wired connection 1:0d3f1c9e-0000-4000-8000-000000000001:802-3-ethernet\n",
 			"rpm -qa libreoffice*":                                    "libreoffice-core-26.8.1.1-1.fc44.x86_64\nlibreoffice-writer-26.8.1.1-1.fc44.x86_64\n",
 		},
@@ -459,7 +461,7 @@ func mintBase(t *testing.T, versao string, sys sysinfo.Info) cenario {
 	h.arquivos["usr/share/applications/cinnamon-settings.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=X-Cinnamon;\nCategories=Settings;\n")
 	h.arquivos["usr/share/applications/firefox.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Network;WebBrowser;\n")
 	h.arquivos["usr/share/applications/so-no-kde.desktop"] = arq("[Desktop Entry]\nType=Application\nOnlyShowIn=KDE;\n")
-	h.arquivos["var/lib/flatpak/exports/share/applications/com.spotify.Client.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=Audio;Music;\n")
+	h.arquivos["home/ana/.local/share/flatpak/exports/share/applications/io.github.nolight132.sonora.desktop"] = arq("[Desktop Entry]\nType=Application\nCategories=AudioVideo;Audio;Player;\n")
 	// Apps de programação, que vão para os favoritos do menu em ordem alfabética.
 	h.arquivos["usr/share/applications/code.desktop"] = arq("[Desktop Entry]\nName=Visual Studio Code\nType=Application\nCategories=TextEditor;Development;IDE;\n")
 	h.arquivos["var/lib/flatpak/exports/share/applications/io.dbeaver.DBeaverCommunity.desktop"] = arq("[Desktop Entry]\nType=Application\nName=DBeaver CE\nCategories=Development;Database;\n")
@@ -522,6 +524,25 @@ func cachyosLimpo(t *testing.T, desktop sysinfo.Desktop) cenario {
 	h.comandos["[ana] gsettings get org.gnome.desktop.wm.preferences button-layout"] = "'appmenu:close'\n"
 	return c
 }
+
+// archLimpo é um Arch Linux com GNOME recém-instalado: sem o reflector, o
+// paru, o Flatpak nem o Chaotic-AUR no pacman.conf.
+func archLimpo(t *testing.T) cenario {
+	c := cachyosLimpo(t, sysinfo.GNOME)
+	c.nome = "arch-gnome-limpo"
+	c.sys = sysinfo.Info{Familia: sysinfo.Arch, ID: sysinfo.IDArch, PrettyName: "Arch Linux", Arch: "amd64", Desktop: sysinfo.GNOME}
+	h := c.host
+	delete(h.binarios, "paru")
+	delete(h.binarios, "cachyos-rate-mirrors")
+	delete(h.comandos, "pacman -Q tea")
+	h.comandos["pacman -Qq"] = "base\nlinux\n"
+	h.arquivos["etc/pacman.conf"] = arq(pacmanConfArch)
+	return c
+}
+
+// pacmanConfArch é um /etc/pacman.conf reduzido, com uma opção do usuário.
+const pacmanConfArch = "[options]\nHoldPkg = pacman glibc\nParallelDownloads = 5\nSigLevel = Required DatabaseOptional\n\n" +
+	"[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n"
 
 // fedoraKDELimpo é um Fedora KDE Plasma recém-instalado: o Plasma no lugar
 // do GNOME, o Dolphin e o plugin OpenVPN ainda não instalado.
@@ -615,6 +636,7 @@ func cenarios(t *testing.T) []cenario {
 		zorinLimpo(t),
 		cachyosLimpo(t, sysinfo.KDE),
 		cachyosLimpo(t, sysinfo.GNOME),
+		archLimpo(t),
 	}
 }
 
@@ -710,6 +732,9 @@ func rodarCenario(t *testing.T, c cenario) string {
 	// consulta para sugeri-lo e conferir a resposta.
 	c.host.comandos["logname"] = "ana\n"
 	c.host.comandos["id -u -- ana"] = "1000\n"
+	// A identidade atual do Git, que a sessão lê para sugerir na pergunta.
+	c.host.comandos["git config --file /home/ana/.gitconfig --get user.name"] = "Ana\n"
+	c.host.comandos["git config --file /home/ana/.gitconfig --get user.email"] = "ana@antigo.test\n"
 	configDir := dirPacote + "/Config"
 	pr := sessao.Preparo{Interativo: true}
 	if c.wallpaper == "" {
@@ -738,6 +763,7 @@ func rodarCenario(t *testing.T, c cenario) string {
 	s.MarcarTodos()
 	responderFixo(t, s, map[sessao.TipoPergunta]sessao.Resposta{
 		sessao.PerguntaUsuario:       {Usuario: "ana"},
+		sessao.PerguntaIdentidadeGit: {IdentidadeGit: core.IdentidadeGit{Nome: "Ana D'Ávila", Email: "ana@exemplo.test"}},
 		sessao.PerguntaPapelDeParede: {PapelDeParede: c.wallpaper},
 		sessao.PerguntaExtensoes:     {Extensoes: c.forcar},
 		sessao.PerguntaConfirmacao:   {Sim: true},
