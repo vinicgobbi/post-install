@@ -1,3 +1,24 @@
+## v7.0.0 (2026-12-31)
+
+### BREAKING CHANGE
+
+- o módulo podman só existe no Silverblue. Nas outras
+distribuições, use docker: --modules podman só mostra um aviso, e --skip
+podman pula o docker.
+
+### Feat
+
+- **appimages**: instala o Gear Lever e segue o padrão dele
+- **git**: pergunta o nome e o e-mail dos commits
+- **docker**: troca o módulo podman pelo docker fora do Silverblue
+- **flatpak**: troca o Spotify pelo Sonora em todas as distribuições
+- **arch**: adiciona suporte ao Arch Linux com GNOME
+
+### Fix
+
+- **git**: instala a biblioteca ICU antes do Git Credential Manager
+- não roda o perfil quando nenhum módulo de --modules está disponível
+
 ## v6.3.0 (2026-12-30)
 
 ### Feat
