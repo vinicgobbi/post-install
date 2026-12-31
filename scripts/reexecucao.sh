@@ -42,16 +42,26 @@ if command -v apt-get >/dev/null; then
 		sleep 30
 	done
 	DEBIAN_FRONTEND=noninteractive apt-get -qq install -y ca-certificates >/dev/null
+elif command -v pacman >/dev/null; then
+	# A imagem vem sem o chaveiro do pacman, que toda instalação tem, e com
+	# pacotes da data em que foi gerada.
+	pacman-key --init >/dev/null 2>&1
+	pacman-key --populate archlinux >/dev/null 2>&1
+	# O diffutils, usado no fim deste script, também não vem na imagem.
+	pacman -Syu --needed --noconfirm diffutils >/dev/null
 else
 	sed -i 's/^VARIANT_ID=.*/VARIANT_ID=workstation/; s/^VARIANT=.*/VARIANT="Workstation Edition"/' /usr/lib/os-release
 fi
 useradd -m ana
 
 # estado lista os pacotes e o hash dos arquivos de /etc, /usr/local e da
-# home, menos os que mudam sozinhos a cada execução (caches e logs).
+# home, menos os que mudam sozinhos a cada execução (caches, logs e o
+# chaveiro do pacman).
 estado() {
 	if command -v dpkg-query >/dev/null; then
 		dpkg-query -W -f '${Package} ${Version}\n'
+	elif command -v pacman >/dev/null; then
+		pacman -Q
 	else
 		rpm -qa | sort
 	fi
@@ -59,6 +69,7 @@ estado() {
 		-not -path '/home/ana/.cache/*' \
 		-not -path '/home/ana/.local/state/*' \
 		-not -path '/home/ana/.local/share/post-install/*' \
+		-not -path '/etc/pacman.d/gnupg/*' \
 		-not -name 'ld.so.cache' \
 		-print0 | sort -z | xargs -0 -r sha256sum
 }
