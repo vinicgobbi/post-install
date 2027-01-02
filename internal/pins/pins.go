@@ -11,11 +11,11 @@ import "github.com/vinicgobbi/post-install/internal/comum/repo"
 const (
 	// Oh My Zsh e os plugins de fora dele (módulo shell).
 	ohMyZshRepo                 = "https://github.com/ohmyzsh/ohmyzsh.git"
-	ohMyZshCommit               = "fb8eb6ccb610ea99351a3c8bb76d147f2571fd02"
+	ohMyZshCommit               = "632ed7fc4db05c69070e0aae261a16c0401ce89a"
 	zshAutosuggestionsRepo      = "https://github.com/zsh-users/zsh-autosuggestions.git"
 	zshAutosuggestionsCommit    = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5"
 	zshSyntaxHighlightingRepo   = "https://github.com/zsh-users/zsh-syntax-highlighting.git"
-	zshSyntaxHighlightingCommit = "85d8df2429db0a1eba933f2d4d1f06ed4782f2ae"
+	zshSyntaxHighlightingCommit = "10fc7635de796905ee7fbc80127096a9ca1f0204"
 
 	vscodeNautilusRepo   = "https://github.com/vinicgobbi/vscode_nautilus.git"
 	vscodeNautilusCommit = "77ed67c7b420a3a148c83ce8721f18b9e737cd44"
@@ -25,7 +25,7 @@ const (
 
 	// Applets da Cinnamon Spices (lock keys e KDE Connect), só as pastas deles.
 	spicesAppletsRepo   = "https://github.com/linuxmint/cinnamon-spices-applets.git"
-	spicesAppletsCommit = "b95dbc1588be3fcaae965ea216d5e8087443b615"
+	spicesAppletsCommit = "158815230800c4b4146d1b4e787df32a99945440"
 
 	// PKGBUILDs do AUR (CachyOS e Arch), compilados pelo makepkg (veja repo.InstalarAUR).
 	aurGoogleChromeRepo          = "https://aur.archlinux.org/google-chrome.git"
